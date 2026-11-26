@@ -1,4 +1,4 @@
-package onon1101.lendingsystem.item.uploadIamge.error;
+package onon1101.lendingsystem.item.uploadImage.error;
 
 import onon1101.lendingsystem.shared.domain.DomainError;
 

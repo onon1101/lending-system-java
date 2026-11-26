@@ -1,7 +1,7 @@
 package onon1101.lendingsystem.web.exception;
 
 import jakarta.validation.ConstraintViolationException;
-import onon1101.lendingsystem.application.idempotency.IdempotencyConfliectException;
+import onon1101.lendingsystem.application.idempotency.IdempotencyConflictException;
 import onon1101.lendingsystem.application.idempotency.IdempotencyInProgressException;
 import onon1101.lendingsystem.web.response.ApiResponse;
 import org.slf4j.Logger;
@@ -57,9 +57,9 @@ public class GlobalExceptionHandler {
         return failure(HttpStatus.SERVICE_UNAVAILABLE, "Database.Unavailable");
     }
 
-    @ExceptionHandler(IdempotencyConfliectException.class)
+    @ExceptionHandler(IdempotencyConflictException.class)
     public ResponseEntity<ApiResponse<Void>> handleIdempotencyConfliect(
-            IdempotencyConfliectException exception) {
+            IdempotencyConflictException exception) {
         return failure(HttpStatus.CONFLICT, "Idempotency.KeyReusedWithDifferentRequest");
     }
 

@@ -1,4 +1,4 @@
-package onon1101.lendingsystem.item.uploadIamge;
+package onon1101.lendingsystem.item.uploadImage;
 
 import java.util.UUID;
 

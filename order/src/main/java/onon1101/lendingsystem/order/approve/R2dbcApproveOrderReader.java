@@ -69,7 +69,7 @@ public class R2dbcApproveOrderReader implements ApproveOrderReader {
                         Objects.requireNonNull(row.get("id", Long.class)),
                         Objects.requireNonNull(row.get("status", String.class)),
                         Objects
-                                .requireNonNull(row.get("requested_id",
+                                .requireNonNull(row.get("requested_at",
                                         OffsetDateTime.class))
                                 .toInstant()
                 ))

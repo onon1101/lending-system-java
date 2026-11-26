@@ -1,4 +1,4 @@
-package onon1101.lendingsystem.item.uploadIamge.repository;
+package onon1101.lendingsystem.item.uploadImage.repository;
 
 import java.util.UUID;
 import reactor.core.publisher.Mono;

@@ -1,11 +1,11 @@
-package onon1101.lendingsystem.item.uploadIamge;
+package onon1101.lendingsystem.item.uploadImage;
 
 import java.util.List;
 import java.util.UUID;
 
 import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
-import onon1101.lendingsystem.item.uploadIamge.error.UploadImageDomainError;
-import onon1101.lendingsystem.item.uploadIamge.repository.UploadImageReader;
+import onon1101.lendingsystem.item.uploadImage.error.UploadImageDomainError;
+import onon1101.lendingsystem.item.uploadImage.repository.UploadImageReader;
 import onon1101.lendingsystem.shared.domain.Result;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

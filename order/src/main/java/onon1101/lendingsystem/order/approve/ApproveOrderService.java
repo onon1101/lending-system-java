@@ -123,7 +123,7 @@ public class ApproveOrderService {
             Instant approvedAt,
             Instant dueAt
     ) {
-        return !approvedAt.isBefore(requestedAt) && approvedAt.isAfter(dueAt);
+        return !approvedAt.isBefore(requestedAt) && dueAt.isAfter(approvedAt);
     }
 
     private Mono<Result<ApproveOrderResult>> approveIfNotActiveOrder(

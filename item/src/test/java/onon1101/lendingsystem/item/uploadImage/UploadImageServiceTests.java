@@ -1,4 +1,4 @@
-package onon1101.lendingsystem.item.uploadIamge;
+package onon1101.lendingsystem.item.uploadImage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -20,9 +20,9 @@ import onon1101.lendingsystem.infrastructure.image.ImageReader;
 import onon1101.lendingsystem.infrastructure.image.ImageStorage;
 import onon1101.lendingsystem.infrastructure.image.ImageValidationException;
 import onon1101.lendingsystem.infrastructure.image.ValidatedImage;
-import onon1101.lendingsystem.item.uploadIamge.repository.SavedImage;
-import onon1101.lendingsystem.item.uploadIamge.repository.UploadImageReader;
-import onon1101.lendingsystem.item.uploadIamge.repository.UploadImageWriter;
+import onon1101.lendingsystem.item.uploadImage.repository.SavedImage;
+import onon1101.lendingsystem.item.uploadImage.repository.UploadImageReader;
+import onon1101.lendingsystem.item.uploadImage.repository.UploadImageWriter;
 import onon1101.lendingsystem.shared.time.IClock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

@@ -1,4 +1,4 @@
-package onon1101.lendingsystem.configuration.transcation;
+package onon1101.lendingsystem.configuration.transaction;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;

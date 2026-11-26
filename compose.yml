@@ -22,7 +22,9 @@ services:
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-rustfsadmin}
       RUSTFS_BUCKET_NAME: ${RUSTFS_BUCKET_NAME:-lending-prod}
       JWT_SECRET: ${JWT_SECRET:-development-secret-key-at-least-32-bytes}
+      # JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       AUDIT_HMAC_KEY: ${AUDIT_HMAC_KEY:-development-audit-hmac-key-do-not-use-in-production}
+      # AUDIT_HMAC_KEY: ${AUDIT_HMAC_KEY:?AUDIT_HMAC_KEY}
       MAIL_HOST: ${MAIL_HOST:-host.docker.internal}
       MAIL_PORT: ${MAIL_PORT:-1025}
       MAIL_USERNAME: ${MAIL_USERNAME:-}

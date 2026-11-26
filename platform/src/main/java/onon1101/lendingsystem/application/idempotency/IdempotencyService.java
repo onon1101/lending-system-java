@@ -64,7 +64,7 @@ public class IdempotencyService {
                 .flatMap(
                         existing -> {
                             if (!existing.requestHash().equals(requestHash)) {
-                                return Mono.error(new IdempotencyConfliectException());
+                                return Mono.error(new IdempotencyConflictException());
                             }
                             if (!"completed".equals(existing.status())) {
                                 return Mono.error(new IdempotencyInProgressException());
