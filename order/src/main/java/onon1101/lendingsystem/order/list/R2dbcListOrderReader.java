@@ -60,7 +60,7 @@ public class R2dbcListOrderReader implements ListOrderReader {
 
         String statusCondition = query.status() == null ? "" : " AND loan.status = :status";
 
-        String sql = SELECT_ORDERS + participantCondition + statusCondition + ORDER_AND_PAGINATION;
+        String sql = SELECT_ORDERS + participantCondition + statusCondition + "\n" + ORDER_AND_PAGINATION;
 
         DatabaseClient.GenericExecuteSpec statement =
                 databaseClient
