@@ -4,6 +4,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import onon1101.lendingsystem.web.response.ApiResponse;
+import onon1101.lendingsystem.web.security.PublicApi;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,6 +31,7 @@ public class RefreshTokenController {
                     "使用 refresh token 取得新的 access token 與 refresh token。"
                             + "舊 refresh token 在使用後立即失效。"
                             + "業務失敗仍回傳 HTTP 200，並以 errorCode 表示失敗原因。")
+    @PublicApi
     @PostMapping("/refresh")
     public Mono<ResponseEntity<ApiResponse<RefreshTokenResponse>>> refresh(
             @Valid @RequestBody RefreshTokenRequest request) {

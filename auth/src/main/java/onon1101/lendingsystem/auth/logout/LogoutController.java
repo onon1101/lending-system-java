@@ -4,6 +4,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import onon1101.lendingsystem.web.response.ApiResponse;
+import onon1101.lendingsystem.web.security.PublicApi;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,6 +29,7 @@ public class LogoutController {
             summary = "使用者登出",
             description =
                     "用於將 refresh-token 刪除，雖然使用者登出後，依然可以用 access token 登出。" + "但是仍舊過有效期限後，就會失效。")
+    @PublicApi
     @PostMapping("/logout")
     public Mono<ResponseEntity<ApiResponse<Void>>> logout(
             @Valid @RequestBody LogoutRequest request) {

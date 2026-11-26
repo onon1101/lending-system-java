@@ -7,6 +7,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import onon1101.lendingsystem.web.response.ApiResponse;
+import onon1101.lendingsystem.web.security.PublicApi;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -49,6 +51,7 @@ public class RegisterController {
                 description = "資料庫暫時無法連線",
                 content = @Content(schema = @Schema(implementation = ApiResponse.class)))
     })
+    @PublicApi
     @PostMapping("/register")
     public Mono<ResponseEntity<ApiResponse<RegisterResponse>>> register(
             @Valid @RequestBody RegisterRequest request) {

@@ -4,6 +4,7 @@ import onon1101.lendingsystem.auth.login.token.AccessTokenProperties;
 import onon1101.lendingsystem.infrastructure.security.token.JwtDecoderProvider;
 import onon1101.lendingsystem.web.context.RequestContextFilter;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
@@ -18,6 +19,8 @@ import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.context.NoOpServerSecurityContextRepository;
 
+import org.springframework.web.reactive.HandlerMapping;
+
 import reactor.core.publisher.Mono;
 
 @Configuration(proxyBeanMethods = false)
@@ -27,7 +30,8 @@ public class SecurityConfiguration {
     @Bean
     SecurityWebFilterChain securityFilterChain(
             ServerHttpSecurity http, JwtDecoderProvider decoderProvider,
-            Environment environment) {
+            Environment environment,
+            ObjectProvider<HandlerMapping> handlerMappings) {
 
         JwtDecoder accessTokenDecoder = decoderProvider.getDecoder(
                 AccessTokenProperties.PURPOSE);
@@ -59,21 +63,9 @@ public class SecurityConfiguration {
                     }
 
                     authorize
-                            .pathMatchers(
-                                    "/api/v1/auth/login",
-                                    "/api/v1/auth/logout",
-                                    "/api/v1/auth/refresh",
-                                    "/api/v1/user/register",
-                                    "/api/v1/auth/forgot-password",
-                                    "/api/v1/auth/reset-password",
-                                    "/api/v1/auth/register",
-                                    "/api/v1/auth/email-verification/confirm",
-                                    "/api/v1/auth/email-verification/resend")
+                            .pathMatchers("/actuator/health", "/actuator/health/**")
                             .permitAll()
-                            .pathMatchers("/actuator/health",
-                                    "/actuator/health/**")
-                            .permitAll()
-                            .pathMatchers(HttpMethod.GET, "/item/public-items")
+                            .matchers(new PublicApiMatcher(handlerMappings))
                             .permitAll()
                             .anyExchange()
                             .authenticated();
