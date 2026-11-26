@@ -2,7 +2,8 @@ package onon1101.lendingsystem.order.returnOrder;
 
 import java.time.OffsetDateTime;
 import java.util.Objects;
-import java.util.UUID;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Mono;
@@ -10,25 +11,28 @@ import reactor.core.publisher.Mono;
 @Repository
 public class R2dbcReturnOrderReader implements ReturnOrderReader {
 
+    private final ExternalIdCodec externalIds;
+
     private final DatabaseClient databaseClient;
 
-    public R2dbcReturnOrderReader(DatabaseClient databaseClient) {
+    public R2dbcReturnOrderReader(DatabaseClient databaseClient, ExternalIdCodec externalIds) {
+        this.externalIds = externalIds;
         this.databaseClient = databaseClient;
     }
 
     @Override
-    public Mono<OrderItem> lockItemForOrder(UUID orderId, long lenderId) {
+    public Mono<OrderItem> lockItemForOrder(String orderId, long lenderId) {
         return databaseClient
                 .sql(
                         """
                         SELECT i.id, i.owner_id, i.status
                         FROM items i
                         JOIN loan_records lr ON lr.item_id = i.id
-                        WHERE lr.public_id = :orderId
+                        WHERE lr.id = :orderId
                           AND lr.lender_id = :lenderId
                         FOR UPDATE OF i
                         """)
-                .bind("orderId", orderId)
+                .bind("orderId", externalIds.decode(Resource.LOAN, orderId))
                 .bind("lenderId", lenderId)
                 .map(
                         (row, metadata) ->
@@ -40,18 +44,18 @@ public class R2dbcReturnOrderReader implements ReturnOrderReader {
     }
 
     @Override
-    public Mono<LockedOrder> findOrderForUpdate(UUID orderId, long lenderId, long itemId) {
+    public Mono<LockedOrder> findOrderForUpdate(String orderId, long lenderId, long itemId) {
         return databaseClient
                 .sql(
                         """
                         SELECT id, status, requested_at, updated_at, due_at
                         FROM loan_records
-                        WHERE public_id = :orderId
+                        WHERE id = :orderId
                           AND lender_id = :lenderId
                           AND item_id = :itemId
                         FOR UPDATE
                         """)
-                .bind("orderId", orderId)
+                .bind("orderId", externalIds.decode(Resource.LOAN, orderId))
                 .bind("lenderId", lenderId)
                 .bind("itemId", itemId)
                 .map(

@@ -33,7 +33,7 @@ import org.springframework.util.MultiValueMap;
 import reactor.core.publisher.Mono;
 
 class UploadImageServiceTests {
-    private final UUID itemId = UUID.randomUUID();
+    private final String itemId = UUID.randomUUID().toString();
     private final Instant now = Instant.parse("2026-10-11T00:00:00Z");
     private final CurrentUserProvider users = mock(CurrentUserProvider.class);
     private final UploadImageReader itemReader = mock(UploadImageReader.class);
@@ -55,7 +55,7 @@ class UploadImageServiceTests {
                         Mono.just(
                                 new CurrentUserContext(
                                         7L,
-                                        UUID.randomUUID(),
+                                        UUID.randomUUID().toString(),
                                         "owner",
                                         "owner@example.com",
                                         "active")));
@@ -107,7 +107,7 @@ class UploadImageServiceTests {
     void invalidImageDoesNotPreventLaterImageFromUploading() {
         prepareUpload();
         var invalid = mock(FilePart.class);
-        var imageId = UUID.randomUUID();
+        var imageId = UUID.randomUUID().toString();
         when(reader.read(invalid))
                 .thenReturn(Mono.error(new ImageValidationException("Item.CoverTooLarge")));
         when(writer.append(itemId, 7L, "new-key", "image/png", now))

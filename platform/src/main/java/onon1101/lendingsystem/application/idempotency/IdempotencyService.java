@@ -21,7 +21,7 @@ public class IdempotencyService {
     }
 
     public <T extends IdempotencyResult> Mono<T> execute(
-            String actorId,
+            long actorId,
             String operation,
             String key,
             Object request,
@@ -52,11 +52,7 @@ public class IdempotencyService {
     }
 
     private <T> Mono<T> replay(
-            String actorId,
-            String operation,
-            String key,
-            String requestHash,
-            Class<T> responseType) {
+            long actorId, String operation, String key, String requestHash, Class<T> responseType) {
         return repository
                 .find(actorId, operation, key)
                 .switchIfEmpty(

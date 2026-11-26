@@ -25,7 +25,7 @@ class ForgotPasswordServiceTests {
 
     @Test
     void publishesPasswordResetEmailEventForExistingAccount() {
-        UUID publicUserId = UUID.randomUUID();
+        String publicUserId = UUID.randomUUID().toString();
         when(accountReader.findByEmail("user@example.com"))
                 .thenReturn(Mono.just(new ForgotPasswordAccount(publicUserId, "test-user")));
         when(tokenService.createToken(publicUserId, "test-user")).thenReturn("reset-token");

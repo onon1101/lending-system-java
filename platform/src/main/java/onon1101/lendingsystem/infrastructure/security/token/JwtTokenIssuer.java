@@ -2,7 +2,6 @@ package onon1101.lendingsystem.infrastructure.security.token;
 
 import java.time.Instant;
 import java.util.Map;
-import java.util.UUID;
 import onon1101.lendingsystem.shared.time.IClock;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -23,7 +22,7 @@ public class JwtTokenIssuer {
     }
 
     public String issue(
-            UUID publicUserId, Map<String, Object> additionalClaims, TokenProperties properties) {
+            String publicUserId, Map<String, Object> additionalClaims, TokenProperties properties) {
         Instant now = clock.now();
 
         JwtClaimsSet.Builder claims =
@@ -31,7 +30,7 @@ public class JwtTokenIssuer {
                         .issuer(properties.issuer())
                         .issuedAt(now)
                         .expiresAt(now.plus(properties.expiration()))
-                        .subject(publicUserId.toString())
+                        .subject(publicUserId)
                         .claim("purpose", properties.purpose());
 
         additionalClaims.forEach(claims::claim);

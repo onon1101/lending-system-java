@@ -1,6 +1,5 @@
 package onon1101.lendingsystem.image.uploadcover;
 
-import java.util.UUID;
 import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
 import onon1101.lendingsystem.image.uploadcover.error.ItemCoverDomainError;
 import onon1101.lendingsystem.image.uploadcover.error.ItemCoverValidationException;
@@ -73,7 +72,7 @@ public class UploadCoverService {
     }
 
     private Mono<Result<UploadCoverResult>> save(
-            UUID itemId, long ownerId, OwnedItemCover existing, ValidatedItemCover image) {
+            String itemId, long ownerId, OwnedItemCover existing, ValidatedItemCover image) {
         return storage.upload(itemId, image.bytes(), image.contentType())
                 .flatMap(
                         newKey ->
@@ -91,7 +90,7 @@ public class UploadCoverService {
     }
 
     private Mono<Result<UploadCoverResult>> replace(
-            UUID itemId, long ownerId, String oldKey, String newKey, String imageUrl) {
+            String itemId, long ownerId, String oldKey, String newKey, String imageUrl) {
         return itemWriter
                 .replace(itemId, ownerId, oldKey, newKey, clock.now())
                 .doOnError(

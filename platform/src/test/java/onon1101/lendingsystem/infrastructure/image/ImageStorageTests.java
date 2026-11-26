@@ -35,7 +35,7 @@ class ImageStorageTests {
 
     @Test
     void uploadsBytesToConfiguredBucketWithGeneratedImageKey() throws Exception {
-        UUID itemId = UUID.randomUUID();
+        String itemId = UUID.randomUUID().toString();
         byte[] bytes = {1, 2, 3};
         String key = storage.upload(itemId, bytes, "image/jpeg").block(Duration.ofSeconds(5));
         var request = ArgumentCaptor.forClass(PutObjectRequest.class);
@@ -56,7 +56,10 @@ class ImageStorageTests {
         assertThrows(
                 IllegalArgumentException.class,
                 () ->
-                        storage.upload(UUID.randomUUID(), new byte[] {1}, "image/svg+xml")
+                        storage.upload(
+                                        UUID.randomUUID().toString(),
+                                        new byte[] {1},
+                                        "image/svg+xml")
                                 .block(Duration.ofSeconds(5)));
         verifyNoInteractions(client);
     }

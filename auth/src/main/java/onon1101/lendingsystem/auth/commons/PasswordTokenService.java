@@ -1,6 +1,5 @@
 package onon1101.lendingsystem.auth.commons;
 
-import java.util.UUID;
 import onon1101.lendingsystem.infrastructure.security.token.JwtTokenService;
 import onon1101.lendingsystem.infrastructure.security.token.TokenPayload;
 import org.springframework.stereotype.Service;
@@ -16,7 +15,7 @@ public class PasswordTokenService {
         this.tokenService = tokenService;
     }
 
-    public String createToken(UUID publicUserId, String username) {
+    public String createToken(String publicUserId, String username) {
         return tokenService.encode(publicUserId, username, properties);
     }
 

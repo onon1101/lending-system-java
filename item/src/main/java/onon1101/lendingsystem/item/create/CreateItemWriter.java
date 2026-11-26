@@ -1,9 +1,11 @@
 package onon1101.lendingsystem.item.create;
 
-import onon1101.lendingsystem.item.domain.Item;
+import java.time.Instant;
+import onon1101.lendingsystem.item.domain.ItemDescription;
+import onon1101.lendingsystem.item.domain.ItemName;
 import reactor.core.publisher.Mono;
 
 public interface CreateItemWriter {
 
-    Mono<Void> create(Item item);
+    Mono<String> create(long ownerId, ItemName name, ItemDescription description, Instant now);
 }

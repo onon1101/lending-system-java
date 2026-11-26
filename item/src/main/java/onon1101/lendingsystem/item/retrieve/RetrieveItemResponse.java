@@ -2,13 +2,12 @@ package onon1101.lendingsystem.item.retrieve;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
-import java.util.UUID;
 import onon1101.lendingsystem.item.domain.ItemAvailability;
 
 @Schema(description = "物品詳細資訊")
 public record RetrieveItemResponse(
-        UUID itemId,
-        UUID ownerId,
+        String itemId,
+        String ownerId,
         String ownerUsername,
         String name,
         String description,

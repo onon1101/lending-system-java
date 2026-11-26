@@ -2,7 +2,6 @@ package onon1101.lendingsystem.order.returnOrder;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.util.UUID;
 import onon1101.lendingsystem.order.returnOrder.error.ReturnOrderDomainError;
 import onon1101.lendingsystem.web.response.ApiResponse;
 import org.springframework.http.HttpStatus;
@@ -27,7 +26,7 @@ public class ReturnOrderController {
     @Operation(summary = "確認歸還")
     @PostMapping("/{orderId}/return")
     public Mono<ResponseEntity<ApiResponse<ReturnOrderResponse>>> returnOrder(
-            @PathVariable("orderId") UUID orderId) {
+            @PathVariable("orderId") String orderId) {
         ReturnOrderCommand command = new ReturnOrderCommand(orderId);
 
         return returnOrderService

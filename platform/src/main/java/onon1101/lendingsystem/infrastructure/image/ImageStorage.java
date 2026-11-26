@@ -31,12 +31,12 @@ public class ImageStorage {
 
     // The caller must verify ownership, file size, and decoded image content
     // first.
-    public Mono<String> upload(UUID itemId, byte[] bytes, String contentType) {
+    public Mono<String> upload(String itemId, byte[] bytes, String contentType) {
         return Mono.fromCallable(() -> storeImage(itemId, bytes, contentType))
                 .subscribeOn(Schedulers.boundedElastic());
     }
 
-    private String storeImage(UUID itemId, byte[] bytes, String contentType) {
+    private String storeImage(String itemId, byte[] bytes, String contentType) {
         String extension = contentType2ImageExtensionConvertor(contentType);
 
         String key = concatImagePath(itemId, extension);
@@ -61,7 +61,7 @@ public class ImageStorage {
         };
     }
 
-    private static String concatImagePath(UUID itemId, String extension) {
+    private static String concatImagePath(String itemId, String extension) {
         return "items/" + itemId + "/" + UUID.randomUUID() + "." + extension;
     }
 

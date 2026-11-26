@@ -2,13 +2,14 @@ package onon1101.lendingsystem.order.cancel;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.util.UUID;
+import onon1101.lendingsystem.infrastructure.security.InvalidExternalIdException;
 import onon1101.lendingsystem.order.cancel.error.CancelOrderDomainError;
 import onon1101.lendingsystem.shared.domain.Result;
+import onon1101.lendingsystem.web.exception.GlobalExceptionHandler;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Mono;
@@ -16,8 +17,10 @@ import reactor.core.publisher.Mono;
 class CancelOrderControllerTests {
     private final CancelOrderService service = mock(CancelOrderService.class);
     private final WebTestClient client =
-            WebTestClient.bindToController(new CancelOrderController(service)).build();
-    private final UUID orderId = UUID.randomUUID();
+            WebTestClient.bindToController(new CancelOrderController(service))
+                    .controllerAdvice(new GlobalExceptionHandler())
+                    .build();
+    private final String orderId = UUID.randomUUID().toString();
     private final String uri = "/api/v1/orders/" + orderId + "/cancel";
 
     @Test
@@ -50,11 +53,12 @@ class CancelOrderControllerTests {
 
     @Test
     void malformedOrderIdReturnsBadRequest() {
+        when(service.cancel(new CancelOrderCommand("invalid-id")))
+                .thenReturn(Mono.error(new InvalidExternalIdException()));
         client.post()
-                .uri("/api/v1/orders/not-a-uuid/cancel")
+                .uri("/api/v1/orders/invalid-id/cancel")
                 .exchange()
                 .expectStatus()
                 .isBadRequest();
-        verifyNoInteractions(service);
     }
 }

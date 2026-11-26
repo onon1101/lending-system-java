@@ -27,7 +27,7 @@ class ResetPasswordAuditPolicyTests {
 
     @Test
     void mapsSuccessfulResult() {
-        UUID publicUserId = UUID.randomUUID();
+        String publicUserId = UUID.randomUUID().toString();
         givenTokenPublicUserId(publicUserId);
 
         Object event = policy.onReturned(command(), Result.success(new ResetPasswordResult()));
@@ -41,7 +41,7 @@ class ResetPasswordAuditPolicyTests {
 
     @Test
     void mapsKnownBusinessFailure() {
-        UUID publicUserId = UUID.randomUUID();
+        String publicUserId = UUID.randomUUID().toString();
         givenTokenPublicUserId(publicUserId);
 
         Object event =
@@ -74,7 +74,7 @@ class ResetPasswordAuditPolicyTests {
         return new ResetPasswordCommand("reset-token", "new-secure-password");
     }
 
-    private void givenTokenPublicUserId(UUID publicUserId) {
+    private void givenTokenPublicUserId(String publicUserId) {
         when(tokenService.decode("reset-token", passwordProperties))
                 .thenReturn(new TokenPayload(publicUserId, Instant.EPOCH));
     }

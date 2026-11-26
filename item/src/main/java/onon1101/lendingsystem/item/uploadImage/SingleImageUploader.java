@@ -1,6 +1,5 @@
 package onon1101.lendingsystem.item.uploadImage;
 
-import java.util.UUID;
 import onon1101.lendingsystem.infrastructure.image.ImageReader;
 import onon1101.lendingsystem.infrastructure.image.ImageStorage;
 import onon1101.lendingsystem.infrastructure.image.ImageValidationException;
@@ -38,7 +37,7 @@ public class SingleImageUploader {
         this.clock = clock;
     }
 
-    public Mono<ImageOutcome> upload(UUID itemId, long ownerId, int index, Part part) {
+    public Mono<ImageOutcome> upload(String itemId, long ownerId, int index, Part part) {
 
         if (!(part instanceof FilePart file)) {
             return Mono.just(rejected(index, "Item.InvalidImage"));
@@ -70,7 +69,7 @@ public class SingleImageUploader {
     }
 
     private Mono<ImageOutcome> uploadAndSave(
-            UUID itemId, long ownerId, int index, ValidatedImage image) {
+            String itemId, long ownerId, int index, ValidatedImage image) {
 
         return storage.upload(itemId, image.bytes(), image.contentType())
                 .flatMap(
@@ -95,7 +94,7 @@ public class SingleImageUploader {
     }
 
     private Mono<ImageOutcome> saveImage(
-            UUID itemId,
+            String itemId,
             long ownerId,
             int index,
             ValidatedImage image,

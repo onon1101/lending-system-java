@@ -1,6 +1,5 @@
 package onon1101.lendingsystem.item.uploadCover;
 
-import java.util.UUID;
 import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
 import onon1101.lendingsystem.infrastructure.image.ImageStorage;
 import onon1101.lendingsystem.infrastructure.image.ImageValidationException;
@@ -88,7 +87,7 @@ public class UploadCoverService {
     }
 
     private Mono<Result<UploadCoverResult>> save(
-            UUID itemId, long ownerId, OwnedItemCover existing, ValidatedImage image) {
+            String itemId, long ownerId, OwnedItemCover existing, ValidatedImage image) {
 
         return storage.upload(itemId, image.bytes(), image.contentType())
                 .flatMap(
@@ -107,7 +106,7 @@ public class UploadCoverService {
     }
 
     private Mono<Result<UploadCoverResult>> replace(
-            UUID itemId, long ownerId, String oldKey, String newKey, String imageUrl) {
+            String itemId, long ownerId, String oldKey, String newKey, String imageUrl) {
         return itemWriter
                 .replace(itemId, ownerId, oldKey, newKey, clock.now())
                 .doOnError(error -> updateFailure(newKey, error))
@@ -115,7 +114,7 @@ public class UploadCoverService {
     }
 
     private Mono<Result<UploadCoverResult>> updateResult(
-            Boolean updated, String newKey, String oldKey, UUID itemId, String imageUrl) {
+            Boolean updated, String newKey, String oldKey, String itemId, String imageUrl) {
 
         if (!updated) {
             var failure =

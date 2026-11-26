@@ -34,7 +34,7 @@ class RegisterServiceTests {
 
     @Test
     void registersNormalizedAccount() {
-        UUID userId = UUID.randomUUID();
+        String userId = UUID.randomUUID().toString();
         when(accountReader.existsByUsernameOrEmail("alice", "alice@example.com"))
                 .thenReturn(Mono.just(false));
         when(passwordEncoder.encode("password")).thenReturn("encoded");

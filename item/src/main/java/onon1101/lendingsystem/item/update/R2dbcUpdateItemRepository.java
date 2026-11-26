@@ -3,7 +3,8 @@ package onon1101.lendingsystem.item.update;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Locale;
-import java.util.UUID;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
 import onon1101.lendingsystem.item.domain.Item;
 import onon1101.lendingsystem.item.domain.ItemAvailability;
 import onon1101.lendingsystem.item.domain.ItemDescription;
@@ -16,36 +17,39 @@ import reactor.core.publisher.Mono;
 @Repository
 public class R2dbcUpdateItemRepository implements UpdateItemReader, UpdateItemWriter {
 
+    private final ExternalIdCodec externalIds;
+
     private final DatabaseClient databaseClient;
 
-    public R2dbcUpdateItemRepository(DatabaseClient databaseClient) {
+    public R2dbcUpdateItemRepository(DatabaseClient databaseClient, ExternalIdCodec externalIds) {
+        this.externalIds = externalIds;
         this.databaseClient = databaseClient;
     }
 
     @Override
-    public Mono<Item> finOwnedItem(UUID itemId, long ownerId) {
+    public Mono<Item> finOwnedItem(String itemId, long ownerId) {
         return databaseClient
                 .sql(
                         """
                         SELECT
-                        	public_id,
-                        	owner_id,
-                        	name,
-                        	description,
-                        	status,
-                        	created_at,
-                        	updated_at
+                            id,
+                            owner_id,
+                            name,
+                            description,
+                            status,
+                            created_at,
+                            updated_at
                         FROM items
-                        WHERE public_id = :publicId
-                        	AND owner_id = :ownerId
-                        	AND status <> 'archived';
+                        WHERE id = :itemId
+                            AND owner_id = :ownerId
+                            AND status <> 'archived';
                         """)
-                .bind("publicId", itemId)
+                .bind("itemId", externalIds.decode(Resource.ITEM, itemId))
                 .bind("ownerId", ownerId)
                 .map(
                         (row, metadata) ->
                                 Item.reconstitute(
-                                        ItemId.of(require(row.get("public_id", UUID.class))),
+                                        ItemId.of(require(row.get("id", Long.class))),
                                         require(row.get("owner_id", Long.class)),
                                         ItemName.of(require(row.get("name", String.class))),
                                         ItemDescription.of(row.get("description", String.class)),
@@ -68,7 +72,7 @@ public class R2dbcUpdateItemRepository implements UpdateItemReader, UpdateItemWr
                                 SET name = :name,
                                     description = :description,
                                     updated_at = :updatedAt
-                                WHERE public_id = :itemId
+                                WHERE id = :itemId
                                 AND owner_id = :ownerId
                                 AND status <> 'archived'
                                 """)

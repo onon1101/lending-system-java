@@ -1,10 +1,9 @@
 package onon1101.lendingsystem.item.delete;
 
 import java.time.Instant;
-import java.util.UUID;
 import reactor.core.publisher.Mono;
 
 public interface DeleteItemWriter {
 
-    Mono<Boolean> archiveOwnedItem(UUID itemId, long ownerId, Instant archivedAt);
+    Mono<Boolean> archiveOwnedItem(String itemId, long ownerId, Instant archivedAt);
 }

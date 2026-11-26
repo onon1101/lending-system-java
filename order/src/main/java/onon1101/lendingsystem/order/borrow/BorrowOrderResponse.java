@@ -1,6 +1,5 @@
 package onon1101.lendingsystem.order.borrow;
 
 import java.time.Instant;
-import java.util.UUID;
 
-public record BorrowOrderResponse(UUID orderId, String status, Instant borrowedAt) {}
+public record BorrowOrderResponse(String orderId, String status, Instant borrowedAt) {}

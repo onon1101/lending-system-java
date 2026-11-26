@@ -1,32 +1,15 @@
 package onon1101.lendingsystem.order.reject;
 
-import reactor.core.publisher.Mono;
-
 import java.time.Instant;
-import java.util.UUID;
+import reactor.core.publisher.Mono;
 
 public interface RejectOrderReader {
 
+    Mono<OrderItem> lockItemForOrder(String orderId, long lenderId);
 
-    Mono<OrderItem> lockItemForOrder(UUID orderId, long lenderId);
+    Mono<LockedOrder> findOrderForUpdate(String orderId, long lenderId, long itemId);
 
-    Mono<LockedOrder> findOrderForUpdate(
-            UUID orderId,
-            long lenderId,
-            long itemId
-    );
+    record OrderItem(long id, long ownerId) {}
 
-    record OrderItem(
-            long id,
-            long ownerId
-    ) {
-    }
-
-    record LockedOrder(
-            long id,
-            String status,
-            Instant requestedAt,
-            Instant updatedAt
-    ) {
-    }
+    record LockedOrder(long id, String status, Instant requestedAt, Instant updatedAt) {}
 }

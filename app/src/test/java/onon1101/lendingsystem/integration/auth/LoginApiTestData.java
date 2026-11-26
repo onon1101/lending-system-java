@@ -1,6 +1,5 @@
 package onon1101.lendingsystem.integration.auth;
 
-import com.github.f4b6a3.uuid.UuidCreator;
 import onon1101.lendingsystem.integration.support.ApiTestData;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -23,12 +22,11 @@ public final class LoginApiTestData implements ApiTestData {
                         .sql(
                                 """
                         INSERT INTO users
-                            (username, public_id, status, email, email_verified)
+                            (username, status, email, email_verified)
                         VALUES
-                                (:username, :publicId, 'active', :email, FALSE)
+                                (:username, 'active', :email, FALSE)
                         """)
                         .bind("username", username)
-                        .bind("publicId", UuidCreator.getTimeOrderedEpoch())
                         .bind("email", username + "@example.com")
                         .filter(statement -> statement.returnGeneratedValues("id"))
                         .map((row, metadata) -> row.get("id", Long.class))

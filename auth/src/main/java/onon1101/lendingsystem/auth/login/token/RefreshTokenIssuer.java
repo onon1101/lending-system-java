@@ -6,7 +6,6 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
-import java.util.UUID;
 import onon1101.lendingsystem.shared.time.IClock;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
@@ -28,7 +27,7 @@ public class RefreshTokenIssuer {
         this.clock = clock;
     }
 
-    public Mono<String> createToken(long privateUserId, UUID publicUserId, String username) {
+    public Mono<String> createToken(long privateUserId, String publicUserId, String username) {
         byte[] tokenBytes = new byte[TOKEN_BYTES];
         secureRandom.nextBytes(tokenBytes);
 

@@ -1,16 +1,11 @@
 package onon1101.lendingsystem.order.create;
 
+import java.time.LocalDate;
 import onon1101.lendingsystem.shared.command.CommandResult;
 
-import java.time.LocalDate;
-import java.util.UUID;
-
 public record CreateOrderResult(
-        UUID orderId,
-        Status status,
-        LocalDate plannedBorrowDate,
-        LocalDate plannedReturnDate
-) implements CommandResult {
+        String orderId, Status status, LocalDate plannedBorrowDate, LocalDate plannedReturnDate)
+        implements CommandResult {
 
     public enum Status {
         PENDING("pending");

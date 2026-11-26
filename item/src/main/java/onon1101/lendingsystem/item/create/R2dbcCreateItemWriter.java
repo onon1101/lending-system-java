@@ -1,8 +1,12 @@
 package onon1101.lendingsystem.item.create;
 
+import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.Locale;
-import onon1101.lendingsystem.item.domain.Item;
+import java.util.Objects;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
+import onon1101.lendingsystem.item.domain.ItemDescription;
+import onon1101.lendingsystem.item.domain.ItemName;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Mono;
@@ -10,18 +14,21 @@ import reactor.core.publisher.Mono;
 @Repository
 public class R2dbcCreateItemWriter implements CreateItemWriter {
 
+    private final ExternalIdCodec externalIds;
+
     private final DatabaseClient databaseClient;
 
-    public R2dbcCreateItemWriter(DatabaseClient databaseClient) {
+    public R2dbcCreateItemWriter(DatabaseClient databaseClient, ExternalIdCodec externalIds) {
+        this.externalIds = externalIds;
         this.databaseClient = databaseClient;
     }
 
     @Override
-    public Mono<Void> create(Item item) {
+    public Mono<String> create(
+            long ownerId, ItemName name, ItemDescription description, Instant now) {
         String sql =
                 """
                 INSERT INTO items (
-                    public_id,
                     owner_id,
                     name,
                     description,
@@ -30,7 +37,6 @@ public class R2dbcCreateItemWriter implements CreateItemWriter {
                     updated_at
                 )
                 VALUES (
-                    :publicId,
                     :ownerId,
                     :name,
                     :description,
@@ -38,27 +44,24 @@ public class R2dbcCreateItemWriter implements CreateItemWriter {
                     :createdAt,
                     :updatedAt
                 )
+                RETURNING id
                 """;
 
         return databaseClient
                 .sql(sql)
-                .bind("publicId", item.id().value())
-                .bind("ownerId", item.ownerId())
-                .bind("name", item.name().value())
-                .bind("description", item.description().value())
-                .bind("status", item.availability().name().toLowerCase(Locale.ROOT))
-                .bind("createdAt", item.createdAt().atOffset(ZoneOffset.UTC))
-                .bind("updatedAt", item.updatedAt().atOffset(ZoneOffset.UTC))
-                .fetch()
-                .rowsUpdated()
-                .flatMap(
-                        rows ->
-                                rows == 1
-                                        ? Mono.<Void>empty()
-                                        : Mono.error(
-                                                new IllegalStateException(
-                                                        "Expected to create one item, but affected "
-                                                                + rows
-                                                                + " rows.")));
+                .bind("ownerId", ownerId)
+                .bind("name", name.value())
+                .bind("description", description.value())
+                .bind("status", "available")
+                .bind("createdAt", now.atOffset(ZoneOffset.UTC))
+                .bind("updatedAt", now.atOffset(ZoneOffset.UTC))
+                .map(
+                        (row, metadata) ->
+                                externalIds.encode(
+                                        Resource.ITEM,
+                                        Objects.requireNonNull(row.get("id", Long.class))))
+                .one()
+                .switchIfEmpty(
+                        Mono.error(new IllegalStateException("Item insert did not return an ID")));
     }
 }

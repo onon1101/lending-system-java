@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Mono;
 
 class UploadCoverServiceTests {
-    private final UUID itemId = UUID.randomUUID();
+    private final String itemId = UUID.randomUUID().toString();
     private final Instant now = Instant.parse("2026-10-10T00:00:00Z");
     private final UploadCoverReader reader = mock(UploadCoverReader.class);
     private final UploadCoverWriter writer = mock(UploadCoverWriter.class);
@@ -45,7 +45,7 @@ class UploadCoverServiceTests {
                         Mono.just(
                                 new CurrentUserContext(
                                         7L,
-                                        UUID.randomUUID(),
+                                        UUID.randomUUID().toString(),
                                         "owner",
                                         "owner@example.com",
                                         "active")));

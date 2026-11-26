@@ -88,8 +88,7 @@ public class LoginService {
 
     private Mono<Result<LoginResult>> successfulLogin(LoginAccount account) {
         String accessToken =
-                accessTokenService.createToken(
-                        account.privateUserId(), account.publicUserId(), account.username());
+                accessTokenService.createToken(account.publicUserId(), account.username());
 
         return accountWriter
                 .resetFailedAttempts(account.passwordId())

@@ -3,7 +3,8 @@ package onon1101.lendingsystem.item.query;
 import io.r2dbc.spi.Row;
 import java.time.OffsetDateTime;
 import java.util.Locale;
-import java.util.UUID;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
 import onon1101.lendingsystem.item.domain.ItemAvailability;
 import onon1101.lendingsystem.shared.pagination.PageSpec;
 import org.springframework.r2dbc.core.DatabaseClient;
@@ -13,11 +14,13 @@ import reactor.core.publisher.Mono;
 
 @Repository
 public class R2dbcVisibleItemReader {
+
+    private final ExternalIdCodec externalIds;
     private static final String VISIBLE_ITEMS_SQL =
             """
                         SELECT
-                            item.public_id AS item_public_id,
-                            owner.public_id AS owner_public_id,
+                            item.id AS item_id,
+                            owner.id AS owner_id,
                             owner.username AS owner_username,
                             item.name,
                             item.description,
@@ -45,18 +48,19 @@ public class R2dbcVisibleItemReader {
     private static final String LIST_SQL =
             VISIBLE_ITEMS_SQL
                     + """
-            ORDER BY item.created_at DESC, item.public_id DESC
+            ORDER BY item.created_at DESC, item.id DESC
             LIMIT :limit
             OFFSET :offset
             """;
     private static final String DETAIL_SQL =
             VISIBLE_ITEMS_SQL
                     + """
-            AND item.public_id = :itemId
+            AND item.id = :itemId
             """;
     private final DatabaseClient databaseClient;
 
-    public R2dbcVisibleItemReader(DatabaseClient databaseClient) {
+    public R2dbcVisibleItemReader(DatabaseClient databaseClient, ExternalIdCodec externalIds) {
+        this.externalIds = externalIds;
         this.databaseClient = databaseClient;
     }
 
@@ -70,19 +74,19 @@ public class R2dbcVisibleItemReader {
                 .all();
     }
 
-    public Mono<VisibleItem> findVisibleItem(UUID itemId, long viewerId) {
+    public Mono<VisibleItem> findVisibleItem(String itemId, long viewerId) {
         return databaseClient
                 .sql(DETAIL_SQL)
                 .bind("viewerId", viewerId)
-                .bind("itemId", itemId)
+                .bind("itemId", externalIds.decode(Resource.ITEM, itemId))
                 .map((row, metadata) -> mapItem(row))
                 .one();
     }
 
-    private static VisibleItem mapItem(Row row) {
+    private VisibleItem mapItem(Row row) {
         return new VisibleItem(
-                requiredColumn(row, "item_public_id", UUID.class),
-                requiredColumn(row, "owner_public_id", UUID.class),
+                externalIds.encode(Resource.ITEM, requiredColumn(row, "item_id", Long.class)),
+                externalIds.encode(Resource.USER, requiredColumn(row, "owner_id", Long.class)),
                 requiredColumn(row, "owner_username", String.class),
                 requiredColumn(row, "name", String.class),
                 row.get("description", String.class),

@@ -1,7 +1,7 @@
 package onon1101.lendingsystem.user.register;
 
-import com.github.f4b6a3.uuid.UuidCreator;
-import java.util.UUID;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
@@ -10,24 +10,25 @@ import reactor.core.publisher.Mono;
 @Repository
 public class R2dbcRegisterAccountWriter implements RegisterAccountWriter {
 
+    private final ExternalIdCodec externalIds;
+
     private final DatabaseClient databaseClient;
 
-    public R2dbcRegisterAccountWriter(DatabaseClient databaseClient) {
+    public R2dbcRegisterAccountWriter(DatabaseClient databaseClient, ExternalIdCodec externalIds) {
+        this.externalIds = externalIds;
         this.databaseClient = databaseClient;
     }
 
     @Override
     public Mono<RegisterAccount> registerAccount(
             String username, String passwordHash, String email) {
-        UUID publicId = UuidCreator.getTimeOrderedEpoch();
         return databaseClient
                 .sql(
                         """
-                        INSERT INTO users (username, public_id, email, email_verified)
-                        VALUES (:username, :publicId, :email, FALSE)
+                        INSERT INTO users (username, email, email_verified)
+                        VALUES (:username, :email, FALSE)
                         """)
                 .bind("username", username)
-                .bind("publicId", publicId)
                 .bind("email", email)
                 .filter(statement -> statement.returnGeneratedValues("id"))
                 .map((row, metadata) -> require(row.get("id", Long.class)))
@@ -38,7 +39,10 @@ public class R2dbcRegisterAccountWriter implements RegisterAccountWriter {
                                         .flatMap(
                                                 identityId ->
                                                         createPassword(identityId, passwordHash))
-                                        .thenReturn(new RegisterAccount(userId, publicId)))
+                                        .thenReturn(
+                                                new RegisterAccount(
+                                                        userId,
+                                                        externalIds.encode(Resource.USER, userId))))
                 .onErrorResume(DataIntegrityViolationException.class, ignored -> Mono.empty());
     }
 

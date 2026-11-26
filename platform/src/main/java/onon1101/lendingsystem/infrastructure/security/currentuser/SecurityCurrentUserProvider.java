@@ -1,10 +1,11 @@
 package onon1101.lendingsystem.infrastructure.security.currentuser;
 
-import onon1101.lendingsystem.application.currentuser.AccessTokenClaim;
 import onon1101.lendingsystem.application.currentuser.CurrentUserContext;
 import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
 import onon1101.lendingsystem.application.currentuser.CurrentUserReader;
 import onon1101.lendingsystem.application.currentuser.UserCache;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -18,10 +19,14 @@ import reactor.core.publisher.Mono;
 @Component
 public class SecurityCurrentUserProvider implements CurrentUserProvider {
 
+    private final ExternalIdCodec externalIds;
+
     private final UserCache userCache;
     private final CurrentUserReader userReader;
 
-    public SecurityCurrentUserProvider(UserCache userCache, CurrentUserReader userReader) {
+    public SecurityCurrentUserProvider(
+            UserCache userCache, CurrentUserReader userReader, ExternalIdCodec externalIds) {
+        this.externalIds = externalIds;
         this.userCache = userCache;
         this.userReader = userReader;
     }
@@ -51,18 +56,12 @@ public class SecurityCurrentUserProvider implements CurrentUserProvider {
     }
 
     private long requirePrivateUserId(Jwt jwt) {
-        Object claim = jwt.getClaim(AccessTokenClaim.USER_PRIVATE_ID);
-
-        if (!(claim instanceof Number number)) {
-            throw new BadCredentialsException("Access token does not contain user_private_id");
+        try {
+            return externalIds.decode(Resource.USER, jwt.getSubject());
+        } catch (IllegalArgumentException exception) {
+            throw new BadCredentialsException(
+                    "Access token contains an invalid subject", exception);
         }
-
-        long privateUserId = number.longValue();
-        if (privateUserId <= 0) {
-            throw new BadCredentialsException("Access token contains an invalid user_private_id");
-        }
-
-        return privateUserId;
     }
 
     private Mono<CurrentUserContext> loadFromDatabase(long privateUserId) {

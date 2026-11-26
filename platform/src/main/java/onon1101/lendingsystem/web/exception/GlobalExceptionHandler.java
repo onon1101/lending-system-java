@@ -3,6 +3,7 @@ package onon1101.lendingsystem.web.exception;
 import jakarta.validation.ConstraintViolationException;
 import onon1101.lendingsystem.application.idempotency.IdempotencyConflictException;
 import onon1101.lendingsystem.application.idempotency.IdempotencyInProgressException;
+import onon1101.lendingsystem.infrastructure.security.InvalidExternalIdException;
 import onon1101.lendingsystem.web.response.ApiResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,6 +44,12 @@ public class GlobalExceptionHandler {
     ResponseEntity<ApiResponse<Void>> handleNoResourceFoundException(
             NoResourceFoundException exception) {
         return failure(HttpStatus.NOT_FOUND, "Resource.NotFound");
+    }
+
+    @ExceptionHandler(InvalidExternalIdException.class)
+    ResponseEntity<ApiResponse<Void>> handleInvalidExternalId(
+            InvalidExternalIdException exception) {
+        return failure(HttpStatus.BAD_REQUEST, "INVALID_EXTERNAL_ID");
     }
 
     @ExceptionHandler(Exception.class)

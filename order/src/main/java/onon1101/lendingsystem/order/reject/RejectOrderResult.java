@@ -1,11 +1,5 @@
 package onon1101.lendingsystem.order.reject;
 
 import java.time.Instant;
-import java.util.UUID;
 
-public record RejectOrderResult(
-        UUID orderId,
-        String status,
-        Instant closedAt
-) {
-}
+public record RejectOrderResult(String orderId, String status, Instant closedAt) {}

@@ -4,9 +4,9 @@ import reactor.core.publisher.Mono;
 
 public interface IdempotencyRepository {
 
-    Mono<Boolean> tryAcquire(String actorId, String operation, String key, String requestHash);
+    Mono<Boolean> tryAcquire(long actorId, String operation, String key, String requestHash);
 
-    Mono<IdempotencyRecord> find(String actorId, String operation, String key);
+    Mono<IdempotencyRecord> find(long actorId, String operation, String key);
 
-    Mono<Void> complete(String actorId, String operation, String key, Object response);
+    Mono<Void> complete(long actorId, String operation, String key, Object response);
 }

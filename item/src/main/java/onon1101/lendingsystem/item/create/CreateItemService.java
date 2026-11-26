@@ -1,15 +1,12 @@
 package onon1101.lendingsystem.item.create;
 
-import com.github.f4b6a3.uuid.UuidCreator;
 import java.time.Instant;
 import onon1101.lendingsystem.application.audit.AuditedCommand;
 import onon1101.lendingsystem.application.currentuser.CurrentUserContext;
 import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
 import onon1101.lendingsystem.application.idempotency.IdempotencyService;
 import onon1101.lendingsystem.item.create.audit.CreateItemAuditPolicy;
-import onon1101.lendingsystem.item.domain.Item;
 import onon1101.lendingsystem.item.domain.ItemDescription;
-import onon1101.lendingsystem.item.domain.ItemId;
 import onon1101.lendingsystem.item.domain.ItemName;
 import onon1101.lendingsystem.shared.time.IClock;
 import org.springframework.stereotype.Service;
@@ -45,7 +42,7 @@ public class CreateItemService {
                 .flatMap(
                         currentUserContext ->
                                 idempotencyService.<CreateItemResult>execute(
-                                        currentUserContext.publicUserId().toString(),
+                                        currentUserContext.privateUserId(),
                                         "item.create",
                                         command.idempotencyKey(),
                                         payload,
@@ -58,15 +55,13 @@ public class CreateItemService {
 
         Instant now = clock.now();
 
-        Item item =
-                Item.create(
-                        ItemId.of(UuidCreator.getTimeOrderedEpoch()),
+        return itemWriter
+                .create(
                         currentUser.privateUserId(),
                         ItemName.of(command.name()),
                         ItemDescription.of(command.description()),
-                        now);
-
-        return itemWriter.create(item).thenReturn(new CreateItemResult(item.id().value()));
+                        now)
+                .map(CreateItemResult::new);
     }
 
     private record CraeteItemPayload(String name, String description) {}

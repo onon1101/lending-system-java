@@ -1,8 +1,9 @@
 package onon1101.lendingsystem.infrastructure.persistence.r2dbc;
 
-import java.util.UUID;
 import onon1101.lendingsystem.application.currentuser.CurrentUserContext;
 import onon1101.lendingsystem.application.currentuser.CurrentUserReader;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Mono;
@@ -10,9 +11,12 @@ import reactor.core.publisher.Mono;
 @Repository
 public class R2dbcCurrentUserReader implements CurrentUserReader {
 
+    private final ExternalIdCodec externalIds;
+
     private final DatabaseClient databaseClient;
 
-    public R2dbcCurrentUserReader(DatabaseClient databaseClient) {
+    public R2dbcCurrentUserReader(DatabaseClient databaseClient, ExternalIdCodec externalIds) {
+        this.externalIds = externalIds;
         this.databaseClient = databaseClient;
     }
 
@@ -22,7 +26,6 @@ public class R2dbcCurrentUserReader implements CurrentUserReader {
                 """
                 SELECT
                     users.id AS private_user_id,
-                    users.public_id,
                     users.username,
                     users.status,
                     users.email
@@ -38,7 +41,9 @@ public class R2dbcCurrentUserReader implements CurrentUserReader {
                         (row, metadata) ->
                                 new CurrentUserContext(
                                         require(row.get("private_user_id", Long.class)),
-                                        require(row.get("public_id", UUID.class)),
+                                        externalIds.encode(
+                                                Resource.USER,
+                                                require(row.get("private_user_id", Long.class))),
                                         require(row.get("username", String.class)),
                                         require(row.get("email", String.class)),
                                         require(row.get("status", String.class))))

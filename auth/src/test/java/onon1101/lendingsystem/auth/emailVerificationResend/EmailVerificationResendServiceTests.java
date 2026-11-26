@@ -29,7 +29,7 @@ class EmailVerificationResendServiceTests {
 
     @Test
     void publishesEmailForPendingAccountOutsideCooldown() {
-        UUID publicUserId = UUID.randomUUID();
+        String publicUserId = UUID.randomUUID().toString();
         EmailVerificationAccount account =
                 new EmailVerificationAccount(publicUserId, "alice", "alice@example.com");
         when(accountReader.findPendingByEmail("alice@example.com")).thenReturn(Mono.just(account));
@@ -58,7 +58,7 @@ class EmailVerificationResendServiceTests {
 
     @Test
     void returnsGenericSuccessWithoutPublishingDuringCooldown() {
-        UUID publicUserId = UUID.randomUUID();
+        String publicUserId = UUID.randomUUID().toString();
         EmailVerificationAccount account =
                 new EmailVerificationAccount(publicUserId, "alice", "alice@example.com");
         when(accountReader.findPendingByEmail("alice@example.com")).thenReturn(Mono.just(account));

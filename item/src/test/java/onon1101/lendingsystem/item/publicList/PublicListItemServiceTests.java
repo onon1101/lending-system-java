@@ -1,5 +1,4 @@
 package onon1101.lendingsystem.item.publicList;
-import onon1101.lendingsystem.shared.pagination.PageSpec;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -19,6 +18,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 import onon1101.lendingsystem.item.domain.ItemAvailability;
+import onon1101.lendingsystem.shared.pagination.PageSpec;
 import onon1101.lendingsystem.web.pagination.PaginationRequest;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Flux;
@@ -125,8 +125,8 @@ class PublicListItemServiceTests {
 
     private static PublicListedItem item(ItemAvailability availability, String key) {
         return new PublicListedItem(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
+                UUID.randomUUID().toString(),
+                UUID.randomUUID().toString(),
                 "owner",
                 "item",
                 "description",

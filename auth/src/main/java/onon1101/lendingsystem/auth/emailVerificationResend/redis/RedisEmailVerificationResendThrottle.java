@@ -1,7 +1,6 @@
 package onon1101.lendingsystem.auth.emailVerificationResend.redis;
 
 import java.time.Duration;
-import java.util.UUID;
 import onon1101.lendingsystem.infrastructure.cache.redis.RedisKeyFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,7 +30,7 @@ public class RedisEmailVerificationResendThrottle implements EmailVerificationRe
     }
 
     @Override
-    public Mono<Boolean> acquire(UUID publicUserId) {
+    public Mono<Boolean> acquire(String publicUserId) {
         String key = keyFactory.create("auth", "email-verification-resend", publicUserId);
 
         return redisTemplate

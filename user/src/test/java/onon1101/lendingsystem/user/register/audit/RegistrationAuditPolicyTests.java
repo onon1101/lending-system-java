@@ -16,7 +16,7 @@ class RegistrationAuditPolicyTests {
 
     @Test
     void mapsSuccessfulResult() {
-        UUID userId = UUID.randomUUID();
+        String userId = UUID.randomUUID().toString();
 
         Object event =
                 policy.onReturned(command(" Alice "), Result.success(new RegisterResult(userId)));

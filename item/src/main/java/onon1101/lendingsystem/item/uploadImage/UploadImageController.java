@@ -2,7 +2,6 @@ package onon1101.lendingsystem.item.uploadImage;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.util.UUID;
 import onon1101.lendingsystem.shared.domain.Result;
 import onon1101.lendingsystem.web.response.ApiResponse;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -33,7 +32,7 @@ public class UploadImageController {
     @Operation(summary = "上傳多張物品圖片")
     @PostMapping(value = "/{itemId}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Mono<ResponseEntity<ApiResponse<UploadImageResponse>>> uploadImage(
-            @PathVariable UUID itemId, @RequestBody Mono<MultiValueMap<String, Part>> parts) {
+            @PathVariable String itemId, @RequestBody Mono<MultiValueMap<String, Part>> parts) {
 
         return service.uploadImage(itemId, parts).map(this::toResponse);
     }

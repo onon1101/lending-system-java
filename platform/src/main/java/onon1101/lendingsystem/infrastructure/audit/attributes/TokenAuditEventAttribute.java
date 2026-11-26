@@ -31,7 +31,7 @@ public class TokenAuditEventAttribute implements AuditEventAttribute {
             JwtTokenService tokenService, TokenProperties properties, String token) {
         try {
             TokenPayload payload = tokenService.decode(token, properties);
-            return payload.publicUserId().toString();
+            return payload.publicUserId();
         } catch (RuntimeException exception) {
             return "unavailable";
         }

@@ -1,7 +1,8 @@
 package onon1101.lendingsystem.auth.emailVerificationResend;
 
-import java.util.UUID;
 import onon1101.lendingsystem.auth.commons.UserStatus;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Mono;
@@ -9,9 +10,13 @@ import reactor.core.publisher.Mono;
 @Repository
 public class R2dbcEmailVerificationAccountReader implements EmailVerificationAccountReader {
 
+    private final ExternalIdCodec externalIds;
+
     private final DatabaseClient databaseClient;
 
-    public R2dbcEmailVerificationAccountReader(DatabaseClient databaseClient) {
+    public R2dbcEmailVerificationAccountReader(
+            DatabaseClient databaseClient, ExternalIdCodec externalIds) {
+        this.externalIds = externalIds;
         this.databaseClient = databaseClient;
     }
 
@@ -20,7 +25,7 @@ public class R2dbcEmailVerificationAccountReader implements EmailVerificationAcc
         return databaseClient
                 .sql(
                         """
-                        SELECT public_id, username, email
+                        SELECT id, username, email
                         FROM users
                         WHERE email = :email
                             AND email_verified = FALSE
@@ -32,7 +37,8 @@ public class R2dbcEmailVerificationAccountReader implements EmailVerificationAcc
                 .map(
                         (row, metadata) ->
                                 new EmailVerificationAccount(
-                                        require(row.get("public_id", UUID.class)),
+                                        externalIds.encode(
+                                                Resource.USER, require(row.get("id", Long.class))),
                                         require(row.get("username", String.class)),
                                         require(row.get("email", String.class))))
                 .one();

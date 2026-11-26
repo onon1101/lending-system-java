@@ -10,6 +10,7 @@ import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
 import onon1101.lendingsystem.infrastructure.image.ImageReader;
 import onon1101.lendingsystem.infrastructure.image.ImageStorage;
 import onon1101.lendingsystem.infrastructure.image.ImageValidator;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
 import onon1101.lendingsystem.item.uploadCover.repository.UploadCoverReader;
 import onon1101.lendingsystem.item.uploadCover.repository.UploadCoverWriter;
 import onon1101.lendingsystem.shared.time.IClock;
@@ -25,6 +26,7 @@ class UploadCoverWiringTests {
                     .withUserConfiguration(UploadConfiguration.class)
                     .withBean(ImageValidator.class, ImageValidator::new)
                     .withBean(ImageReader.class)
+                    .withBean(ExternalIdCodec.class, () -> mock(ExternalIdCodec.class))
                     .withBean(DatabaseClient.class, () -> mock(DatabaseClient.class))
                     .withBean(CurrentUserProvider.class, () -> mock(CurrentUserProvider.class))
                     .withBean(IClock.class, () -> mock(IClock.class))

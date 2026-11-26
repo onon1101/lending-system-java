@@ -24,7 +24,7 @@ class CancelOrderServiceTests {
     private final CancelOrderWriter writer = mock(CancelOrderWriter.class);
     private final CurrentUserProvider users = mock(CurrentUserProvider.class);
     private final IClock clock = mock(IClock.class);
-    private final UUID orderId = UUID.randomUUID();
+    private final String orderId = UUID.randomUUID().toString();
     private final Instant now = Instant.parse("2026-10-13T04:00:00Z");
     private final CancelOrderService service = new CancelOrderService(reader, writer, users, clock);
 
@@ -35,7 +35,7 @@ class CancelOrderServiceTests {
                         Mono.just(
                                 new CurrentUserContext(
                                         10L,
-                                        UUID.randomUUID(),
+                                        UUID.randomUUID().toString(),
                                         "user",
                                         "user@example.com",
                                         "active")));

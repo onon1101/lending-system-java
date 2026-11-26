@@ -2,7 +2,6 @@ package onon1101.lendingsystem.item.list;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 import onon1101.lendingsystem.item.domain.ItemAvailability;
 import onon1101.lendingsystem.web.pagination.PaginationResponse;
 
@@ -13,16 +12,17 @@ public record ListItemResponse(List<ItemResponse> items, PaginationResponse resp
     }
 
     public static ListItemResponse from(ListItemsResult result) {
-        var items = result.items().stream()
-                .map(preview -> ItemResponse.from(preview.item(), preview.imageUrl()))
-                .toList();
-        return new ListItemResponse(items,
-                new PaginationResponse(result.page(), result.size(), result.hasNext()));
+        var items =
+                result.items().stream()
+                        .map(preview -> ItemResponse.from(preview.item(), preview.imageUrl()))
+                        .toList();
+        return new ListItemResponse(
+                items, new PaginationResponse(result.page(), result.size(), result.hasNext()));
     }
 
     public record ItemResponse(
-            UUID itemId,
-            UUID ownerId,
+            String itemId,
+            String ownerId,
             String ownerUsername,
             String name,
             String description,

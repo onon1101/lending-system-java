@@ -1,13 +1,12 @@
 package onon1101.lendingsystem.item.list;
 
 import java.time.Instant;
-import java.util.UUID;
 import onon1101.lendingsystem.item.domain.ItemAvailability;
 import onon1101.lendingsystem.item.query.VisibleItem;
 
 public record ListedItem(
-        UUID itemId,
-        UUID ownerId,
+        String itemId,
+        String ownerId,
         String ownerUsername,
         String name,
         String description,

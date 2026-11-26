@@ -2,7 +2,6 @@ package onon1101.lendingsystem.item.uploadCover;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.util.UUID;
 import onon1101.lendingsystem.infrastructure.image.ImageReader;
 import onon1101.lendingsystem.shared.domain.Result;
 import onon1101.lendingsystem.web.response.ApiResponse;
@@ -35,7 +34,7 @@ public class UploadCoverController {
     @Operation(summary = "上傳物品封面")
     @PostMapping(value = "/{itemId}/cover", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Mono<ResponseEntity<ApiResponse<UploadCoverResponse>>> uploadCover(
-            @PathVariable UUID itemId, @RequestPart("file") FilePart file) {
+            @PathVariable String itemId, @RequestPart("file") FilePart file) {
 
         var command = new UploadCoverCommand(itemId, reader.read(file));
 

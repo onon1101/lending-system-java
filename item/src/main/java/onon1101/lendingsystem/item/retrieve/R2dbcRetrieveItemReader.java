@@ -1,6 +1,5 @@
 package onon1101.lendingsystem.item.retrieve;
 
-import java.util.UUID;
 import onon1101.lendingsystem.item.query.R2dbcVisibleItemReader;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Mono;
@@ -14,7 +13,7 @@ public class R2dbcRetrieveItemReader implements RetrieveItemReader {
     }
 
     @Override
-    public Mono<RetrievedItem> findVisibleItem(UUID itemId, long viewerId) {
+    public Mono<RetrievedItem> findVisibleItem(String itemId, long viewerId) {
         return itemReader.findVisibleItem(itemId, viewerId).map(RetrievedItem::from);
     }
 }

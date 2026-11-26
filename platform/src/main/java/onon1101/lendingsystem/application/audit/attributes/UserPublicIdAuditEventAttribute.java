@@ -1,11 +1,9 @@
 package onon1101.lendingsystem.application.audit.attributes;
 
-import java.util.UUID;
-
 public class UserPublicIdAuditEventAttribute implements AuditEventAttribute {
 
-    public UserPublicIdAuditEventAttribute(UUID publicUserId) {
-        this.value = publicUserId.toString();
+    public UserPublicIdAuditEventAttribute(String publicUserId) {
+        this.value = publicUserId;
     }
 
     private final String value;

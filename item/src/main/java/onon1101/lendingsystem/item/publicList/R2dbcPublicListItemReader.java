@@ -3,7 +3,8 @@ package onon1101.lendingsystem.item.publicList;
 import io.r2dbc.spi.Row;
 import java.time.OffsetDateTime;
 import java.util.Locale;
-import java.util.UUID;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
 import onon1101.lendingsystem.item.domain.ItemAvailability;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
@@ -11,11 +12,13 @@ import reactor.core.publisher.Flux;
 
 @Repository
 public class R2dbcPublicListItemReader implements PublicListItemReader {
+
+    private final ExternalIdCodec externalIds;
     private static final String FIND_ALL_PUBLIC_ITEMS =
             """
             SELECT
-                item.public_id AS item_public_id,
-                owner.public_id AS owner_public_id,
+                item.id AS item_id,
+                owner.id AS owner_id,
                 owner.username AS owner_username,
                 item.name,
                 item.description,
@@ -32,14 +35,15 @@ public class R2dbcPublicListItemReader implements PublicListItemReader {
                 AND cover.media_type = 'image'
             WHERE item.status = 'available'
                 AND owner.status = 'active'
-            ORDER BY item.created_at DESC, item.public_id DESC
+            ORDER BY item.created_at DESC, item.id DESC
             LIMIT :limit
             OFFSET :offset
             """;
 
     private final DatabaseClient databaseClient;
 
-    public R2dbcPublicListItemReader(DatabaseClient databaseClient) {
+    public R2dbcPublicListItemReader(DatabaseClient databaseClient, ExternalIdCodec externalIds) {
+        this.externalIds = externalIds;
         this.databaseClient = databaseClient;
     }
 
@@ -53,12 +57,12 @@ public class R2dbcPublicListItemReader implements PublicListItemReader {
                 .all();
     }
 
-    private static PublicListedItem mapItem(Row row) {
+    private PublicListedItem mapItem(Row row) {
         var status = requiredColumn(row, "status", String.class);
         var availability = ItemAvailability.valueOf(status.toUpperCase(Locale.ROOT));
         return new PublicListedItem(
-                requiredColumn(row, "item_public_id", UUID.class),
-                requiredColumn(row, "owner_public_id", UUID.class),
+                externalIds.encode(Resource.ITEM, requiredColumn(row, "item_id", Long.class)),
+                externalIds.encode(Resource.USER, requiredColumn(row, "owner_id", Long.class)),
                 requiredColumn(row, "owner_username", String.class),
                 requiredColumn(row, "name", String.class),
                 row.get("description", String.class),

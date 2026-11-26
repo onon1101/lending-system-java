@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class ItemTests {
@@ -14,7 +13,7 @@ class ItemTests {
         Instant createdAt = Instant.parse("2026-01-01T00:00:00Z");
         Item item =
                 Item.create(
-                        ItemId.of(UUID.randomUUID()),
+                        ItemId.of(1L),
                         42L,
                         ItemName.of("Camera"),
                         ItemDescription.of("Mirrorless"),

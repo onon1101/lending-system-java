@@ -1,10 +1,12 @@
 package onon1101.lendingsystem.image.uploadcover.repository;
 
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
+
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
 import onon1101.lendingsystem.image.uploadcover.OwnedItemCover;
 import org.springframework.r2dbc.connection.R2dbcTransactionManager;
 import org.springframework.r2dbc.core.DatabaseClient;
@@ -18,12 +20,13 @@ public class R2dbcUploadCoverRepository
 
     private final DatabaseClient databaseClient;
 
-    public R2dbcUploadCoverRepository(DatabaseClient databaseClient) {
+    public R2dbcUploadCoverRepository(DatabaseClient databaseClient, ExternalIdCodec externalIds) {
+        this.externalIds = externalIds;
         this.databaseClient = databaseClient;
     }
 
     @Override
-    public Mono<OwnedItemCover> findOwnedItem(UUID itemId, long ownerId) {
+    public Mono<OwnedItemCover> findOwnedItem(String itemId, long ownerId) {
         return databaseClient
                 .sql(
                         """
@@ -33,11 +36,11 @@ public class R2dbcUploadCoverRepository
                             ON cover.item_id = item.id
                             AND cover.sort_order = 0
                             AND cover.media_type = 'image'
-                        WHERE item.public_id = :itemId
+                        WHERE item.id = :itemId
                         AND item.owner_id = :ownerId
                         AND item.status <> 'archived'
                         """)
-                .bind("itemId", itemId)
+                .bind("itemId", externalIds.decode(Resource.ITEM, itemId))
                 .bind("ownerId", ownerId)
                 .map(
                         (row, metadata) ->
@@ -47,7 +50,7 @@ public class R2dbcUploadCoverRepository
 
     @Override
     public Mono<Boolean> replace(
-            UUID itemId, long ownerId, String expectedKey, String newKey, Instant updatedAt) {
+            String itemId, long ownerId, String expectedKey, String newKey, Instant updatedAt) {
         var transaction =
                 TransactionalOperator.create(
                         new R2dbcTransactionManager(databaseClient.getConnectionFactory()));
@@ -57,11 +60,11 @@ public class R2dbcUploadCoverRepository
                 .sql(
                         """
                         SELECT id FROM items
-                        WHERE public_id = :itemId AND owner_id = :ownerId
+                        WHERE id = :itemId AND owner_id = :ownerId
                           AND status <> 'archived'
                         FOR UPDATE
                         """)
-                .bind("itemId", itemId)
+                .bind("itemId", externalIds.decode(Resource.ITEM, itemId))
                 .bind("ownerId", ownerId)
                 .map((row, metadata) -> row.get("id", Long.class))
                 .one()
@@ -94,12 +97,11 @@ public class R2dbcUploadCoverRepository
                                                     .sql(
                                                             """
                                     INSERT INTO item_media
-                                        (public_id, item_id, media_type, object_key, sort_order,
+                                        (item_id, media_type, object_key, sort_order,
                                          created_at, updated_at)
-                                    VALUES (:mediaId, :id, 'image', :newKey, 0,
+                                    VALUES (:id, 'image', :newKey, 0,
                                             :updatedAt, :updatedAt)
                                     """)
-                                                    .bind("mediaId", UUID.randomUUID())
                                             : databaseClient
                                                     .sql(
                                                             """

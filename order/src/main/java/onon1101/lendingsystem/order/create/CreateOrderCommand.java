@@ -1,16 +1,12 @@
 package onon1101.lendingsystem.order.create;
 
-import onon1101.lendingsystem.shared.command.Command;
-
 import java.time.LocalDate;
 import java.util.Objects;
-import java.util.UUID;
+import onon1101.lendingsystem.shared.command.Command;
 
 public record CreateOrderCommand(
-        UUID itemId,
-        LocalDate plannedBorrowDate,
-        LocalDate plannedReturnDate
-) implements Command {
+        String itemId, LocalDate plannedBorrowDate, LocalDate plannedReturnDate)
+        implements Command {
 
     public CreateOrderCommand {
         Objects.requireNonNull(itemId, "itemId must not be null.");

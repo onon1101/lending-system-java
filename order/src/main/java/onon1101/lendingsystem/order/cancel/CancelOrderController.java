@@ -2,7 +2,6 @@ package onon1101.lendingsystem.order.cancel;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.util.UUID;
 import onon1101.lendingsystem.order.cancel.error.CancelOrderDomainError;
 import onon1101.lendingsystem.web.response.ApiResponse;
 import org.springframework.http.HttpStatus;
@@ -27,7 +26,7 @@ public class CancelOrderController {
     @Operation(summary = "取消借閱申請")
     @PostMapping("/{orderId}/cancel")
     public Mono<ResponseEntity<ApiResponse<CancelOrderResponse>>> cancel(
-            @PathVariable("orderId") UUID orderId) {
+            @PathVariable("orderId") String orderId) {
         CancelOrderCommand command = new CancelOrderCommand(orderId);
 
         return cancelOrderService

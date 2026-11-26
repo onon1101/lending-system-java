@@ -13,7 +13,7 @@ import tools.jackson.databind.ObjectMapper;
 public class RedisRefreshTokenStore implements RefreshTokenStore {
 
     private static final String MODULE = "auth";
-    private static final String RESOURCE = "refresh-token";
+    private static final String RESOURCE = "refresh-token-external-id-v1";
 
     private final ReactiveStringRedisTemplate redisTemplate;
     private final RedisKeyFactory keyFactory;

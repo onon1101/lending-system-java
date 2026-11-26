@@ -4,7 +4,8 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
 import org.springframework.r2dbc.connection.R2dbcTransactionManager;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
@@ -13,15 +14,18 @@ import reactor.core.publisher.Mono;
 
 @Repository
 public class R2dbcUploadCoverWriter implements UploadCoverWriter {
+
+    private final ExternalIdCodec externalIds;
     private final DatabaseClient databaseClient;
 
-    public R2dbcUploadCoverWriter(DatabaseClient databaseClient) {
+    public R2dbcUploadCoverWriter(DatabaseClient databaseClient, ExternalIdCodec externalIds) {
+        this.externalIds = externalIds;
         this.databaseClient = databaseClient;
     }
 
     @Override
     public Mono<Boolean> replace(
-            UUID itemId, long ownerId, String expectedKey, String newKey, Instant updatedAt) {
+            String itemId, long ownerId, String expectedKey, String newKey, Instant updatedAt) {
         var transaction =
                 TransactionalOperator.create(
                         new R2dbcTransactionManager(databaseClient.getConnectionFactory()));
@@ -31,11 +35,11 @@ public class R2dbcUploadCoverWriter implements UploadCoverWriter {
                 .sql(
                         """
                         SELECT id FROM items
-                        WHERE public_id = :itemId AND owner_id = :ownerId
+                        WHERE id = :itemId AND owner_id = :ownerId
                           AND status <> 'archived'
                         FOR UPDATE
                         """)
-                .bind("itemId", itemId)
+                .bind("itemId", externalIds.decode(Resource.ITEM, itemId))
                 .bind("ownerId", ownerId)
                 .map((row, metadata) -> row.get("id", Long.class))
                 .one()
@@ -64,16 +68,14 @@ public class R2dbcUploadCoverWriter implements UploadCoverWriter {
 
                             var query =
                                     expectedKey == null
-                                            ? databaseClient
-                                                    .sql(
-                                                            """
+                                            ? databaseClient.sql(
+                                                    """
                                     INSERT INTO item_media
-                                        (public_id, item_id, media_type, object_key, sort_order,
+                                        (item_id, media_type, object_key, sort_order,
                                          created_at, updated_at)
-                                    VALUES (:mediaId, :id, 'image', :newKey, 0,
+                                    VALUES (:id, 'image', :newKey, 0,
                                             :updatedAt, :updatedAt)
                                     """)
-                                                    .bind("mediaId", UUID.randomUUID())
                                             : databaseClient
                                                     .sql(
                                                             """

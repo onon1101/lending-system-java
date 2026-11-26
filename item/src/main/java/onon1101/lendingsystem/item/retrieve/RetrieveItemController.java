@@ -2,7 +2,6 @@ package onon1101.lendingsystem.item.retrieve;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.util.UUID;
 import onon1101.lendingsystem.web.response.ApiResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,7 +25,7 @@ public class RetrieveItemController {
     @Operation(summary = "取得指定物品")
     @GetMapping("/{itemId}")
     public Mono<ResponseEntity<ApiResponse<RetrieveItemResponse>>> retrieve(
-            @PathVariable UUID itemId) {
+            @PathVariable String itemId) {
         return retrieveItemService
                 .retrieve(itemId)
                 .map(

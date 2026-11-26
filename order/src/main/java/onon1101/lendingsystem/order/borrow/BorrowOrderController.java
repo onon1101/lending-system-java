@@ -2,7 +2,6 @@ package onon1101.lendingsystem.order.borrow;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.util.UUID;
 import onon1101.lendingsystem.order.borrow.error.BorrowOrderDomainError;
 import onon1101.lendingsystem.web.response.ApiResponse;
 import org.springframework.http.HttpStatus;
@@ -27,7 +26,7 @@ public class BorrowOrderController {
     @Operation(summary = "確認借出")
     @PostMapping("/{orderId}/borrow")
     public Mono<ResponseEntity<ApiResponse<BorrowOrderResponse>>> borrow(
-            @PathVariable("orderId") UUID orderId) {
+            @PathVariable("orderId") String orderId) {
         BorrowOrderCommand command = new BorrowOrderCommand(orderId);
 
         return borrowOrderService

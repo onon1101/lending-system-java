@@ -1,14 +1,13 @@
 package onon1101.lendingsystem.order.cancel;
 
 import java.time.Instant;
-import java.util.UUID;
 import reactor.core.publisher.Mono;
 
 public interface CancelOrderReader {
 
-    Mono<OrderItem> lockItemForOrder(UUID orderId, long borrowerId);
+    Mono<OrderItem> lockItemForOrder(String orderId, long borrowerId);
 
-    Mono<LockedOrder> findOrderForUpdate(UUID orderId, long borrowerId, long itemId);
+    Mono<LockedOrder> findOrderForUpdate(String orderId, long borrowerId, long itemId);
 
     record OrderItem(long id, long ownerId, String status) {}
 

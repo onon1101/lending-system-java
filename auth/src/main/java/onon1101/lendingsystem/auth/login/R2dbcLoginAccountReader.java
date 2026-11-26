@@ -1,9 +1,10 @@
 package onon1101.lendingsystem.auth.login;
 
 import java.time.OffsetDateTime;
-import java.util.UUID;
 import onon1101.lendingsystem.auth.commons.IdentityProvider;
 import onon1101.lendingsystem.auth.commons.UserStatus;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Mono;
@@ -11,9 +12,12 @@ import reactor.core.publisher.Mono;
 @Repository
 public class R2dbcLoginAccountReader implements LoginAccountReader {
 
+    private final ExternalIdCodec externalIds;
+
     private final DatabaseClient databaseClient;
 
-    public R2dbcLoginAccountReader(DatabaseClient databaseClient) {
+    public R2dbcLoginAccountReader(DatabaseClient databaseClient, ExternalIdCodec externalIds) {
+        this.externalIds = externalIds;
         this.databaseClient = databaseClient;
     }
 
@@ -23,7 +27,6 @@ public class R2dbcLoginAccountReader implements LoginAccountReader {
                 """
                         SELECT
                             users.id AS private_user_id,
-                            users.public_id,
                             users.username,
                             users.email,
                             credentials.password_hash,
@@ -52,7 +55,9 @@ public class R2dbcLoginAccountReader implements LoginAccountReader {
 
                             return new LoginAccount(
                                     require(row.get("private_user_id", Long.class)),
-                                    require(row.get("public_id", UUID.class)),
+                                    externalIds.encode(
+                                            Resource.USER,
+                                            require(row.get("private_user_id", Long.class))),
                                     require(row.get("username", String.class)),
                                     require(row.get("password_hash", String.class)),
                                     require(row.get("email", String.class)),

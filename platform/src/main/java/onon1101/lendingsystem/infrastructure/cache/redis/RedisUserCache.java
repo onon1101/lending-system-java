@@ -16,7 +16,7 @@ public class RedisUserCache implements UserCache {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RedisUserCache.class);
     private static final String MODULE = "user";
-    private static final String RESOURCE = "context";
+    private static final String RESOURCE = "context-external-id-v1";
 
     private final ReactiveStringRedisTemplate redisTemplate;
     private final RedisKeyFactory keyFactory;

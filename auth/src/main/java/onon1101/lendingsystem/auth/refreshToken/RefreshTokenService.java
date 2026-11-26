@@ -31,8 +31,7 @@ public class RefreshTokenService {
 
     private Mono<Result<RefreshTokenResult>> issue(RefreshTokenSession session) {
         String accessToken =
-                accessTokenService.createToken(
-                        session.privateUserId(), session.publicUserId(), session.username());
+                accessTokenService.createToken(session.publicUserId(), session.username());
         return refreshTokenIssuer
                 .createToken(session.privateUserId(), session.publicUserId(), session.username())
                 .map(

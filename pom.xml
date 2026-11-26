@@ -115,11 +115,6 @@
       <version>1.10.1</version>
     </dependency>
     <dependency>
-      <groupId>com.github.f4b6a3</groupId>
-      <artifactId>uuid-creator</artifactId>
-      <version>6.1.1</version>
-    </dependency>
-    <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-security</artifactId>
     </dependency>
@@ -242,6 +237,7 @@
           <failIfNoSpecifiedTests>true</failIfNoSpecifiedTests>
           <systemPropertyVariables>
             <junit.jupiter.execution.timeout.default>30 s</junit.jupiter.execution.timeout.default>
+            <lending.external-id.key-base64>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==</lending.external-id.key-base64>
             <lending.audit.hmac-key>test-only-audit-hmac-key-do-not-use-in-production</lending.audit.hmac-key>
           </systemPropertyVariables>
         </configuration>

@@ -1,5 +1,4 @@
 package onon1101.lendingsystem.item.list;
-import onon1101.lendingsystem.shared.pagination.PageSpec;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -19,6 +18,7 @@ import java.util.UUID;
 import onon1101.lendingsystem.application.currentuser.CurrentUserContext;
 import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
 import onon1101.lendingsystem.item.domain.ItemAvailability;
+import onon1101.lendingsystem.shared.pagination.PageSpec;
 import onon1101.lendingsystem.web.pagination.PaginationRequest;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Flux;
@@ -27,8 +27,15 @@ import reactor.core.publisher.Mono;
 class ListItemsServiceTests {
     private final ListItemsReader reader = mock(ListItemsReader.class);
     private final ItemPreviewUrlReader previews = mock(ItemPreviewUrlReader.class);
-    private final CurrentUserProvider currentUser = () -> Mono.just(
-            new CurrentUserContext(8, UUID.randomUUID(), "viewer", "viewer@test", "active"));
+    private final CurrentUserProvider currentUser =
+            () ->
+                    Mono.just(
+                            new CurrentUserContext(
+                                    8,
+                                    UUID.randomUUID().toString(),
+                                    "viewer",
+                                    "viewer@test",
+                                    "active"));
     private final ListItemsService service = new ListItemsService(reader, currentUser, previews);
 
     @Test
@@ -38,8 +45,10 @@ class ListItemsServiceTests {
         when(reader.findVisibleItems(8, query)).thenReturn(Flux.just(first, item("lookahead")));
         when(previews.resolve("cover")).thenReturn(Mono.just("https://example.test/cover"));
 
-        var response = new ListItemsController(service)
-                .list(new PaginationRequest(2, 1)).block(Duration.ofSeconds(5));
+        var response =
+                new ListItemsController(service)
+                        .list(new PaginationRequest(2, 1))
+                        .block(Duration.ofSeconds(5));
         assertNotNull(response);
         assertEquals(200, response.getStatusCode().value());
         assertNotNull(response.getBody());
@@ -89,12 +98,24 @@ class ListItemsServiceTests {
         var failure = new IllegalStateException("Storage unavailable");
         when(reader.findVisibleItems(8, query)).thenReturn(Flux.just(item("cover")));
         when(previews.resolve("cover")).thenReturn(Mono.error(failure));
-        assertSame(failure, assertThrows(IllegalStateException.class,
-                () -> service.list(query).block(Duration.ofSeconds(5))));
+        assertSame(
+                failure,
+                assertThrows(
+                        IllegalStateException.class,
+                        () -> service.list(query).block(Duration.ofSeconds(5))));
     }
 
     private static ListedItem item(String key) {
-        return new ListedItem(UUID.randomUUID(), UUID.randomUUID(), "owner", "item",
-                "description", ItemAvailability.AVAILABLE, false, Instant.EPOCH, Instant.EPOCH, key);
+        return new ListedItem(
+                UUID.randomUUID().toString(),
+                UUID.randomUUID().toString(),
+                "owner",
+                "item",
+                "description",
+                ItemAvailability.AVAILABLE,
+                false,
+                Instant.EPOCH,
+                Instant.EPOCH,
+                key);
     }
 }

@@ -56,9 +56,10 @@ public class UpdateItemService {
                                 updated
                                         ? Result.success(
                                                 new UpdateItemResult(
-                                                        item.id().value(), item.name().value(),
+                                                        command.itemId(),
+                                                        item.name().value(),
                                                         item.description().value(),
-                                                                item.updatedAt()))
+                                                        item.updatedAt()))
                                         : Result.failure(new ItemNotFoundDomainError()));
     }
 }

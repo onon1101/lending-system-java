@@ -19,7 +19,7 @@ class ForgotPasswordAuditPolicyTests {
         Object event =
                 policy.onReturned(
                         new ForgotPasswordCommand(" User@Example.com "),
-                        Result.success(new ForgotPasswordResult(UUID.randomUUID())));
+                        Result.success(new ForgotPasswordResult(UUID.randomUUID().toString())));
 
         assertSuccess(event, "password_reset_sender_requested", "emailRef", "user@example.com");
     }

@@ -1,5 +1,3 @@
 package onon1101.lendingsystem.auth.emailVerificationResend;
 
-import java.util.UUID;
-
-public record EmailVerificationAccount(UUID publicUserId, String username, String email) {}
+public record EmailVerificationAccount(String publicUserId, String username, String email) {}

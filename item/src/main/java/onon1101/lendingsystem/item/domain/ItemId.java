@@ -1,15 +1,14 @@
 package onon1101.lendingsystem.item.domain;
 
-import java.util.Objects;
-import java.util.UUID;
-
-public record ItemId(UUID value) {
+public record ItemId(long value) {
 
     public ItemId {
-        Objects.requireNonNull(value, "Item ID must not be null.");
+        if (value <= 0) {
+            throw new IllegalArgumentException("Item ID must be positive");
+        }
     }
 
-    public static ItemId of(UUID value) {
+    public static ItemId of(long value) {
         return new ItemId(value);
     }
 }

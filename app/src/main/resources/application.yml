@@ -49,6 +49,9 @@ management:
         enabled: true
 
 lending:
+  external-id:
+#    key-base64: "${EXTERNAL_ID_KEY_BASE64}"
+    key-base64: "zEoZAykkJshqtd35TY2ukMRbiD5rFG2TIbZsX/8L+TWiXXTniENwPVMWOlv+TVfcuEBwoBdcppT7P2loW5rzIQ=="
   rustfs:
     enabled: "${RUSTFS_ENABLED:true}"
     region: "${RUSTFS_REGION:us-east-1}"

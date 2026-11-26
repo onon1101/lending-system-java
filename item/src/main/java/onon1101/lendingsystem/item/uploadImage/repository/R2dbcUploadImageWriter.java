@@ -3,7 +3,8 @@ package onon1101.lendingsystem.item.uploadImage.repository;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Objects;
-import java.util.UUID;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
 import org.springframework.r2dbc.connection.R2dbcTransactionManager;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
@@ -12,10 +13,13 @@ import reactor.core.publisher.Mono;
 
 @Repository
 public class R2dbcUploadImageWriter implements UploadImageWriter {
+
+    private final ExternalIdCodec externalIds;
     private final DatabaseClient databaseClient;
     private final TransactionalOperator transaction;
 
-    public R2dbcUploadImageWriter(DatabaseClient databaseClient) {
+    public R2dbcUploadImageWriter(DatabaseClient databaseClient, ExternalIdCodec externalIds) {
+        this.externalIds = externalIds;
         this.databaseClient = databaseClient;
         this.transaction =
                 TransactionalOperator.create(
@@ -24,7 +28,7 @@ public class R2dbcUploadImageWriter implements UploadImageWriter {
 
     @Override
     public Mono<SavedImage> append(
-            UUID itemId, long ownerId, String objectKey, String contentType, Instant now) {
+            String itemId, long ownerId, String objectKey, String contentType, Instant now) {
         return lockOwnedItem(itemId, ownerId)
                 .flatMap(
                         id -> {
@@ -33,17 +37,17 @@ public class R2dbcUploadImageWriter implements UploadImageWriter {
                 .as(transaction::transactional);
     }
 
-    private Mono<Long> lockOwnedItem(UUID itemId, long ownerId) {
+    private Mono<Long> lockOwnedItem(String itemId, long ownerId) {
         return databaseClient
                 .sql(
                         """
                         SELECT id FROM items
-                        WHERE public_id = :itemId
+                        WHERE id = :itemId
                           AND owner_id = :ownerId
                           AND status <> 'archived'
                         FOR UPDATE
                         """)
-                .bind("itemId", itemId)
+                .bind("itemId", externalIds.decode(Resource.ITEM, itemId))
                 .bind("ownerId", ownerId)
                 .map((row, metadata) -> Objects.requireNonNull(row.get("id", Long.class)))
                 .one();
@@ -51,26 +55,24 @@ public class R2dbcUploadImageWriter implements UploadImageWriter {
 
     private Mono<SavedImage> insert(
             long itemId, String objectKey, String contentType, Instant now) {
-        var imageId = UUID.randomUUID();
         var timestamp = now.atOffset(ZoneOffset.UTC);
 
         return databaseClient
                 .sql(
                         """
                         INSERT INTO item_media (
-                            public_id, item_id, media_type,
+                            item_id, media_type,
                             object_key, content_type, sort_order,
                             created_at, updated_at
                         )
-                        SELECT :imageId, :itemId, 'image',
+                        SELECT :itemId, 'image',
                             :objectKey, :contentType,
                             COALESCE(MAX(sort_order), 0) + 1,
                             :now, :now
                         FROM item_media
                         WHERE item_id = :itemId
-                        RETURNING public_id, sort_order
+                        RETURNING id, sort_order
                         """)
-                .bind("imageId", imageId)
                 .bind("itemId", itemId)
                 .bind("objectKey", objectKey)
                 .bind("contentType", contentType)
@@ -78,7 +80,9 @@ public class R2dbcUploadImageWriter implements UploadImageWriter {
                 .map(
                         (row, metadata) ->
                                 new SavedImage(
-                                        row.get("public_id", UUID.class),
+                                        externalIds.encode(
+                                                Resource.ITEM_MEDIA,
+                                                Objects.requireNonNull(row.get("id", Long.class))),
                                         row.get("sort_order", Integer.class)))
                 .one()
                 .flatMap(
