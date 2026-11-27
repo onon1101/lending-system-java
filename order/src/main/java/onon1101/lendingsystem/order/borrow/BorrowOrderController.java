@@ -52,8 +52,7 @@ public class BorrowOrderController {
             case BorrowOrderDomainError.NOT_FOUND -> HttpStatus.NOT_FOUND;
 
             case BorrowOrderDomainError.INVALID_STATUS,
-                    BorrowOrderDomainError.ITEM_UNAVAILABLE,
-                    BorrowOrderDomainError.DUE_AT_EXPIRED ->
+                    BorrowOrderDomainError.ITEM_UNAVAILABLE ->
                     HttpStatus.CONFLICT;
 
             default ->

@@ -79,15 +79,11 @@ public class ApproveOrderService {
 
         Instant approvedAt = clock.now();
 
-        if (!isValidApprovalTime(order.requestedAt(), approvedAt, command.dueAt())) {
-            return failure(ApproveOrderDomainError.invalidDueAt());
+        if (approvedAt.isBefore(order.requestedAt())) {
+            return failure(ApproveOrderDomainError.invalidApprovalTime());
         }
 
         return approveIfNotActiveOrder(command, lenderId, item.id(), order.id(), approvedAt);
-    }
-
-    private boolean isValidApprovalTime(Instant requestedAt, Instant approvedAt, Instant dueAt) {
-        return !approvedAt.isBefore(requestedAt) && dueAt.isAfter(approvedAt);
     }
 
     private Mono<Result<ApproveOrderResult>> approveIfNotActiveOrder(
@@ -117,7 +113,7 @@ public class ApproveOrderService {
             Instant approvedAt) {
 
         return orderWriter
-                .approve(orderId, lenderId, itemId, approvedAt, command.dueAt())
+                .approve(orderId, lenderId, itemId, approvedAt)
                 .map(
                         updated -> {
                             if (!updated) {
@@ -128,8 +124,7 @@ public class ApproveOrderService {
                                     new ApproveOrderResult(
                                             command.orderId(),
                                             APPROVED,
-                                            approvedAt,
-                                            command.dueAt());
+                                            approvedAt);
 
                             return Result.success(result);
                         });

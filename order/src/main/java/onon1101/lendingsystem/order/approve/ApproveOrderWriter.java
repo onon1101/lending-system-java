@@ -12,7 +12,6 @@ public interface ApproveOrderWriter {
             long orderId,
             long lenderId,
             long itemId,
-            Instant approvedAt,
-            Instant dueAt
+            Instant approvedAt
     );
 }

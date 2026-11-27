@@ -14,6 +14,12 @@ export const API_ROUTES = {
     register: "/api/v1/user/register",
     currentUser: "/api/v1/user/whoami",
   },
+  orders: {
+    create: "/api/v1/orders/create",
+    list: "/api/v1/orders",
+    action: (orderId: string, action: string) =>
+      `/api/v1/orders/${encodeURIComponent(orderId)}/${encodeURIComponent(action)}`,
+  },
   items: {
     create: "/api/v1/items/create",
     retrieve: (itemId: string) =>
@@ -21,6 +27,11 @@ export const API_ROUTES = {
     update: "/api/v1/items/update",
     delete: "/api/v1/item/delete",
     list: "/api/v1/items",
+    listPublic: "/api/v1/items/list/public",
+    loanHistory: (itemId: string) =>
+      `/api/v1/items/${encodeURIComponent(itemId)}/loan-history`,
+    retrievePublic: (itemId: string) =>
+      `/api/v1/items/list/public/${encodeURIComponent(itemId)}`,
     uploadCover: (itemId: string) =>
       `/api/v1/items/${encodeURIComponent(itemId)}/cover`,
   },

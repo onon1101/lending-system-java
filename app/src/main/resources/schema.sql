@@ -213,7 +213,6 @@ CREATE TABLE IF NOT EXISTS loan_records
     requested_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     approved_at TIMESTAMPTZ,
     borrowed_at TIMESTAMPTZ,
-    due_at TIMESTAMPTZ,
     returned_at TIMESTAMPTZ,
     closed_at TIMESTAMPTZ,
 
@@ -262,32 +261,27 @@ CREATE TABLE IF NOT EXISTS loan_records
     CONSTRAINT ck_loan_records_state_fields
     CHECK (
         (status = 'pending'
-         AND approved_at IS NULL AND due_at IS NULL
+         AND approved_at IS NULL
          AND borrowed_at IS NULL AND returned_at IS NULL)
             OR
         (status = 'approved'
-         AND approved_at IS NOT NULL AND due_at IS NOT NULL
+         AND approved_at IS NOT NULL
          AND borrowed_at IS NULL AND returned_at IS NULL)
             OR
         (status = 'borrowed'
-         AND approved_at IS NOT NULL AND due_at IS NOT NULL
+         AND approved_at IS NOT NULL
          AND borrowed_at IS NOT NULL AND returned_at IS NULL)
             OR
         (status = 'returned'
-         AND approved_at IS NOT NULL AND due_at IS NOT NULL
+         AND approved_at IS NOT NULL
          AND borrowed_at IS NOT NULL AND returned_at IS NOT NULL)
             OR
         (status = 'rejected'
-         AND approved_at IS NULL AND due_at IS NULL
+         AND approved_at IS NULL
          AND borrowed_at IS NULL AND returned_at IS NULL)
             OR
         (status = 'cancelled'
-         AND borrowed_at IS NULL AND returned_at IS NULL
-         AND (
-        (approved_at IS NULL AND due_at IS NULL)
-            OR
-        (approved_at IS NOT NULL AND due_at IS NOT NULL)
-            ))
+         AND borrowed_at IS NULL AND returned_at IS NULL)
             ),
 
     CONSTRAINT ck_loan_records_closed
@@ -302,9 +296,7 @@ CREATE TABLE IF NOT EXISTS loan_records
     CONSTRAINT ck_loan_records_time_order
     CHECK (
 (approved_at IS NULL OR approved_at >= requested_at)
-    AND (due_at IS NULL OR due_at > approved_at)
     AND (borrowed_at IS NULL OR borrowed_at >= approved_at)
-    AND (borrowed_at IS NULL OR due_at > borrowed_at)
     AND (returned_at IS NULL OR returned_at >= borrowed_at)
     AND (closed_at IS NULL OR closed_at >= requested_at)
     AND (approved_at IS NULL OR closed_at IS NULL
@@ -334,10 +326,6 @@ CREATE INDEX IF NOT EXISTS idx_loan_records_lender_history
 
 CREATE INDEX IF NOT EXISTS idx_loan_records_item_history
     ON loan_records(item_id, requested_at DESC, id DESC);
-
-CREATE INDEX IF NOT EXISTS idx_loan_records_borrowed_due
-    ON loan_records(due_at)
-    WHERE status = 'borrowed';
 
 CREATE TABLE IF NOT EXISTS loan_media
 (

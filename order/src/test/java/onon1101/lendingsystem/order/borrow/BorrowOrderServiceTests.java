@@ -42,11 +42,11 @@ class BorrowOrderServiceTests {
         when(clock.now()).thenReturn(now);
         when(reader.lockItemForOrder(orderId, 10L))
                 .thenReturn(Mono.just(new BorrowOrderReader.OrderItem(20L, 10L, "available")));
-        order("approved", now.plusSeconds(3600));
+        order("approved");
         when(writer.borrow(30L, 10L, 20L, now)).thenReturn(Mono.just(true));
     }
 
-    private void order(String status, Instant dueAt) {
+    private void order(String status) {
         when(reader.findOrderForUpdate(orderId, 10L, 20L))
                 .thenReturn(
                         Mono.just(
@@ -54,8 +54,7 @@ class BorrowOrderServiceTests {
                                         30L,
                                         status,
                                         now.minusSeconds(100),
-                                        now.minusSeconds(10),
-                                        dueAt)));
+                                        now.minusSeconds(10))));
     }
 
     private Result<BorrowOrderResult> execute() {
@@ -86,7 +85,7 @@ class BorrowOrderServiceTests {
 
     @Test
     void invalidStatusDoesNotWrite() {
-        order("returned", now.plusSeconds(3600));
+        order("returned");
         assertEquals("Order.InvalidStatus", execute().match(value -> "success", code -> code));
         verifyNoInteractions(writer);
     }
@@ -109,13 +108,6 @@ class BorrowOrderServiceTests {
         when(reader.lockItemForOrder(orderId, 10L))
                 .thenReturn(Mono.just(new BorrowOrderReader.OrderItem(20L, 99L, "available")));
         assertEquals("Order.NotFound", execute().match(value -> "success", code -> code));
-        verifyNoInteractions(writer);
-    }
-
-    @Test
-    void dueTimeMustBeStrictlyAfterHandover() {
-        order("approved", now);
-        assertEquals("Order.DueAtExpired", execute().match(value -> "success", code -> code));
         verifyNoInteractions(writer);
     }
 

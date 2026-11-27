@@ -2,14 +2,12 @@ package onon1101.lendingsystem.order.approve;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
 import onon1101.lendingsystem.order.approve.error.ApproveOrderDomainError;
 import onon1101.lendingsystem.web.response.ApiResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
@@ -28,9 +26,8 @@ public class ApproveOrderController {
     @Operation(summary = "核准借閱申請")
     @PostMapping("/{orderId}/approve")
     public Mono<ResponseEntity<ApiResponse<ApproveOrderResponse>>> approve(
-            @PathVariable("orderId") String orderId,
-            @Valid @RequestBody ApproveOrderRequest request) {
-        ApproveOrderCommand command = new ApproveOrderCommand(orderId, request.dueAt().toInstant());
+            @PathVariable("orderId") String orderId) {
+        ApproveOrderCommand command = new ApproveOrderCommand(orderId);
 
         return approveOrderService
                 .approve(command)
@@ -40,7 +37,7 @@ public class ApproveOrderController {
     private ResponseEntity<ApiResponse<ApproveOrderResponse>> success(ApproveOrderResult result) {
         ApproveOrderResponse response =
                 new ApproveOrderResponse(
-                        result.orderId(), result.status(), result.approvedAt(), result.dueAt());
+                        result.orderId(), result.status(), result.approvedAt());
 
         return ResponseEntity.ok(ApiResponse.success(HttpStatus.OK, response));
     }
@@ -55,7 +52,7 @@ public class ApproveOrderController {
         return switch (errorCode) {
             case ApproveOrderDomainError.NOT_FOUND -> HttpStatus.NOT_FOUND;
 
-            case ApproveOrderDomainError.INVALID_DUE_AT -> HttpStatus.BAD_REQUEST;
+            case ApproveOrderDomainError.INVALID_APPROVAL_TIME -> HttpStatus.BAD_REQUEST;
 
             case ApproveOrderDomainError.INVALID_STATUS,
                     ApproveOrderDomainError.ITEM_UNAVAILABLE,

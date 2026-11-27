@@ -12,5 +12,5 @@ public interface BorrowOrderReader {
     record OrderItem(long id, long ownerId, String status) {}
 
     record LockedOrder(
-            long id, String status, Instant requestedAt, Instant updatedAt, Instant dueAt) {}
+            long id, String status, Instant requestedAt, Instant updatedAt) {}
 }

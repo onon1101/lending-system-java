@@ -7,7 +7,6 @@ public record ItemLoanHistoryEntry(
         String borrowerUsername,
         String status,
         Instant borrowedAt,
-        Instant dueAt,
         Instant returnedAt
 ) {
 }

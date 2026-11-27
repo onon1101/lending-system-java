@@ -24,6 +24,10 @@ public class PublicListItemService {
                 .flatMap(slice -> resolvePreviews(slice, query));
     }
 
+    public Mono<PublicListItemsResult.ItemPreview> retrievePublic(String itemId) {
+        return itemReader.findPublicItem(itemId).flatMap(this::resolvePreview);
+    }
+
     private Mono<PublicListItemsResult> resolvePreviews(
             Slice<PublicListedItem> slice, PublicListItemsQuery query) {
         return Flux.fromIterable(slice.items())

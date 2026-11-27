@@ -1,23 +1,65 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { ApiError } from "$lib/infrastructure/http";
   import { Alert, LoadingIndicator } from "$lib/shared/components";
   import { formatDate } from "$lib/shared/utils/format-date";
   import { getItem } from "../api/get-item";
+  import { getPublicItem } from "../api/get-public-item";
+  import ItemLoanHistory from "./ItemLoanHistory.svelte";
   import type { ItemDetail as Item } from "../types/item.types";
 
-  let { itemId }: { itemId: string } = $props();
+  let { itemId, publicView = false }: { itemId: string; publicView?: boolean } = $props();
   let item = $state<Item | null>(null);
   let loadError = $state("");
   let failedUrl = $state<string | null>(null);
+  let shareStatus = $state("");
+  let manualShareUrl = $state("");
 
-  onMount(() => {
-    let active = true;
-    void getItem(itemId)
-      .then((result) => { if (active) item = result; })
-      .catch(() => { if (active) loadError = "無法取得物品資料。"; });
-    return () => { active = false; };
+  $effect(() => {
+    const id = itemId;
+    const isPublic = publicView;
+    const controller = new AbortController();
+
+    item = null;
+    loadError = "";
+    failedUrl = null;
+    shareStatus = "";
+    manualShareUrl = "";
+
+    const request = isPublic ? getPublicItem(id, controller.signal) : getItem(id);
+    void request
+      .then((result) => {
+        if (!controller.signal.aborted) item = result;
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+
+        loadError = isPublic && error instanceof ApiError && error.status === 404
+          ? "此物品目前無法公開瀏覽。"
+          : "無法取得物品資料。";
+      });
+
+    return () => controller.abort();
   });
 
+  async function shareItem(id: string) {
+    const url = new URL(
+      `/public-items/${encodeURIComponent(id)}`,
+      window.location.origin,
+    ).href;
+
+    shareStatus = "";
+    manualShareUrl = "";
+
+    try {
+      await navigator.clipboard.writeText(url);
+      if (item?.itemId === id) shareStatus = "已複製分享連結。";
+    } catch {
+      if (item?.itemId === id) {
+        shareStatus = "請手動複製下方連結。";
+        manualShareUrl = url;
+      }
+    }
+  }
 </script>
 
 {#if loadError}
@@ -54,6 +96,36 @@
         <h1 class="break-words text-3xl font-bold tracking-tight">
           {item.name}
         </h1>
+
+        {#if publicView && item.availability === "AVAILABLE"}
+          <a
+            href={`/public-items/${encodeURIComponent(item.itemId)}/borrow`}
+            class="inline-block rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-sky-400"
+          >
+            申請借閱
+          </a>
+        {/if}
+
+        {#if !publicView && item.availability === "AVAILABLE"}
+          {@const id = item.itemId}
+          <button
+            type="button"
+            class="rounded-lg border border-white/15 px-4 py-2 text-sm hover:bg-white/5"
+            onclick={() => shareItem(id)}
+          >
+            分享物品
+          </button>
+          <div role="status" class="text-sm text-slate-300">{shareStatus}</div>
+          {#if manualShareUrl}
+            <input
+              aria-label="分享連結"
+              class="w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-sm"
+              readonly
+              value={manualShareUrl}
+              onfocus={(event) => event.currentTarget.select()}
+            />
+          {/if}
+        {/if}
       </header>
 
       <section aria-labelledby="item-description-heading" class="space-y-3">
@@ -115,24 +187,11 @@
         </dl>
       </section>
 
-      <section
-        aria-labelledby="item-history-heading"
-        class="border-t border-white/10 pt-6"
-      >
-        <h2 id="item-history-heading" class="text-lg font-semibold">
-          借閱歷史
-        </h2>
-
-        <!-- 串接 API 後，在此放入借閱紀錄清單 -->
-        <div
-          class="mt-4 rounded-xl border border-dashed border-white/15
-            bg-slate-900/30 px-4 py-6"
-        >
-          <p class="text-sm text-slate-400">
-            尚未串接借閱歷史。
-          </p>
-        </div>
-      </section>
+      {#if !publicView && item.ownedByCurrentUser && item.itemId === itemId}
+        {#key itemId}
+          <ItemLoanHistory {itemId} />
+        {/key}
+      {/if}
     </div>
 
     <!-- 右側：純封面展示，齒輪連結至封面設定頁 -->
@@ -162,7 +221,7 @@
             <path d="m3 17 5-5 4 4 4-6 5 7" />
           </svg>
         {/if}
-      {#if item.ownedByCurrentUser}
+      {#if !publicView && item.ownedByCurrentUser}
         <a
           href={`/items/${encodeURIComponent(item.itemId)}/cover`}
           aria-label="變更物品封面"

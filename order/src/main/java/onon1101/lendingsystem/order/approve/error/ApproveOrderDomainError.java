@@ -9,7 +9,7 @@ public final class ApproveOrderDomainError extends DomainError {
     public static final String INVALID_STATUS = "Order.InvalidStatus";
     public static final String ITEM_UNAVAILABLE = "Order.ItemUnavailable";
     public static final String ACTIVE_ORDER_EXISTS = "Order.ActiveOrderExists";
-    public static final String INVALID_DUE_AT = "Order.InvalidDueAt";
+    public static final String INVALID_APPROVAL_TIME = "Order.InvalidApprovalTime";
 
     private ApproveOrderDomainError(String code, String message) {
         super(code, message);
@@ -43,10 +43,10 @@ public final class ApproveOrderDomainError extends DomainError {
         );
     }
 
-    public static ApproveOrderDomainError invalidDueAt() {
+    public static ApproveOrderDomainError invalidApprovalTime() {
         return new ApproveOrderDomainError(
-                INVALID_DUE_AT,
-                "The due time must be after approval and request times."
+                INVALID_APPROVAL_TIME,
+                "The approval time must not be before the request time."
         );
     }
 }

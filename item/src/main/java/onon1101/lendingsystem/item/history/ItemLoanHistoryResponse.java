@@ -28,7 +28,6 @@ public record ItemLoanHistoryResponse(
             String borrowerUsername,
             String status,
             Instant borrowedAt,
-            Instant dueAt,
             Instant returnedAt) {
 
         private static EntryResponse from(ItemLoanHistoryEntry entry) {
@@ -37,7 +36,6 @@ public record ItemLoanHistoryResponse(
                     entry.borrowerUsername(),
                     entry.status(),
                     entry.borrowedAt(),
-                    entry.dueAt(),
                     entry.returnedAt());
         }
     }

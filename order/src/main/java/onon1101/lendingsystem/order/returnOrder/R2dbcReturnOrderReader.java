@@ -48,7 +48,7 @@ public class R2dbcReturnOrderReader implements ReturnOrderReader {
         return databaseClient
                 .sql(
                         """
-                        SELECT id, status, requested_at, updated_at, due_at
+                        SELECT id, status, requested_at, updated_at
                         FROM loan_records
                         WHERE id = :orderId
                           AND lender_id = :lenderId
@@ -70,11 +70,7 @@ public class R2dbcReturnOrderReader implements ReturnOrderReader {
                                                 .toInstant(),
                                         Objects.requireNonNull(
                                                         row.get("updated_at", OffsetDateTime.class))
-                                                .toInstant(),
-                                        row.get("due_at", OffsetDateTime.class) == null
-                                                ? null
-                                                : row.get("due_at", OffsetDateTime.class)
-                                                        .toInstant()))
+                                                .toInstant()))
                 .one();
     }
 }

@@ -5,16 +5,18 @@ import java.time.OffsetDateTime;
 import java.util.Locale;
 import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
 import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
+import onon1101.lendingsystem.infrastructure.security.InvalidExternalIdException;
 import onon1101.lendingsystem.item.domain.ItemAvailability;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 @Repository
 public class R2dbcPublicListItemReader implements PublicListItemReader {
 
     private final ExternalIdCodec externalIds;
-    private static final String FIND_ALL_PUBLIC_ITEMS =
+    private static final String SELECT_PUBLIC_ITEMS =
             """
             SELECT
                 item.id AS item_id,
@@ -35,6 +37,9 @@ public class R2dbcPublicListItemReader implements PublicListItemReader {
                 AND cover.media_type = 'image'
             WHERE item.status = 'available'
                 AND owner.status = 'active'
+            """;
+
+    private static final String FIND_ALL_PUBLIC_ITEMS = SELECT_PUBLIC_ITEMS + """
             ORDER BY item.created_at DESC, item.id DESC
             LIMIT :limit
             OFFSET :offset
@@ -55,6 +60,22 @@ public class R2dbcPublicListItemReader implements PublicListItemReader {
                 .bind("offset", query.pagination().offset())
                 .map((row, metadata) -> mapItem(row))
                 .all();
+    }
+
+    @Override
+    public Mono<PublicListedItem> findPublicItem(String itemId) {
+        final long id;
+        try {
+            id = externalIds.decode(Resource.ITEM, itemId);
+        } catch (InvalidExternalIdException exception) {
+            return Mono.empty();
+        }
+
+        return databaseClient
+                .sql(SELECT_PUBLIC_ITEMS + " AND item.id = :itemId")
+                .bind("itemId", id)
+                .map((row, metadata) -> mapItem(row))
+                .one();
     }
 
     private PublicListedItem mapItem(Row row) {

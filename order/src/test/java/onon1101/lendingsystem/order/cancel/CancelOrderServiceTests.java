@@ -42,11 +42,11 @@ class CancelOrderServiceTests {
         when(clock.now()).thenReturn(now);
         when(reader.lockItemForOrder(orderId, 10L))
                 .thenReturn(Mono.just(new CancelOrderReader.OrderItem(20L, 10L, "available")));
-        order("pending", now.plusSeconds(3600));
+        order("pending");
         when(writer.cancel(30L, 10L, 20L, now)).thenReturn(Mono.just(true));
     }
 
-    private void order(String status, Instant dueAt) {
+    private void order(String status) {
         when(reader.findOrderForUpdate(orderId, 10L, 20L))
                 .thenReturn(
                         Mono.just(
@@ -54,8 +54,7 @@ class CancelOrderServiceTests {
                                         30L,
                                         status,
                                         now.minusSeconds(100),
-                                        now.minusSeconds(10),
-                                        dueAt)));
+                                        now.minusSeconds(10))));
     }
 
     private Result<CancelOrderResult> execute() {
@@ -86,7 +85,7 @@ class CancelOrderServiceTests {
 
     @Test
     void invalidStatusDoesNotWrite() {
-        order("returned", now.plusSeconds(3600));
+        order("returned");
         assertEquals("Order.InvalidStatus", execute().match(value -> "success", code -> code));
         verifyNoInteractions(writer);
     }
@@ -108,13 +107,13 @@ class CancelOrderServiceTests {
     void borrowerCanCancelApprovedOrderWithoutOwningItem() {
         when(reader.lockItemForOrder(orderId, 10L))
                 .thenReturn(Mono.just(new CancelOrderReader.OrderItem(20L, 99L, "archived")));
-        order("approved", now.plusSeconds(3600));
+        order("approved");
         assertTrue(execute().isSuccess());
     }
 
     @Test
     void borrowedOrderCannotBeCancelled() {
-        order("borrowed", now.plusSeconds(3600));
+        order("borrowed");
         assertEquals("Order.InvalidStatus", execute().match(value -> "success", code -> code));
         verifyNoInteractions(writer);
     }

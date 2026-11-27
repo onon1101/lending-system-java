@@ -65,9 +65,6 @@ public class BorrowOrderService {
         if (!"available".equals(item.status())) {
             return failure(BorrowOrderDomainError.itemUnavailable());
         }
-        if (order.dueAt() == null || !order.dueAt().isAfter(occurredAt)) {
-            return failure(BorrowOrderDomainError.dueAtExpired());
-        }
         return orderWriter
                 .borrow(order.id(), actorId, item.id(), occurredAt)
                 .map(

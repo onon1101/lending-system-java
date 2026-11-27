@@ -42,8 +42,7 @@ public class R2dbcApproveOrderWriter implements ApproveOrderWriter{
             long orderId,
             long lenderId,
             long itemId,
-            Instant approvedAt,
-            Instant dueAt
+            Instant approvedAt
     ) {
 
 
@@ -52,7 +51,6 @@ public class R2dbcApproveOrderWriter implements ApproveOrderWriter{
                         UPDATE loan_records
                         SET status = 'approved',
                             approved_at = :approvedAt,
-                            due_at = :dueAt,
                             updated_at = :approvedAt,
                             version = version + 1
                         WHERE id = :orderId
@@ -64,7 +62,6 @@ public class R2dbcApproveOrderWriter implements ApproveOrderWriter{
                 .bind("lenderId", lenderId)
                 .bind("itemId", itemId)
                 .bind("approvedAt", approvedAt.atOffset(ZoneOffset.UTC))
-                .bind("dueAt", dueAt.atOffset(ZoneOffset.UTC))
                 .fetch()
                 .rowsUpdated()
                 .map(rows -> {

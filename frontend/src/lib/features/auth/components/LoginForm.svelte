@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
+  import { page } from "$app/state";
   import { ApiError } from "$lib/infrastructure/http/api-error";
   import { storeTokens } from "$lib/infrastructure/storage/token-storage";
   import {
@@ -33,7 +34,12 @@
       const result = await login(body);
       storeTokens(result);
       password = "";
-      await goto("/dashboard");
+      const borrowItem = page.url.searchParams.get("borrowItem");
+      await goto(
+        borrowItem
+          ? `/public-items/${encodeURIComponent(borrowItem)}/borrow`
+          : "/dashboard",
+      );
     } catch (error) {
       errorMessage =
         error instanceof ApiError

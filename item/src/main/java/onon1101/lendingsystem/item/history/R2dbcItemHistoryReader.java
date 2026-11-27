@@ -23,8 +23,7 @@ public class R2dbcItemHistoryReader implements ItemLoanHistoryReader {
                 history.id AS order_id,
                 borrower.username AS borrower_username,
                 history.status,
-                histroy.borrowed_at,
-                history.due_at,
+                history.borrowed_at,
                 history.returned_at
             FROM items AS item
             LEFT JOIN LATERAL (
@@ -40,7 +39,7 @@ public class R2dbcItemHistoryReader implements ItemLoanHistoryReader {
                 ORDER BY loan.borrowed_at DESC, loan.id DESC
                 LIMIT :limit OFFSET :offset
             ) AS history ON TRUE
-            LEFT JOUN users AS borrower ON borrower.id = history.borrower_id
+            LEFT JOIN users AS borrower ON borrower.id = history.borrower_id
             WHERE item.id = :itemId
                 AND item.owner_id = :ownerId
             ORDER BY history.borrowed_at DESC, history.id DESC;
@@ -61,9 +60,11 @@ public class R2dbcItemHistoryReader implements ItemLoanHistoryReader {
     public Mono<List<ItemLoanHistoryEntry>> findForOwner(
             String itemId, long ownerId, PageSpec page
     ) {
-        long privateItemId = externalIds.decode(ExternalIdCodec.Resource.ITEM, itemId);
+        long privateItemId = externalIds.decode(ExternalIdCodec.Resource.ITEM,
+                itemId);
 
-        return databaseClient.sql(SELECT_HISTORY)
+        return databaseClient
+                .sql(SELECT_HISTORY)
                 .bind("itemId", privateItemId)
                 .bind("ownerId", ownerId)
                 .bind("limit", page.fetchLimit())
@@ -72,7 +73,9 @@ public class R2dbcItemHistoryReader implements ItemLoanHistoryReader {
                 .all()
                 .collectList()
                 .filter(rows -> !rows.isEmpty())
-                .map(rows->rows.stream().flatMap(Optional::stream)
+                .map(rows -> rows
+                        .stream()
+                        .flatMap(Optional::stream)
                         .toList());
     }
 
@@ -88,13 +91,12 @@ public class R2dbcItemHistoryReader implements ItemLoanHistoryReader {
                 row.get("borrower_username", String.class),
                 row.get("status", String.class),
                 readInstant(row, "borrowed_at"),
-                readInstant(row, "due_at"),
                 readInstant(row, "returned_at")
         ));
     }
 
     private static Instant readInstant(Row row, String column) {
-        OffsetDateTime value =  row.get(column, OffsetDateTime.class);
+        OffsetDateTime value = row.get(column, OffsetDateTime.class);
         return value == null ? null : value.toInstant();
     }
 }

@@ -42,11 +42,11 @@ class ReturnOrderServiceTests {
         when(clock.now()).thenReturn(now);
         when(reader.lockItemForOrder(orderId, 10L))
                 .thenReturn(Mono.just(new ReturnOrderReader.OrderItem(20L, 10L, "available")));
-        order("borrowed", now.plusSeconds(3600));
+        order("borrowed");
         when(writer.returnOrder(30L, 10L, 20L, now)).thenReturn(Mono.just(true));
     }
 
-    private void order(String status, Instant dueAt) {
+    private void order(String status) {
         when(reader.findOrderForUpdate(orderId, 10L, 20L))
                 .thenReturn(
                         Mono.just(
@@ -54,8 +54,7 @@ class ReturnOrderServiceTests {
                                         30L,
                                         status,
                                         now.minusSeconds(100),
-                                        now.minusSeconds(10),
-                                        dueAt)));
+                                        now.minusSeconds(10))));
     }
 
     private Result<ReturnOrderResult> execute() {
@@ -86,7 +85,7 @@ class ReturnOrderServiceTests {
 
     @Test
     void invalidStatusDoesNotWrite() {
-        order("returned", now.plusSeconds(3600));
+        order("returned");
         assertEquals("Order.InvalidStatus", execute().match(value -> "success", code -> code));
         verifyNoInteractions(writer);
     }
@@ -113,10 +112,10 @@ class ReturnOrderServiceTests {
     }
 
     @Test
-    void overdueArchivedItemCanStillBeReturned() {
+    void archivedItemCanStillBeReturned() {
         when(reader.lockItemForOrder(orderId, 10L))
                 .thenReturn(Mono.just(new ReturnOrderReader.OrderItem(20L, 10L, "archived")));
-        order("borrowed", now.minusSeconds(1));
+        order("borrowed");
         assertTrue(execute().isSuccess());
     }
 }

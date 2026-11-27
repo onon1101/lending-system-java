@@ -1,5 +1,6 @@
 export const navigationItems = [
 	{ href: '/dashboard', label: '首頁' },
-	{ href: '/items', label: '物品' },
+	{ href: '/items', label: '個人物品' },
+	{ href: '/public-items', label: '公開物品' },
 	{ href: '/profile', label: '個人資料' }
 ] as const;

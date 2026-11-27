@@ -6,7 +6,6 @@ public final class BorrowOrderDomainError extends DomainError {
     public static final String NOT_FOUND = "Order.NotFound";
     public static final String INVALID_STATUS = "Order.InvalidStatus";
     public static final String ITEM_UNAVAILABLE = "Order.ItemUnavailable";
-    public static final String DUE_AT_EXPIRED = "Order.DueAtExpired";
 
     private BorrowOrderDomainError(String code, String message) {
         super(code, message);
@@ -24,10 +23,5 @@ public final class BorrowOrderDomainError extends DomainError {
 
     public static BorrowOrderDomainError itemUnavailable() {
         return new BorrowOrderDomainError(ITEM_UNAVAILABLE, "The item is not available.");
-    }
-
-    public static BorrowOrderDomainError dueAtExpired() {
-        return new BorrowOrderDomainError(
-                DUE_AT_EXPIRED, "The due time must be after the handover time.");
     }
 }
