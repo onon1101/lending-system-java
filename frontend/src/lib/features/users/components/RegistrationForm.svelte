@@ -70,18 +70,19 @@
     isSubmitting = true;
 
     try {
-      const result = await registerUser({
+      await registerUser({
         username: username.trim(),
         email: email.trim(),
         password,
       });
 
-      message = `帳號建立成功，即將前往登入頁面。`;
       password = "";
+      message = "帳號建立成功！驗證信已寄出，請先完成 Email 驗證再登入。";
 
-      redirectTimer = setTimeout(() => {
-        void goto("/registration-success");
-      }, 2000);
+      redirectTimer = setTimeout(
+        () => goto("/login", { replaceState: true }),
+        2000,
+      );
     } catch (error) {
       errorMessage =
         error instanceof ApiError
@@ -147,3 +148,14 @@
   </div>
   <SubmitButton {isSubmitting} label="建立帳號" />
 </form>
+
+{#if message}
+  <Toast
+    {message}
+    type="success"
+    duration={3000}
+    onDismiss={() => {
+      message = "";
+    }}
+  />
+{/if}

@@ -9,6 +9,4 @@
     content="登入 Lending System"
   /></svelte:head
 >
-<AuthCard title="歡迎回來" description="請輸入帳號與密碼以繼續使用系統"
-  ><LoginForm /></AuthCard
->
+<AuthCard title="歡迎回來" description=""><LoginForm /></AuthCard>

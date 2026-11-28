@@ -15,8 +15,8 @@ import static org.mockito.Mockito.when;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.application.currentuser.CurrentUserContext;
-import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
 import onon1101.lendingsystem.item.domain.ItemAvailability;
 import onon1101.lendingsystem.shared.pagination.PageSpec;
 import onon1101.lendingsystem.web.pagination.PaginationRequest;
@@ -27,8 +27,8 @@ import reactor.core.publisher.Mono;
 class ListItemsServiceTests {
     private final ListItemsReader reader = mock(ListItemsReader.class);
     private final ItemPreviewUrlReader previews = mock(ItemPreviewUrlReader.class);
-    private final CurrentUserProvider currentUser =
-            () ->
+    private final PermissionChecker currentUser =
+            permission ->
                     Mono.just(
                             new CurrentUserContext(
                                     8,
@@ -103,6 +103,22 @@ class ListItemsServiceTests {
                 assertThrows(
                         IllegalStateException.class,
                         () -> service.list(query).block(Duration.ofSeconds(5))));
+    }
+
+    @Test
+    void deniedReadDoesNotQueryItemsOrResolveImages() {
+        PermissionChecker denied =
+                permission -> {
+                    assertEquals("item:read", permission);
+                    return Mono.error(
+                            new org.springframework.security.access.AccessDeniedException(
+                                    "denied"));
+                };
+        var protectedService = new ListItemsService(reader, denied, previews);
+        assertThrows(
+                org.springframework.security.access.AccessDeniedException.class,
+                () -> protectedService.list(new ListItemsQuery(new PageSpec(0, 20))).block());
+        verifyNoInteractions(reader, previews);
     }
 
     private static ListedItem item(String key) {

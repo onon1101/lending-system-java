@@ -11,8 +11,8 @@ import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.util.UUID;
+import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.application.currentuser.CurrentUserContext;
-import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
 import onon1101.lendingsystem.shared.domain.Result;
 import onon1101.lendingsystem.shared.time.IClock;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,7 +22,7 @@ import reactor.core.publisher.Mono;
 class CancelOrderServiceTests {
     private final CancelOrderReader reader = mock(CancelOrderReader.class);
     private final CancelOrderWriter writer = mock(CancelOrderWriter.class);
-    private final CurrentUserProvider users = mock(CurrentUserProvider.class);
+    private final PermissionChecker users = mock(PermissionChecker.class);
     private final IClock clock = mock(IClock.class);
     private final String orderId = UUID.randomUUID().toString();
     private final Instant now = Instant.parse("2026-10-13T04:00:00Z");
@@ -30,7 +30,7 @@ class CancelOrderServiceTests {
 
     @BeforeEach
     void setUp() {
-        when(users.getCurrentUser())
+        when(users.require(org.mockito.ArgumentMatchers.anyString()))
                 .thenReturn(
                         Mono.just(
                                 new CurrentUserContext(
@@ -51,10 +51,7 @@ class CancelOrderServiceTests {
                 .thenReturn(
                         Mono.just(
                                 new CancelOrderReader.LockedOrder(
-                                        30L,
-                                        status,
-                                        now.minusSeconds(100),
-                                        now.minusSeconds(10))));
+                                        30L, status, now.minusSeconds(100), now.minusSeconds(10))));
     }
 
     private Result<CancelOrderResult> execute() {

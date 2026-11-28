@@ -1,7 +1,7 @@
 package onon1101.lendingsystem.item.update;
 
 import java.time.Instant;
-import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
+import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.item.domain.Item;
 import onon1101.lendingsystem.item.domain.ItemDescription;
 import onon1101.lendingsystem.item.domain.ItemName;
@@ -17,24 +17,24 @@ public class UpdateItemService {
 
     private final UpdateItemReader itemReader;
     private final UpdateItemWriter itemWriter;
-    private final CurrentUserProvider currentUserProvider;
+    private final PermissionChecker permissionChecker;
     private final IClock clock;
 
     public UpdateItemService(
             UpdateItemReader itemReader,
             UpdateItemWriter itemWriter,
-            CurrentUserProvider currentUserProvider,
+            PermissionChecker permissionChecker,
             IClock clock) {
         this.itemReader = itemReader;
         this.itemWriter = itemWriter;
-        this.currentUserProvider = currentUserProvider;
+        this.permissionChecker = permissionChecker;
         this.clock = clock;
     }
 
     @Transactional
     public Mono<Result<UpdateItemResult>> update(UpdateItemCommand command) {
-        return currentUserProvider
-                .getCurrentUser()
+        return permissionChecker
+                .require("item:update:own")
                 .flatMap(
                         currentUser ->
                                 itemReader.finOwnedItem(

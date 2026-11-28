@@ -14,8 +14,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.application.currentuser.CurrentUserContext;
-import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
 import onon1101.lendingsystem.infrastructure.image.ImageStorage;
 import onon1101.lendingsystem.infrastructure.image.ValidatedImage;
 import onon1101.lendingsystem.item.uploadCover.repository.OwnedItemCover;
@@ -31,7 +31,7 @@ class UploadCoverServiceTests {
     private final Instant now = Instant.parse("2026-10-10T00:00:00Z");
     private final UploadCoverReader reader = mock(UploadCoverReader.class);
     private final UploadCoverWriter writer = mock(UploadCoverWriter.class);
-    private final CurrentUserProvider users = mock(CurrentUserProvider.class);
+    private final PermissionChecker users = mock(PermissionChecker.class);
     private final ImageStorage storage = mock(ImageStorage.class);
     private final IClock clock = mock(IClock.class);
     private final UploadCoverService service =
@@ -40,7 +40,7 @@ class UploadCoverServiceTests {
 
     @BeforeEach
     void setup() {
-        when(users.getCurrentUser())
+        when(users.require(org.mockito.ArgumentMatchers.anyString()))
                 .thenReturn(
                         Mono.just(
                                 new CurrentUserContext(

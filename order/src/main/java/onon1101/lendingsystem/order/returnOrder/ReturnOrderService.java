@@ -1,7 +1,7 @@
 package onon1101.lendingsystem.order.returnOrder;
 
 import java.time.Instant;
-import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
+import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.order.returnOrder.error.ReturnOrderDomainError;
 import onon1101.lendingsystem.shared.domain.Result;
 import onon1101.lendingsystem.shared.time.IClock;
@@ -13,24 +13,24 @@ import reactor.core.publisher.Mono;
 public class ReturnOrderService {
     private final ReturnOrderReader orderReader;
     private final ReturnOrderWriter orderWriter;
-    private final CurrentUserProvider currentUserProvider;
+    private final PermissionChecker permissionChecker;
     private final IClock clock;
 
     public ReturnOrderService(
             ReturnOrderReader orderReader,
             ReturnOrderWriter orderWriter,
-            CurrentUserProvider currentUserProvider,
+            PermissionChecker permissionChecker,
             IClock clock) {
         this.orderReader = orderReader;
         this.orderWriter = orderWriter;
-        this.currentUserProvider = currentUserProvider;
+        this.permissionChecker = permissionChecker;
         this.clock = clock;
     }
 
     @Transactional
     public Mono<Result<ReturnOrderResult>> returnOrder(ReturnOrderCommand command) {
-        return currentUserProvider
-                .getCurrentUser()
+        return permissionChecker
+                .require("order:return:related")
                 .flatMap(user -> returnOrderForActor(command, user.privateUserId()));
     }
 

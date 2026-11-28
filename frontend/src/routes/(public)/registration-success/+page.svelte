@@ -25,7 +25,4 @@
       >
     </div>
   </div>
-  <p class="text-center text-xs leading-5 text-slate-500">
-    若沒有看到驗證信，請先檢查垃圾郵件。
-  </p>
 </AuthCard>

@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
-import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
+import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.infrastructure.image.ImageReader;
 import onon1101.lendingsystem.infrastructure.image.ImageStorage;
 import onon1101.lendingsystem.infrastructure.image.ImageValidator;
@@ -28,7 +28,7 @@ class UploadCoverWiringTests {
                     .withBean(ImageReader.class)
                     .withBean(ExternalIdCodec.class, () -> mock(ExternalIdCodec.class))
                     .withBean(DatabaseClient.class, () -> mock(DatabaseClient.class))
-                    .withBean(CurrentUserProvider.class, () -> mock(CurrentUserProvider.class))
+                    .withBean(PermissionChecker.class, () -> mock(PermissionChecker.class))
                     .withBean(IClock.class, () -> mock(IClock.class))
                     .withBean(ImageStorage.class, () -> mock(ImageStorage.class));
 

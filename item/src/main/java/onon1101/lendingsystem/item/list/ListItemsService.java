@@ -1,12 +1,8 @@
 package onon1101.lendingsystem.item.list;
+
 import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.shared.pagination.Slice;
-
-
-import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
-
 import org.springframework.stereotype.Service;
-
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -19,7 +15,6 @@ public class ListItemsService {
 
     public ListItemsService(
             ListItemsReader itemReader,
-            CurrentUserProvider currentUserProvider,
             PermissionChecker permissionChecker,
             ItemPreviewUrlReader previewUrlReader) {
 
@@ -29,7 +24,8 @@ public class ListItemsService {
     }
 
     public Mono<ListItemsResult> list(ListItemsQuery query) {
-        return permissionChecker.require("item:update:own")
+        return permissionChecker
+                .require("item:read")
                 .flatMapMany(user -> itemReader.findVisibleItems(user.privateUserId(), query))
                 .collectList()
                 .map(items -> Slice.from(items, query.pagination()))
@@ -37,15 +33,21 @@ public class ListItemsService {
     }
 
     private Mono<ListItemsResult> resolvePreviews(Slice<ListedItem> slice, ListItemsQuery query) {
-        return Flux
-                .fromIterable(slice.items())
+        return Flux.fromIterable(slice.items())
                 .concatMap(this::resolvePreview)
                 .collectList()
-                .map(items -> new ListItemsResult(items, query.pagination().page(), query.pagination().size(), slice.hasNext()));
+                .map(
+                        items ->
+                                new ListItemsResult(
+                                        items,
+                                        query.pagination().page(),
+                                        query.pagination().size(),
+                                        slice.hasNext()));
     }
 
     private Mono<ListItemsResult.ItemPreview> resolvePreview(ListedItem item) {
-        return previewUrlReader.resolve(item.coverObjectKey())
+        return previewUrlReader
+                .resolve(item.coverObjectKey())
                 .map(previewUrl -> new ListItemsResult.ItemPreview(item, previewUrl))
                 .defaultIfEmpty(new ListItemsResult.ItemPreview(item, null));
     }

@@ -3,7 +3,6 @@ package onon1101.lendingsystem.infrastructure.security.currentuser;
 import onon1101.lendingsystem.application.currentuser.CurrentUserContext;
 import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
 import onon1101.lendingsystem.application.currentuser.CurrentUserReader;
-import onon1101.lendingsystem.application.currentuser.UserCache;
 import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
 import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
 import org.springframework.security.access.AccessDeniedException;
@@ -21,13 +20,10 @@ public class SecurityCurrentUserProvider implements CurrentUserProvider {
 
     private final ExternalIdCodec externalIds;
 
-    private final UserCache userCache;
     private final CurrentUserReader userReader;
 
-    public SecurityCurrentUserProvider(
-            UserCache userCache, CurrentUserReader userReader, ExternalIdCodec externalIds) {
+    public SecurityCurrentUserProvider(CurrentUserReader userReader, ExternalIdCodec externalIds) {
         this.externalIds = externalIds;
-        this.userCache = userCache;
         this.userReader = userReader;
     }
 
@@ -52,7 +48,7 @@ public class SecurityCurrentUserProvider implements CurrentUserProvider {
         }
 
         long privateUserId = requirePrivateUserId(jwtAuthentication.getToken());
-        return userCache.find(privateUserId).switchIfEmpty(loadFromDatabase(privateUserId));
+        return loadFromDatabase(privateUserId);
     }
 
     private long requirePrivateUserId(Jwt jwt) {
@@ -68,7 +64,6 @@ public class SecurityCurrentUserProvider implements CurrentUserProvider {
         return userReader
                 .findByPrivateId(privateUserId)
                 .switchIfEmpty(
-                        Mono.error(new BadCredentialsException("Token user no longer exists")))
-                .flatMap(user -> userCache.save(user).thenReturn(user));
+                        Mono.error(new BadCredentialsException("Token user no longer exists")));
     }
 }

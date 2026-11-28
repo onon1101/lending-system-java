@@ -1,7 +1,7 @@
 package onon1101.lendingsystem.order.cancel;
 
 import java.time.Instant;
-import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
+import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.order.cancel.error.CancelOrderDomainError;
 import onon1101.lendingsystem.shared.domain.Result;
 import onon1101.lendingsystem.shared.time.IClock;
@@ -13,24 +13,24 @@ import reactor.core.publisher.Mono;
 public class CancelOrderService {
     private final CancelOrderReader orderReader;
     private final CancelOrderWriter orderWriter;
-    private final CurrentUserProvider currentUserProvider;
+    private final PermissionChecker permissionChecker;
     private final IClock clock;
 
     public CancelOrderService(
             CancelOrderReader orderReader,
             CancelOrderWriter orderWriter,
-            CurrentUserProvider currentUserProvider,
+            PermissionChecker permissionChecker,
             IClock clock) {
         this.orderReader = orderReader;
         this.orderWriter = orderWriter;
-        this.currentUserProvider = currentUserProvider;
+        this.permissionChecker = permissionChecker;
         this.clock = clock;
     }
 
     @Transactional
     public Mono<Result<CancelOrderResult>> cancel(CancelOrderCommand command) {
-        return currentUserProvider
-                .getCurrentUser()
+        return permissionChecker
+                .require("order:cancel:related")
                 .flatMap(user -> cancelForActor(command, user.privateUserId()));
     }
 

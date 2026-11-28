@@ -1,6 +1,6 @@
 package onon1101.lendingsystem.item.retrieve;
 
-import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
+import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.infrastructure.image.ImagePreviewUrlResolver;
 import onon1101.lendingsystem.item.retrieve.error.ItemNotFoundDomainError;
 import onon1101.lendingsystem.shared.domain.Result;
@@ -12,22 +12,22 @@ import reactor.core.publisher.Mono;
 public class RetrieveItemService {
 
     private final RetrieveItemReader itemReader;
-    private final CurrentUserProvider currentUserProvider;
+    private final PermissionChecker permissionChecker;
     private final ImagePreviewUrlResolver imageResolver;
 
     public RetrieveItemService(
             RetrieveItemReader itemReader,
-            CurrentUserProvider currentUserProvider,
+            PermissionChecker permissionChecker,
             ImagePreviewUrlResolver imageResolver) {
         this.itemReader = itemReader;
-        this.currentUserProvider = currentUserProvider;
+        this.permissionChecker = permissionChecker;
         this.imageResolver = imageResolver;
     }
 
     @Transactional(readOnly = true)
     public Mono<Result<RetrieveItemResult>> retrieve(String itemId) {
-        return currentUserProvider
-                .getCurrentUser()
+        return permissionChecker
+                .require("item:read")
                 .flatMap(
                         currentUser ->
                                 itemReader.findVisibleItem(itemId, currentUser.privateUserId()))

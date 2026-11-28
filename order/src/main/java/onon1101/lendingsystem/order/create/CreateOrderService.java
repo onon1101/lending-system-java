@@ -3,8 +3,8 @@ package onon1101.lendingsystem.order.create;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.application.currentuser.CurrentUserContext;
-import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
 import onon1101.lendingsystem.order.create.error.InvalidOrderDatesDomainError;
 import onon1101.lendingsystem.order.create.error.OrderConflictDomainError;
 import onon1101.lendingsystem.order.create.error.OrderItemNotFoundDomainError;
@@ -21,24 +21,24 @@ public class CreateOrderService {
 
     private final CreateOrderReader orderReader;
     private final CreateOrderWriter orderWriter;
-    private final CurrentUserProvider currentUserProvider;
+    private final PermissionChecker permissionChecker;
     private final IClock clock;
 
     public CreateOrderService(
             CreateOrderReader orderReader,
             CreateOrderWriter orderWriter,
-            CurrentUserProvider currentUserProvider,
+            PermissionChecker permissionChecker,
             IClock clock) {
         this.orderReader = orderReader;
         this.orderWriter = orderWriter;
-        this.currentUserProvider = currentUserProvider;
+        this.permissionChecker = permissionChecker;
         this.clock = clock;
     }
 
     @Transactional
     public Mono<Result<CreateOrderResult>> create(CreateOrderCommand command) {
-        return currentUserProvider
-                .getCurrentUser()
+        return permissionChecker
+                .require("order:create")
                 .flatMap(currentUser -> createOrder(currentUser, command));
     }
 

@@ -1,8 +1,7 @@
-package onon1101.lendingsystem.auth.Permission;
+package onon1101.lendingsystem.auth.authorization;
 
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
-
 import reactor.core.publisher.Mono;
 
 @Repository
@@ -16,12 +15,13 @@ public class R2dbcPermissionReader {
 
     public Mono<Boolean> hasPermission(long userId, String permission) {
         return databaseClient
-                .sql("""
+                .sql(
+                        """
                         SELECT EXISTS (
                             SELECT 1
                             FROM users u
                             JOIN user_roles ur ON ur.user_id = u.id
-                            JOIN role_permission rp ON rp.role_id = ur.role_id
+                            JOIN role_permissions rp ON rp.role_id = ur.role_id
                             JOIN permissions p ON p.id = rp.permission_id
                             WHERE u.id = :userId
                                 AND u.status = 'active'
@@ -30,8 +30,7 @@ public class R2dbcPermissionReader {
                         """)
                 .bind("userId", userId)
                 .bind("permission", permission)
-                .map(((row, metadata) ->
-                        Boolean.TRUE.equals(row.get("allowed", Boolean.class))))
+                .map(((row, metadata) -> Boolean.TRUE.equals(row.get("allowed", Boolean.class))))
                 .one()
                 .defaultIfEmpty(false);
     }

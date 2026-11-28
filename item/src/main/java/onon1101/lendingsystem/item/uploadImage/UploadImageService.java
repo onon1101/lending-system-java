@@ -1,7 +1,7 @@
 package onon1101.lendingsystem.item.uploadImage;
 
 import java.util.List;
-import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
+import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.item.uploadImage.error.UploadImageDomainError;
 import onon1101.lendingsystem.item.uploadImage.repository.UploadImageReader;
 import onon1101.lendingsystem.shared.domain.Result;
@@ -18,15 +18,15 @@ public class UploadImageService {
 
     private static final int MAX_FILES = 10;
 
-    private final CurrentUserProvider currentUserProvider;
+    private final PermissionChecker permissionChecker;
     private final UploadImageReader itemReader;
     private final SingleImageUploader singleImageUploader;
 
     public UploadImageService(
-            CurrentUserProvider currentUserProvider,
+            PermissionChecker permissionChecker,
             UploadImageReader itemReader,
             SingleImageUploader singleImageUploader) {
-        this.currentUserProvider = currentUserProvider;
+        this.permissionChecker = permissionChecker;
         this.itemReader = itemReader;
         this.singleImageUploader = singleImageUploader;
     }
@@ -34,8 +34,8 @@ public class UploadImageService {
     public Mono<Result<UploadImageResponse>> uploadImage(
             String itemId, Mono<MultiValueMap<String, Part>> parts) {
 
-        return currentUserProvider
-                .getCurrentUser()
+        return permissionChecker
+                .require("item:media:manage:own")
                 .flatMap(
                         user -> {
                             long ownerId = user.privateUserId();

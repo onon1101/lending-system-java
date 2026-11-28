@@ -2,8 +2,8 @@ package onon1101.lendingsystem.item.create;
 
 import java.time.Instant;
 import onon1101.lendingsystem.application.audit.AuditedCommand;
+import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.application.currentuser.CurrentUserContext;
-import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
 import onon1101.lendingsystem.application.idempotency.IdempotencyService;
 import onon1101.lendingsystem.item.create.audit.CreateItemAuditPolicy;
 import onon1101.lendingsystem.item.domain.ItemDescription;
@@ -17,17 +17,17 @@ import reactor.core.publisher.Mono;
 public class CreateItemService {
 
     private final CreateItemWriter itemWriter;
-    private final CurrentUserProvider currentUserProvider;
+    private final PermissionChecker permissionChecker;
     private final IdempotencyService idempotencyService;
     private final IClock clock;
 
     public CreateItemService(
             CreateItemWriter itemWriter,
-            CurrentUserProvider currentUserContext,
+            PermissionChecker permissionChecker,
             IClock clock,
             IdempotencyService idempotencyService) {
         this.itemWriter = itemWriter;
-        this.currentUserProvider = currentUserContext;
+        this.permissionChecker = permissionChecker;
         this.clock = clock;
         this.idempotencyService = idempotencyService;
     }
@@ -37,8 +37,8 @@ public class CreateItemService {
     public Mono<CreateItemResult> create(CreateItemCommand command) {
         CraeteItemPayload payload = new CraeteItemPayload(command.name(), command.description());
 
-        return currentUserProvider
-                .getCurrentUser()
+        return permissionChecker
+                .require("item:create")
                 .flatMap(
                         currentUserContext ->
                                 idempotencyService.<CreateItemResult>execute(

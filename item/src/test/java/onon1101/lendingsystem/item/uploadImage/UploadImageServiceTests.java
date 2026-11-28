@@ -14,8 +14,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.application.currentuser.CurrentUserContext;
-import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
 import onon1101.lendingsystem.infrastructure.image.ImageReader;
 import onon1101.lendingsystem.infrastructure.image.ImageStorage;
 import onon1101.lendingsystem.infrastructure.image.ImageValidationException;
@@ -35,7 +35,7 @@ import reactor.core.publisher.Mono;
 class UploadImageServiceTests {
     private final String itemId = UUID.randomUUID().toString();
     private final Instant now = Instant.parse("2026-10-11T00:00:00Z");
-    private final CurrentUserProvider users = mock(CurrentUserProvider.class);
+    private final PermissionChecker users = mock(PermissionChecker.class);
     private final UploadImageReader itemReader = mock(UploadImageReader.class);
     private final UploadImageWriter writer = mock(UploadImageWriter.class);
     private final ImageReader reader = mock(ImageReader.class);
@@ -50,7 +50,7 @@ class UploadImageServiceTests {
 
     @BeforeEach
     void setup() {
-        when(users.getCurrentUser())
+        when(users.require(org.mockito.ArgumentMatchers.anyString()))
                 .thenReturn(
                         Mono.just(
                                 new CurrentUserContext(

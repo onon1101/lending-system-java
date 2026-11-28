@@ -1,7 +1,7 @@
 package onon1101.lendingsystem.item.delete;
 
 import java.time.Instant;
-import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
+import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.item.delete.error.ItemNotFoundDomainError;
 import onon1101.lendingsystem.shared.domain.Result;
 import onon1101.lendingsystem.shared.time.IClock;
@@ -13,21 +13,21 @@ import reactor.core.publisher.Mono;
 public class DeleteItemService {
 
     private final DeleteItemWriter itemWriter;
-    private final CurrentUserProvider currentUserProvider;
+    private final PermissionChecker permissionChecker;
     private final IClock clock;
 
     public DeleteItemService(
-            DeleteItemWriter itemWriter, CurrentUserProvider currentUserProvider, IClock clock) {
+            DeleteItemWriter itemWriter, PermissionChecker permissionChecker, IClock clock) {
         this.itemWriter = itemWriter;
-        this.currentUserProvider = currentUserProvider;
+        this.permissionChecker = permissionChecker;
         this.clock = clock;
     }
 
     @Transactional
     public Mono<Result<DeleteItemResult>> delete(DeleteItemCommand command) {
         Instant archivedAt = clock.now();
-        return currentUserProvider
-                .getCurrentUser()
+        return permissionChecker
+                .require("item:delete:own")
                 .flatMap(
                         currentUser ->
                                 itemWriter.archiveOwnedItem(

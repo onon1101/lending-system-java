@@ -12,7 +12,7 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:-r2dbc:postgresql://postgres.onon1101.org:5432/lending_prod}
       FLYWAY_URL: ${FLYWAY_URL:?FLYWAY_URL must be a JDBC URL for the same database as DATABASE_URL}
-      DB_USER: ${DB_USER:-lending_app}
+      DB_USER: ${DB_USER:-onon1101}
       DB_PASSWORD: ${DB_PASSWORD:-change-me}
       REDIS_URL: ${REDIS_URL:-redis://redis.onon1101.org:6379}
       RUSTFS_ENABLED: "true"

@@ -1,6 +1,6 @@
 package onon1101.lendingsystem.item.uploadCover;
 
-import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
+import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.infrastructure.image.ImageStorage;
 import onon1101.lendingsystem.infrastructure.image.ImageValidationException;
 import onon1101.lendingsystem.infrastructure.image.ValidatedImage;
@@ -23,26 +23,26 @@ public class UploadCoverService {
     private static final Logger LOGGER = LoggerFactory.getLogger(UploadCoverService.class);
     private final UploadCoverReader itemReader;
     private final UploadCoverWriter itemWriter;
-    private final CurrentUserProvider currentUserProvider;
+    private final PermissionChecker permissionChecker;
     private final ImageStorage storage;
     private final IClock clock;
 
     public UploadCoverService(
             UploadCoverReader itemReader,
             UploadCoverWriter itemWriter,
-            CurrentUserProvider currentUserProvider,
+            PermissionChecker permissionChecker,
             ImageStorage storage,
             IClock clock) {
         this.itemReader = itemReader;
         this.itemWriter = itemWriter;
-        this.currentUserProvider = currentUserProvider;
+        this.permissionChecker = permissionChecker;
         this.storage = storage;
         this.clock = clock;
     }
 
     public Mono<Result<UploadCoverResult>> uploadCover(UploadCoverCommand command) {
-        return currentUserProvider
-                .getCurrentUser()
+        return permissionChecker
+                .require("item:media:manage:own")
                 .flatMap(
                         user -> {
                             var ownedItem =

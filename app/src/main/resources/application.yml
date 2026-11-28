@@ -10,9 +10,9 @@ spring:
       mode: never
   flyway:
     enabled: true
-    url: "${FLYWAY_URL}"
-    user: "${DB_USER}"
-    password: "${DB_PASSWORD}"
+    url: "${FLYWAY_URL:jdbc:postgresql://postgres.onon1101.org:5432/lending_db}"
+    user: "${DB_USER:onon1101}"
+    password: "${DB_PASSWORD:Fdsadfqwer123@}"
     locations: classpath:db/migration
     baseline-on-migrate: false
     validate-on-migrate: true

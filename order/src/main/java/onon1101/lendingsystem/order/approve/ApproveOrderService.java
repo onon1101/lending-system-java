@@ -1,7 +1,7 @@
 package onon1101.lendingsystem.order.approve;
 
 import java.time.Instant;
-import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
+import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.order.approve.error.ApproveOrderDomainError;
 import onon1101.lendingsystem.shared.domain.Result;
 import onon1101.lendingsystem.shared.time.IClock;
@@ -18,25 +18,25 @@ public class ApproveOrderService {
 
     private final ApproveOrderReader orderReader;
     private final ApproveOrderWriter orderWriter;
-    private final CurrentUserProvider currentUserProvider;
+    private final PermissionChecker permissionChecker;
     private final IClock clock;
 
     public ApproveOrderService(
             ApproveOrderReader orderReader,
             ApproveOrderWriter orderWriter,
-            CurrentUserProvider currentUserProvider,
+            PermissionChecker permissionChecker,
             IClock clock) {
         this.orderReader = orderReader;
         this.orderWriter = orderWriter;
-        this.currentUserProvider = currentUserProvider;
+        this.permissionChecker = permissionChecker;
         this.clock = clock;
     }
 
     @Transactional
     public Mono<Result<ApproveOrderResult>> approve(ApproveOrderCommand command) {
 
-        return currentUserProvider
-                .getCurrentUser()
+        return permissionChecker
+                .require("order:approve:owned-item")
                 .flatMap(user -> approveForLender(command, user.privateUserId()));
     }
 
@@ -121,10 +121,7 @@ public class ApproveOrderService {
                             }
 
                             ApproveOrderResult result =
-                                    new ApproveOrderResult(
-                                            command.orderId(),
-                                            APPROVED,
-                                            approvedAt);
+                                    new ApproveOrderResult(command.orderId(), APPROVED, approvedAt);
 
                             return Result.success(result);
                         });
