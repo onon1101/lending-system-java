@@ -1,4 +1,5 @@
 package onon1101.lendingsystem.item.list;
+import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.shared.pagination.Slice;
 
 
@@ -13,22 +14,22 @@ import reactor.core.publisher.Mono;
 public class ListItemsService {
 
     private final ListItemsReader itemReader;
-    private final CurrentUserProvider currentUserProvider;
+    private final PermissionChecker permissionChecker;
     private final ItemPreviewUrlReader previewUrlReader;
 
     public ListItemsService(
             ListItemsReader itemReader,
             CurrentUserProvider currentUserProvider,
+            PermissionChecker permissionChecker,
             ItemPreviewUrlReader previewUrlReader) {
 
         this.itemReader = itemReader;
-        this.currentUserProvider = currentUserProvider;
+        this.permissionChecker = permissionChecker;
         this.previewUrlReader = previewUrlReader;
     }
 
     public Mono<ListItemsResult> list(ListItemsQuery query) {
-        return currentUserProvider
-                .getCurrentUser()
+        return permissionChecker.require("item:update:own")
                 .flatMapMany(user -> itemReader.findVisibleItems(user.privateUserId(), query))
                 .collectList()
                 .map(items -> Slice.from(items, query.pagination()))

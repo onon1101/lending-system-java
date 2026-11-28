@@ -17,6 +17,8 @@ import org.springframework.web.bind.support.WebExchangeBindException;
 import org.springframework.web.reactive.resource.NoResourceFoundException;
 import org.springframework.web.server.ServerWebInputException;
 
+import java.nio.file.AccessDeniedException;
+
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -80,6 +82,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleConstraintViolation(
             ConstraintViolationException exception) {
         return failure(HttpStatus.BAD_REQUEST, "validation.InvalidRequest");
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleAccessDenied(
+            AccessDeniedException exception
+    ) {
+        return failure(HttpStatus.FORBIDDEN, "Authorization.AccessDenied");
     }
 
     private ResponseEntity<ApiResponse<Void>> failure(HttpStatus status, String errorCode) {

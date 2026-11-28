@@ -33,17 +33,39 @@ public class R2dbcRegisterAccountWriter implements RegisterAccountWriter {
                 .filter(statement -> statement.returnGeneratedValues("id"))
                 .map((row, metadata) -> require(row.get("id", Long.class)))
                 .one()
+                .onErrorResume(DataIntegrityViolationException.class, ignored -> Mono.empty())
                 .flatMap(
                         userId ->
                                 createIdentity(userId, username)
                                         .flatMap(
                                                 identityId ->
                                                         createPassword(identityId, passwordHash))
+                                        .then(assignMemberRole(userId))
                                         .thenReturn(
                                                 new RegisterAccount(
                                                         userId,
-                                                        externalIds.encode(Resource.USER, userId))))
-                .onErrorResume(DataIntegrityViolationException.class, ignored -> Mono.empty());
+                                                        externalIds.encode(Resource.USER, userId))));
+    }
+
+    private Mono<Void> assignMemberRole(long userId) {
+        return databaseClient
+                .sql(
+                        """
+                        INSERT INTO user_roles (user_id, role_id)
+                        SELECT :userId, id
+                        FROM roles
+                        WHERE code = 'MEMBER'
+                        """)
+                .bind("userId", userId)
+                .fetch()
+                .rowsUpdated()
+                .flatMap(
+                        rows ->
+                                rows == 1
+                                        ? Mono.<Void>empty()
+                                        : Mono.error(
+                                                new IllegalStateException(
+                                                        "Failed to assign MEMBER role")));
     }
 
     private Mono<Long> createIdentity(long userId, String username) {
