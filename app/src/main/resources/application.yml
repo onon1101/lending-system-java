@@ -7,9 +7,16 @@ spring:
     password: "${DB_PASSWORD:Fdsadfqwer123@}"
   sql:
     init:
-      mode: always
-      schema-locations: classpath:schema.sql
-      continue-on-error: false
+      mode: never
+  flyway:
+    enabled: true
+    url: "${FLYWAY_URL}"
+    user: "${DB_USER}"
+    password: "${DB_PASSWORD}"
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+    validate-on-migrate: true
+    clean-disabled: true
   mail:
     host: "${MAIL_HOST:192.168.1.121}"
     port: "${MAIL_PORT:1025}"

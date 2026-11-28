@@ -62,3 +62,18 @@ Surefire 會重用同一 JVM 與 Spring Context，避免每個測試重啟應用
 - 啟動、報告與 CI 波動：3 分鐘。
 
 每支 API 至少一個 happy-path，但不要為每個案例重啟 Spring。外部 RustFS、OAuth、gRPC 在 integration profile 關閉或以 deterministic fake 取代；真正依賴容器或外部服務的 end-to-end 測試應拆成另一個較低頻率 pipeline。當 integration 超過約 8 分鐘時，先依 module 分片到多個 CI job；若要同 JVM 平行，先完成資料隔離。
+
+## Flyway 資料庫版本管理
+
+正式環境啟動時由 Flyway 執行 `app/src/main/resources/db/migration`，不再執行 `schema.sql`。`V1__initial_schema.sql` 直接建立目前完整結構，不含 `due_at` 欄位。後續變更新增 `V2__description.sql` 等檔案，不修改已套用的 migration。
+設定 `FLYWAY_URL=jdbc:postgresql://host:5432/database`、`DB_USER`、`DB_PASSWORD`，並確認 Flyway 與 `DATABASE_URL` 的 R2DBC 連線指向相同資料庫。空資料庫會自動執行 V1。
+
+既有資料庫首次導入前，先備份並核對資料表、欄位、索引與約束是否符合 V1；舊 UUID 結構需先評估 `db/manual-migrations` 的歷史轉換，不能直接標記為最新結構。確認一致後，以 Flyway CLI 對指定資料庫執行一次 baseline：
+
+```sh
+flyway -url="$FLYWAY_URL" -user="$DB_USER" -baselineVersion=1 baseline
+```
+
+執行前另以 `FLYWAY_PASSWORD` 提供密碼。baseline 只寫入版本紀錄，不會修改或驗證現有業務結構；應用程式保持 `baseline-on-migrate=false`。
+
+既有 H2 測試使用 `app/src/test/resources/schema.sql`，並停用 Flyway，避免使用正式資料庫。結構變更時同步維護這份測試 schema。H2 測試無法替代 PostgreSQL migration 驗證：需在拋棄式 PostgreSQL 空資料庫執行 migrate，確認 V1 成功，再次 migrate 確認沒有待執行版本，最後執行 validate。

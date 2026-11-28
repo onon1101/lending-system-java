@@ -50,11 +50,11 @@ class UploadCoverRepositoryTests {
         // Validate the production media schema rather than a separate test definition.
         var schema =
                 java.nio.file.Files.readString(
-                        java.nio.file.Path.of("../app/src/main/resources/schema.sql"));
+                        java.nio.file.Path.of(
+                                "../app/src/main/resources/db/migration/V1__initial_schema.sql"));
         var mediaSchema =
-                "CREATE TABLE IF NOT EXISTS item_media"
-                        + schema.split("CREATE TABLE IF NOT EXISTS item_media", 2)[1]
-                                .split("CREATE TABLE IF NOT EXISTS", 2)[0];
+                "CREATE TABLE item_media"
+                        + schema.split("CREATE TABLE item_media", 2)[1].split("CREATE TABLE", 2)[0];
         for (String statement : mediaSchema.split(";")) {
             if (!statement.isBlank()) {
                 db.sql(statement).fetch().rowsUpdated().block();
