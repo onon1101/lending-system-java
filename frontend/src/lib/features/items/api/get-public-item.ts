@@ -1,6 +1,6 @@
 import { request } from "$lib/infrastructure/http";
 import { API_ROUTES } from "$lib/shared/constants/api-routes";
-import { ItemDetail } from "..";
+import type { ItemDetail } from "../types/item.types";
 
 export function getPublicItem(
     itemId: string,
