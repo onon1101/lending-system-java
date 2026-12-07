@@ -1,7 +1,21 @@
 <script lang="ts">
   import { page } from "$app/state";
   import AppIcon from "$lib/features/dashboard/components/AppIcon.svelte";
+  import { onMount } from "svelte";
   import SignOutButton from "./SignOutButton.svelte";
+  import { getCurrentUser } from "$lib/features/users";
+
+  let username = $state("我的帳號");
+
+  onMount(() => {
+    void getCurrentUser()
+      .then((user) => {
+        username = user.username;
+      })
+      .catch(() => {
+        username = "我的帳號";
+      });
+  });
 
   type Props = {
     onNavigate?: () => void;
@@ -35,7 +49,7 @@
       <AppIcon name="user" />
     </span>
 
-    我的帳號
+    {username}
   </a>
 
   <SignOutButton />
