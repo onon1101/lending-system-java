@@ -3,11 +3,7 @@
   import { listPublicItems } from "$lib/features/items/api/list-public-items";
   import type { ItemDetail } from "$lib/features/items/types/item.types";
   import ItemCard from "$lib/features/items/components/ItemCard.svelte";
-  import {
-    Alert,
-    EmptyState,
-    LoadingIndicator,
-  } from "$lib/shared/components";
+  import { Alert, EmptyState, LoadingIndicator } from "$lib/shared/components";
 
   let items = $state<ItemDetail[]>([]);
   let currentPage = $state(0);
@@ -25,7 +21,11 @@
     errorMessage = "";
 
     try {
-      const result = await listPublicItems(targetPage, 20, requestController.signal);
+      const result = await listPublicItems(
+        targetPage,
+        20,
+        requestController.signal,
+      );
 
       if (requestController.signal.aborted) return;
 
@@ -56,8 +56,6 @@
 <div class="space-y-6">
   <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
     <h1 class="text-3xl font-bold">公開物品</h1>
-
-
   </div>
 
   <section aria-label="物品列表" aria-busy={loading}>

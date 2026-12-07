@@ -26,8 +26,8 @@ SERVICES = {
     },
     "rustfs": {
         "env": "RUSTFS_ENDPOINT",
-        "default_port": 9000,
-        "default_url": "http://rustfs.onon1101.org:9000",
+        "default_port": 443,
+        "default_url": "https://rustfs.onon1101.org",
     },
 }
 
@@ -54,7 +54,11 @@ def parse_address(value: str, default_port: int) -> tuple[str, int]:
     if not parsed.hostname:
         raise ValueError(f"無法從連線字串取得主機名稱：{value}")
 
-    return parsed.hostname, parsed.port or default_port
+    port = parsed.port
+    if port is None:
+        port = {"http": 80, "https": 443}.get(parsed.scheme, default_port)
+
+    return parsed.hostname, port
 
 
 def is_reachable(host: str, port: int, timeout: float = 3.0) -> bool:
