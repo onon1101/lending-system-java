@@ -1,49 +1,41 @@
 <script lang="ts">
-  import { goto } from "$app/navigation";
-  import { logout } from "$lib/features/auth/api/logout";
-  import {
-    clearTokens,
-    getRefreshToken,
-  } from "$lib/infrastructure/storage/token-storage";
+  import { page } from "$app/state";
+  import { navigationItems } from "../navigation/navigation-items";
+  import AppBrand from "./AppBrand.svelte";
+  import SignOutButton from "./SignOutButton.svelte";
 
-  let { sidebarOpen, onOpenSidebar }: {
+  type Props = {
     sidebarOpen: boolean;
     onOpenSidebar: () => void;
-  } = $props();
+  };
 
-  let busy = $state(false);
+  let { sidebarOpen, onOpenSidebar }: Props = $props();
 
-  async function signOut() {
-    busy = true;
-    const refreshToken = getRefreshToken();
-    try {
-      if (refreshToken) await logout({ refreshToken });
-    } catch {
-      /* Local logout still completes. */
-    } finally {
-      clearTokens();
-      busy = false;
-      await goto("/login");
-    }
-  }
+  let pageTitle = $derived(
+    navigationItems.find((item) => item.href === page.url.pathname)?.label ??
+      "物品借閱系統",
+  );
 </script>
 
-<header class="border-b border-white/10 bg-slate-950">
+<header class="border-b border-border bg-surface">
   <div
-    class="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6"
+    class="flex min-h-20 items-center justify-between
+      gap-4 px-4 sm:px-6 lg:px-8"
   >
-    <div class="flex items-center gap-3">
+    <div class="flex min-w-0 items-center gap-2">
       <button
         type="button"
         onclick={onOpenSidebar}
         aria-controls="app-sidebar"
         aria-expanded={sidebarOpen}
         aria-label="開啟側邊欄"
-        class="rounded p-2 text-slate-200 hover:text-white focus-visible:outline-2 focus-visible:outline-sky-400"
+        class="grid size-11 shrink-0 place-items-center
+          rounded-control text-content-muted
+          hover:bg-surface-hover hover:text-content lg:hidden"
       >
         <svg
-          width="24"
-          height="24"
+          width="22"
+          height="22"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -54,13 +46,14 @@
           <path d="M4 6h16M4 12h16M4 18h16" />
         </svg>
       </button>
-      <a href="/dashboard" class="font-bold text-white">Lending System</a>
+
+      <div class="lg:hidden">
+        <AppBrand />
+      </div>
+
+      <span class="hidden text-sm font-medium text-content lg:block">
+        {pageTitle}
+      </span>
     </div>
-    <button
-      onclick={signOut}
-      disabled={busy}
-      class="rounded-lg border border-white/15 px-3 py-2 text-sm text-slate-200 hover:bg-white/10 disabled:opacity-50"
-      >{busy ? "登出中..." : "登出"}</button
-    >
   </div>
 </header>
