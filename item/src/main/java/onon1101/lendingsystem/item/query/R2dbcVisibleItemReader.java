@@ -37,13 +37,7 @@ public class R2dbcVisibleItemReader {
                             AND cover.sort_order = 0
                             AND cover.media_type = 'image'
                         WHERE item.status <> 'archived'
-                          AND (
-                                item.owner_id = :viewerId
-                                OR (
-                                    item.status = 'available'
-                                    AND owner.status = 'active'
-                                )
-                              )
+                            AND item.owner_id = :viewerId
                         """;
     private static final String LIST_SQL =
             VISIBLE_ITEMS_SQL

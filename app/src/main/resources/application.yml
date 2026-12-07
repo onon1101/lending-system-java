@@ -1,96 +1,101 @@
 spring:
   application:
-    name: LendingSystem
+    name: "${APP_NAME}"
   r2dbc:
-    url: "${DATABASE_URL:r2dbc:postgresql://postgres.onon1101.org:5432/lending_db}"
-    username: "${DB_USER:onon1101}"
-    password: "${DB_PASSWORD:Fdsadfqwer123@}"
+    url: "${DATABASE_URL}"
+    username: "${DB_USER}"
+    password: "${DB_PASSWORD}"
   sql:
     init:
-      mode: never
+      mode: "${SQL_INIT_MODE}"
   flyway:
-    enabled: true
-    url: "${FLYWAY_URL:jdbc:postgresql://postgres.onon1101.org:5432/lending_db}"
-    user: "${DB_USER:onon1101}"
-    password: "${DB_PASSWORD:Fdsadfqwer123@}"
-    locations: classpath:db/migration
-    baseline-on-migrate: false
-    validate-on-migrate: true
-    clean-disabled: true
+    enabled: "${FLYWAY_ENABLED}"
+    url: "${FLYWAY_URL}"
+    user: "${DB_USER}"
+    password: "${DB_PASSWORD}"
+    locations: "${FLYWAY_LOCATIONS}"
+    baseline-on-migrate: "${FLYWAY_BASELINE_ON_MIGRATE}"
+    validate-on-migrate: "${FLYWAY_VALIDATE_ON_MIGRATE}"
+    clean-disabled: "${FLYWAY_CLEAN_DISABLED}"
   mail:
-    host: "${MAIL_HOST:192.168.1.121}"
-    port: "${MAIL_PORT:1025}"
-    username: "${MAIL_USERNAME:}"
-    password: "${MAIL_PASSWORD:}"
+    host: "${MAIL_HOST}"
+    port: "${MAIL_PORT}"
+    username: "${MAIL_USERNAME}"
+    password: "${MAIL_PASSWORD}"
     properties:
       mail:
         smtp:
-          auth: "${MAIL_SMTP_AUTH:false}"
+          auth: "${MAIL_SMTP_AUTH}"
           starttls:
-            enable: "${MAIL_STARTTLS:false}"
+            enable: "${MAIL_STARTTLS}"
   data:
     redis:
-      url: "${REDIS_URL:redis://redis.onon1101.org:6379}"
-      connect-timeout: "${REDIS_CONNECT_TIMEOUT:2s}"
-      timeout: "${REDIS_COMMAND_TIMEOUT:2s}"
-      database: "${REDIS_DATABASE:0}"
+      url: "${REDIS_URL}"
+      connect-timeout: "${REDIS_CONNECT_TIMEOUT}"
+      timeout: "${REDIS_COMMAND_TIMEOUT}"
+      database: "${REDIS_DATABASE}"
 
 logging:
   level:
-    root: INFO
-    onon1101.lendingsystem: DEBUG
-    org.springframework: WARN
+    root: "${LOG_LEVEL_ROOT}"
+    onon1101.lendingsystem: "${LOG_LEVEL_APP}"
+    org.springframework: "${LOG_LEVEL_SPRING}"
   file:
-    name: logs/lending-system.log
+    name: "${LOG_FILE_NAME}"
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: "${MANAGEMENT_ENDPOINTS_INCLUDE}"
   endpoint:
     health:
-      show-components: always
-      show-details: when-authorized
+      show-components: "${HEALTH_SHOW_COMPONENTS}"
+      show-details: "${HEALTH_SHOW_DETAILS}"
       probes:
-        enabled: true
+        enabled: "${HEALTH_PROBES_ENABLED}"
 
 lending:
   external-id:
-#    key-base64: "${EXTERNAL_ID_KEY_BASE64}"
-    key-base64: "zEoZAykkJshqtd35TY2ukMRbiD5rFG2TIbZsX/8L+TWiXXTniENwPVMWOlv+TVfcuEBwoBdcppT7P2loW5rzIQ=="
+    key-base64: "${EXTERNAL_ID_KEY_BASE64}"
   rustfs:
-    enabled: "${RUSTFS_ENABLED:true}"
-    region: "${RUSTFS_REGION:us-east-1}"
-    endpoint: "${RUSTFS_ENDPOINT:http://rustfs.onon1101.org:9000}"
-    access-key: "${RUSTFS_ACCESS_KEY:P6usfY9eODeYrVOUGkVo}"
-    secret-key: "${RUSTFS_SECRET_KEY:9Y5F03T8SpLdhDbcUmTcotqWhOJT2M7Dp6QjJmsW}"
-    bucket: "${RUSTFS_BUCKET_NAME:lending-system}"
+    enabled: "${RUSTFS_ENABLED}"
+    region: "${RUSTFS_REGION}"
+    endpoint: "${RUSTFS_ENDPOINT}"
+    access-key: "${RUSTFS_ACCESS_KEY}"
+    secret-key: "${RUSTFS_SECRET_KEY}"
+    bucket: "${RUSTFS_BUCKET_NAME}"
   video-downloader:
-    enabled: "${VIDEO_HEALTH_ENABLED:false}"
-    target: "${VIDEO_SERVICE_ADDR:localhost:50051}"
+    enabled: "${VIDEO_HEALTH_ENABLED}"
+    target: "${VIDEO_SERVICE_ADDR}"
   jwt:
-    secret: "${JWT_SECRET:development-secret-key-at-least-32-bytes}"
+    secret: "${JWT_SECRET}"
   access-token:
-    issuer: lending-system-access-token
-    expiration: PT15M
+    issuer: "${ACCESS_TOKEN_ISSUER}"
+    expiration: "${ACCESS_TOKEN_EXPIRATION}"
   refresh-token:
-    expiration: "${REFRESH_TOKEN_EXPIRATION:PT1H}"
+    expiration: "${REFRESH_TOKEN_EXPIRATION}"
   user-cache:
-    ttl: "${USER_CACHE_TTL:PT15M}"
+    ttl: "${USER_CACHE_TTL}"
   forgot-token:
-    issuer: lending-system-forgot-password
-    expiration: PT15M
+    issuer: "${FORGOT_TOKEN_ISSUER}"
+    expiration: "${FORGOT_TOKEN_EXPIRATION}"
   email-token:
-    issuer: lending-system-email-validation
-    expiration: PT24H
+    issuer: "${EMAIL_TOKEN_ISSUER}"
+    expiration: "${EMAIL_TOKEN_EXPIRATION}"
   audit:
-    hmac-key: "${AUDIT_HMAC_KEY:development-audit-hmac-key-do-not-use-in-production}"
+    hmac-key: "${AUDIT_HMAC_KEY}"
   email-verification:
-    resend-cooldown: "${EMAIL_VERIFICATION_RESEND_COOLDOWN:PT1M}"
+    resend-cooldown: "${EMAIL_VERIFICATION_RESEND_COOLDOWN}"
 
 app:
   mail:
-    sender: "${MAIL_SENDER:no-reply@lending-system.local}"
-  reset-password-url: "${RESET_PASSWORD_URL:http://localhost:3000/reset-password}"
-  email-validation-url: "${EMAIL_VALIDATION_URL:http://localhost:3000/validate-email}"
+    sender: "${MAIL_SENDER}"
+  reset-password-url: "${RESET_PASSWORD_URL}"
+  email-validation-url: "${EMAIL_VALIDATION_URL}"
+
+springdoc:
+  api-docs:
+    enabled: "${API_DOCS_ENABLED}"
+  swagger-ui:
+    enabled: "${SWAGGER_UI_ENABLED}"
