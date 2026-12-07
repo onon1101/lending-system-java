@@ -1,12 +1,353 @@
 @import "tailwindcss";
 
+/* 全站設計變數 */
 :root {
-	font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-	color-scheme: dark;
+  color-scheme: light dark;
+
+  font-family:
+    Inter, "Noto Sans TC", ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+
+  /* 品牌色 */
+  --brand: light-dark(#2563eb, #4d83ff);
+  --brand-hover: light-dark(#1d4ed8, #6695ff);
+  --brand-active: light-dark(#1e40af, #3970eb);
+  --on-brand: #ffffff;
+  --brand-soft: light-dark(#eff6ff, #172c50);
+  --link: light-dark(#245cd4, #91b5ff);
+
+  /* 背景與表面 */
+  --page: light-dark(#f0f5ff, #0b1425);
+  --surface: light-dark(#ffffff, #121f35);
+  --surface-muted: light-dark(#f8faff, #17263d);
+  --surface-hover: light-dark(#edf3fc, #1d304b);
+  --field: light-dark(#fbfcff, #0e1a2e);
+
+  /* 文字與邊框 */
+  --text: light-dark(#172b4d, #e7efff);
+  --text-muted: light-dark(#64748b, #a6b6d0);
+  --border: light-dark(#dde5f1, #2c3d56);
+
+  /* 狀態色 */
+  --success: light-dark(#15803d, #86efac);
+  --success-soft: light-dark(#f0fdf4, #123024);
+  --warning: light-dark(#92400e, #fcd34d);
+  --warning-soft: light-dark(#fffbeb, #34280f);
+  --danger: light-dark(#b91c1c, #fca5a5);
+  --danger-soft: light-dark(#fef2f2, #351e28);
+
+  /* 尺寸與效果 */
+--app-radius-control: 0.5625rem;
+--app-radius-panel: 1.125rem;
+--app-shadow-panel:
+  0 16px 48px light-dark(rgb(35 75 132 / 6%), rgb(0 0 0 / 16%));
+
+  --shadow-panel:
+    0 16px 48px light-dark(rgb(35 75 132 / 6%), rgb(0 0 0 / 16%));
 }
 
-body {
-	margin: 0;
-	min-width: 320px;
-	background: #020617;
+/* 讓 Tailwind 工具類別使用相同變數 */
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-active: var(--brand-active);
+  --color-on-brand: var(--on-brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-link: var(--link);
+
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-hover: var(--surface-hover);
+  --color-field: var(--field);
+
+  --color-content: var(--text);
+  --color-content-muted: var(--text-muted);
+  --color-border: var(--border);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+--radius-control: var(--app-radius-control);
+--radius-panel: var(--app-radius-panel);
+--shadow-panel: var(--app-shadow-panel);
+}
+
+/* 基礎設定 */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    min-width: 320px;
+    min-height: 100%;
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--page);
+    color: var(--text);
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+  }
+
+  h2 {
+    font-size: 1.5rem;
+  }
+
+  h3 {
+    font-size: 1.125rem;
+  }
+
+  p {
+    margin: 0;
+    overflow-wrap: break-word;
+  }
+
+  a {
+    color: var(--link);
+    text-decoration: none;
+    text-underline-offset: 0.2em;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  button,
+  input,
+  select,
+  textarea,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+  }
+
+  input,
+  select,
+  textarea {
+    accent-color: var(--brand);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  img,
+  video {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  hr {
+    margin: 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  ::selection {
+    background: var(--brand);
+    color: var(--on-brand);
+  }
+}
+
+/* 全站共用樣式 */
+@layer components {
+  .page-container {
+    width: 100%;
+    max-width: var(--page-width);
+    margin-inline: auto;
+    padding: 2rem clamp(1rem, 4vw, 2rem);
+  }
+
+  .panel {
+    padding: clamp(1.25rem, 3vw, 2rem);
+    border: 1px solid var(--border);
+    background: var(--surface);
+border-radius: var(--app-radius-panel);
+box-shadow: var(--app-shadow-panel);
+  }
+
+  .form-label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .form-input {
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--border);
+border-radius: var(--app-radius-control);
+    background: var(--field);
+    color: var(--text);
+    font-size: 1rem;
+    transition:
+      border-color 150ms ease,
+      background-color 150ms ease;
+  }
+
+  .form-input:focus {
+    border-color: var(--brand);
+  }
+
+  .form-input:disabled {
+    background: var(--surface-muted);
+    opacity: 0.65;
+  }
+
+  .form-input[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+
+  .form-help,
+  .form-error {
+    margin-top: 0.375rem;
+    font-size: 0.875rem;
+  }
+
+  .form-help {
+    color: var(--text-muted);
+  }
+
+  .form-error {
+    color: var(--danger);
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.625rem 1rem;
+    border: 1px solid transparent;
+border-radius: var(--app-radius-control);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.5;
+    text-decoration: none;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .button:hover {
+    text-decoration: none;
+  }
+
+  .button:disabled,
+  .button[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .button-primary {
+    background: var(--brand);
+    color: var(--on-brand);
+  }
+
+  .button-primary:not(:disabled):not([aria-disabled="true"]):hover {
+    background: var(--brand-hover);
+  }
+
+  .button-primary:not(:disabled):not([aria-disabled="true"]):active {
+    background: var(--brand-active);
+  }
+
+  .button-secondary {
+    border-color: var(--border);
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  .button-secondary:not(:disabled):not([aria-disabled="true"]):hover {
+    background: var(--surface-hover);
+  }
+
+  .button-ghost {
+    background: transparent;
+    color: var(--link);
+  }
+
+  .button-ghost:not(:disabled):not([aria-disabled="true"]):hover {
+    background: var(--brand-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
