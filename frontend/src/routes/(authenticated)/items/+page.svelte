@@ -58,10 +58,19 @@
   <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
     <h1 class="text-3xl font-bold">物品</h1>
 
-    <a
-      href="/items/create"
-      class="rounded-lg bg-sky-500 px-4 py-2 font-semibold text-white hover:bg-sky-600"
-    >
+    <a href="/items/create" class="button button-primary">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M12 5v14M5 12h14" />
+      </svg>
       建立物品
     </a>
   </div>
