@@ -9,33 +9,10 @@ services:
       - /bin/sh
       - -ec
       - mvn -pl app -am package -DskipTests && exec java -jar app/target/app-0.0.1-SNAPSHOT.jar
+    env_file:
+      - .env
     environment:
-      DATABASE_URL: ${DATABASE_URL:-r2dbc:postgresql://postgres.onon1101.org:5432/lending_prod}
-      FLYWAY_URL: ${FLYWAY_URL:?FLYWAY_URL must be a JDBC URL for the same database as DATABASE_URL}
-      DB_USER: ${DB_USER:-onon1101}
-      DB_PASSWORD: ${DB_PASSWORD:-change-me}
-      REDIS_URL: ${REDIS_URL:-redis://redis.onon1101.org:6379}
-      RUSTFS_ENABLED: "true"
-      RUSTFS_REGION: ${RUSTFS_REGION:-us-east-1}
-      # RustFS exposes an S3-compatible API, so the AWS S3 SDK is configured for this endpoint.
-      RUSTFS_ENDPOINT: ${RUSTFS_ENDPOINT:-http://rustfs.onon1101.org:9000}
-      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-rustfsadmin}
-      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-rustfsadmin}
-      RUSTFS_BUCKET_NAME: ${RUSTFS_BUCKET_NAME:-lending-prod}
-      EXTERNAL_ID_KEY_BASE64: ${EXTERNAL_ID_KEY_BASE64:?EXTERNAL_ID_KEY_BASE64 is required}
-      JWT_SECRET: ${JWT_SECRET:-development-secret-key-at-least-32-bytes}
-      # JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
-      AUDIT_HMAC_KEY: ${AUDIT_HMAC_KEY:-development-audit-hmac-key-do-not-use-in-production}
-      # AUDIT_HMAC_KEY: ${AUDIT_HMAC_KEY:?AUDIT_HMAC_KEY}
-      MAIL_HOST: ${MAIL_HOST:-host.docker.internal}
-      MAIL_PORT: ${MAIL_PORT:-1025}
-      MAIL_USERNAME: ${MAIL_USERNAME:-}
-      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
-      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
-      MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
-      MAIL_SENDER: ${MAIL_SENDER:-no-reply@lending-system.local}
-      RESET_PASSWORD_URL: ${RESET_PASSWORD_URL:-http://localhost:3000/reset-password}
-      EMAIL_VALIDATION_URL: ${EMAIL_VALIDATION_URL:-http://localhost:3000/email-verification}
+      SPRING_PROFILES_ACTIVE: prod
     extra_hosts:
       - host.docker.internal:host-gateway
     expose:
@@ -53,21 +30,40 @@ services:
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: "3000"
-      ORIGIN: ${FRONTEND_ORIGIN:-http://localhost}
+      ORIGIN: https://${TLS_DOMAIN:-daki.onon1101.org}
     expose:
       - "3000"
 
   nginx:
     image: nginx:1.28-alpine
     restart: unless-stopped
+    entrypoint: ["/bin/sh", "/opt/nginx/run.sh"]
+    environment:
+      TLS_DOMAIN: ${TLS_DOMAIN:-daki.onon1101.org}
     ports:
       - "${NGINX_PORT:-80}:80"
+      - "${NGINX_HTTPS_PORT:-443}:443"
     volumes:
-      - ./deploy/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/nginx:/opt/nginx:ro
+      - letsencrypt:/etc/letsencrypt:ro
+      - acme_webroot:/var/www/certbot:ro
     depends_on:
       - backend
       - frontend
 
+  certbot:
+    image: certbot/certbot:v5.0.0
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/opt/renewal/renew.sh"]
+    environment:
+      TLS_DOMAIN: ${TLS_DOMAIN:-daki.onon1101.org}
+    volumes:
+      - ./deploy/certbot:/opt/renewal:ro
+      - letsencrypt:/etc/letsencrypt
+      - acme_webroot:/var/www/certbot
+
 volumes:
+  letsencrypt:
+  acme_webroot:
   maven_cache:
   backend_logs:
