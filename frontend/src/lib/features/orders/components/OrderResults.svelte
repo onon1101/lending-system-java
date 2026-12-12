@@ -1,0 +1,45 @@
+<script lang="ts">
+  import { Alert, LoadingIndicator } from '$lib/shared/components';
+  import { buttonClass, emptyOrders, type OrdersPage } from '../orders-page.svelte';
+  import OrderList from './OrderList.svelte';
+
+  let { page }: { page: OrdersPage } = $props();
+</script>
+
+<section aria-label="借閱訂單列表" aria-busy={!page.result && !page.error}>
+  {#if page.error}
+    <Alert message={page.error} />
+    <button type="button" class="mt-4 {buttonClass}" onclick={page.retry}>重新載入</button>
+  {:else if !page.result}
+    <LoadingIndicator />
+  {:else if page.result.orders.length === 0}
+    <div class="rounded-xl border border-slate-700 bg-slate-900 px-5 py-12 text-center">
+      {#if page.pageIndex > 0}
+        <h2 class="text-lg font-semibold text-slate-100">這一頁沒有訂單</h2>
+        <p class="mt-2 text-sm text-slate-300">返回上一頁查看其他訂單。</p>
+        <button type="button" class="mt-5 {buttonClass}" onclick={page.previousPage}>上一頁</button>
+      {:else if page.status}
+        <h2 class="text-lg font-semibold text-slate-100">沒有符合條件的訂單</h2>
+        <p class="mt-2 text-sm text-slate-300">切換狀態，或查看全部訂單。</p>
+        <button type="button" class="mt-5 {buttonClass}" onclick={page.clearStatus}>清除篩選</button>
+      {:else}
+        {@const empty = emptyOrders[page.role]}
+        <h2 class="text-lg font-semibold text-slate-100">{empty.title}</h2>
+        <p class="mt-2 text-sm text-slate-300">{empty.description}</p>
+        <a class="mt-5 {buttonClass}" href={empty.href}>{empty.actionLabel}</a>
+      {/if}
+    </div>
+  {:else}
+    <OrderList orders={page.result.orders} role={page.role} />
+
+    {#if page.pageIndex > 0 || page.result.pagination.hasNext}
+      <nav aria-label="訂單分頁" class="mt-5 flex flex-wrap items-center justify-center gap-3">
+        <button type="button" class={buttonClass} disabled={page.pageIndex === 0}
+          onclick={page.previousPage}>上一頁</button>
+        <span class="text-sm text-slate-300" aria-current="page">第 {page.pageIndex + 1} 頁</span>
+        <button type="button" class={buttonClass} disabled={!page.result.pagination.hasNext}
+          onclick={page.nextPage}>下一頁</button>
+      </nav>
+    {/if}
+  {/if}
+</section>
