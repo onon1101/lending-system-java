@@ -76,6 +76,7 @@ export function createOrdersPage() {
   let reloadCount = $state(0);
   let result = $state<ListOrdersResponse | null>(null);
   let error = $state('');
+  let actionNotice = $state('');
 
   $effect(() => {
     void reloadCount;
@@ -100,6 +101,7 @@ export function createOrdersPage() {
   function selectRole(nextRole: OrderRole) {
     if (nextRole === role) return;
 
+    actionNotice = '';
     role = nextRole;
     pageIndex = 0;
   }
@@ -107,6 +109,7 @@ export function createOrdersPage() {
   function selectStatus(nextStatus: string) {
     if (nextStatus !== '' && !Object.hasOwn(statusLabels, nextStatus)) return;
 
+    actionNotice = '';
     status = nextStatus as StatusFilter;
     pageIndex = 0;
   }
@@ -136,12 +139,24 @@ export function createOrdersPage() {
     reloadCount += 1;
   }
 
+  function dismissActionNotice() {
+    actionNotice = '';
+  }
+
+  function refreshAfterAction(message: string) {
+    actionNotice = message;
+    retry();
+  }
+
   return {
     get role() { return role; },
     get status() { return status; },
     get pageIndex() { return pageIndex; },
     get result() { return result; },
     get error() { return error; },
+    get actionNotice() { return actionNotice; },
+    refreshAfterAction,
+    dismissActionNotice,
     onRoleChange,
     onStatusChange,
     clearStatus,

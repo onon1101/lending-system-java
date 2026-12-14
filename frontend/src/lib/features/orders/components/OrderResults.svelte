@@ -6,6 +6,16 @@
   let { page }: { page: OrdersPage } = $props();
 </script>
 
+<div class="pointer-events-none fixed inset-x-4 top-4 z-50 flex justify-center">
+  {#if page.actionNotice}
+    <div class="order-notice-slide pointer-events-auto flex w-full max-w-lg items-center
+      justify-between gap-3 rounded-xl border border-emerald-700 bg-slate-900 px-4 py-3 shadow-xl">
+      <p role="status" class="text-sm text-emerald-200">{page.actionNotice}</p>
+      <button type="button" class={buttonClass} onclick={page.dismissActionNotice}>關閉通知</button>
+    </div>
+  {/if}
+</div>
+
 <section aria-label="借閱訂單列表" aria-busy={!page.result && !page.error}>
   {#if page.error}
     <Alert message={page.error} />
@@ -30,7 +40,7 @@
       {/if}
     </div>
   {:else}
-    <OrderList orders={page.result.orders} role={page.role} />
+    <OrderList orders={page.result.orders} role={page.role} onUpdated={page.refreshAfterAction} />
 
     {#if page.pageIndex > 0 || page.result.pagination.hasNext}
       <nav aria-label="訂單分頁" class="mt-5 flex flex-wrap items-center justify-center gap-3">

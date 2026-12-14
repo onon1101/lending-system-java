@@ -1,4 +1,5 @@
 <script lang="ts">
+  import "$lib/features/orders/order-notice.css";
   import { PageContainer } from "$lib/shared/components";
   import OrderFilters from "$lib/features/orders/components/OrderFilters.svelte";
   import OrderResults from "$lib/features/orders/components/OrderResults.svelte";

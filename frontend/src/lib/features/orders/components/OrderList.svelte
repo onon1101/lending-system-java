@@ -1,9 +1,10 @@
 <script lang="ts">
+  import OrderActions from "./OrderActions.svelte";
   import { formatDate } from '$lib/shared/utils/format-date';
   import type { OrderRole } from '../api/list-orders';
   import { getOrderPresentation, type Order } from '../orders-page.svelte';
 
-  let { orders, role }: { orders: Order[]; role: OrderRole } = $props();
+  let { orders, role, onUpdated }: { orders: Order[]; role: OrderRole; onUpdated: (message: string) => void } = $props();
 </script>
 
 <ul class="divide-y divide-slate-700 rounded-xl border border-slate-700 bg-slate-900">
@@ -46,6 +47,7 @@
           <div><dt class="text-slate-300">出借人</dt><dd class="break-words">{order.lenderUsername}</dd></div>
         </dl>
       </details>
+      <OrderActions orderId={order.orderId} itemName={order.itemName} {role} status={order.status} {onUpdated} />
     </li>
   {/each}
 </ul>
