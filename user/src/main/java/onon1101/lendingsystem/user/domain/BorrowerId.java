@@ -6,7 +6,7 @@ package onon1101.lendingsystem.user.domain;
 public record BorrowerId(long value) {
 
     public BorrowerId {
-        if(value <= 0) {
+        if (value <= 0) {
             throw new IllegalArgumentException(
                     "Borrower ID must be positive."
             );

@@ -1,6 +1,7 @@
 package onon1101.lendingsystem.infrastructure.security;
 
 import com.google.crypto.tink.DeterministicAead;
+
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -9,7 +10,9 @@ import java.util.Objects;
 
 public class ExternalIdCodec {
 
-    private static final Base64.Encoder ENCODER = Base64.getUrlEncoder().withoutPadding();
+    private static final Base64.Encoder ENCODER = Base64
+            .getUrlEncoder()
+            .withoutPadding();
 
     private static final Base64.Decoder DECODER = Base64.getUrlDecoder();
 
@@ -24,13 +27,18 @@ public class ExternalIdCodec {
             throw new IllegalArgumentException("ID must be positive.");
         }
 
-        byte[] plaintext = ByteBuffer.allocate(Long.BYTES).putLong(id).array();
+        byte[] plaintext = ByteBuffer
+                .allocate(Long.BYTES)
+                .putLong(id)
+                .array();
 
         try {
             return ENCODER.encodeToString(
-                    encryption.encryptDeterministically(plaintext, resource.context));
+                    encryption.encryptDeterministically(plaintext,
+                            resource.context));
         } catch (GeneralSecurityException exception) {
-            throw new IllegalStateException("Failed to encode external ID.", exception);
+            throw new IllegalStateException("Failed to encode external ID.",
+                    exception);
         }
     }
 
@@ -44,12 +52,16 @@ public class ExternalIdCodec {
         try {
             byte[] ciphertext = DECODER.decode(token);
 
-            if (!ENCODER.encodeToString(ciphertext).equals(token)) {
+            if (!ENCODER
+                    .encodeToString(ciphertext)
+                    .equals(token)) {
                 throw new InvalidExternalIdException();
             }
 
-            plaintext = encryption.decryptDeterministically(ciphertext, resource.context);
-        } catch (GeneralSecurityException | IllegalArgumentException exception) {
+            plaintext = encryption.decryptDeterministically(ciphertext,
+                    resource.context);
+        } catch (GeneralSecurityException |
+                 IllegalArgumentException exception) {
             throw new InvalidExternalIdException(exception);
         }
 
@@ -57,7 +69,9 @@ public class ExternalIdCodec {
             throw new InvalidExternalIdException();
         }
 
-        long id = ByteBuffer.wrap(plaintext).getLong();
+        long id = ByteBuffer
+                .wrap(plaintext)
+                .getLong();
         if (id <= 0) {
             throw new InvalidExternalIdException();
         }
@@ -67,6 +81,7 @@ public class ExternalIdCodec {
 
     public enum Resource {
         USER("user"),
+        BORROWER("borrower"),
         ITEM("item"),
         ITEM_MEDIA("item-media"),
         LOAN("loan"),
@@ -75,7 +90,8 @@ public class ExternalIdCodec {
         private final byte[] context;
 
         Resource(String type) {
-            context = ("lending-system:external-id:v1:" + type).getBytes(StandardCharsets.UTF_8);
+            context = ("lending-system:external-id:v1:" + type).getBytes(
+                    StandardCharsets.UTF_8);
         }
     }
 }

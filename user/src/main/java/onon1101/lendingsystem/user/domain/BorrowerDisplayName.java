@@ -9,15 +9,15 @@ public record BorrowerDisplayName(String value) {
 
     public BorrowerDisplayName {
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(
+            throw new BorrowerDomainException(
                     "Borrower display name must not be blank."
             );
         }
 
         value = value.strip();
 
-        if(value.length() > MAX_LENGTH) {
-            throw new IllegalArgumentException(
+        if (value.length() > MAX_LENGTH) {
+            throw new BorrowerDomainException(
                     "Borrower display name must not exceed "
                     + MAX_LENGTH
                     + " characters."
