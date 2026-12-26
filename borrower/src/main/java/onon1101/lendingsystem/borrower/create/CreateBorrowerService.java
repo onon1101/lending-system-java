@@ -1,0 +1,89 @@
+package onon1101.lendingsystem.borrower.create;
+
+import onon1101.lendingsystem.borrower.create.audit.CreateBorrowerAuditPolicy;
+
+import onon1101.lendingsystem.application.audit.AuditedCommand;
+import onon1101.lendingsystem.application.authorization.PermissionChecker;
+
+import onon1101.lendingsystem.application.idempotency.IdempotencyService;
+
+import onon1101.lendingsystem.shared.time.IClock;
+
+import onon1101.lendingsystem.borrower.error.InvalidBorrowerNameException;
+import onon1101.lendingsystem.borrower.domain.BorrowerDisplayName;
+import onon1101.lendingsystem.borrower.domain.BorrowerDomainException;
+import onon1101.lendingsystem.shared.domain.UserId;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import reactor.core.publisher.Mono;
+
+@Service
+public class CreateBorrowerService {
+
+    private final CreateBorrowerWriter writer;
+    private final PermissionChecker permissionChecker;
+    private final IdempotencyService idempotencyService;
+    private final IClock clock;
+
+    public CreateBorrowerService(
+            CreateBorrowerWriter writer,
+            PermissionChecker checker,
+            IdempotencyService service,
+            IClock clock
+    ) {
+        this.writer = writer;
+        this.permissionChecker = checker;
+        this.idempotencyService = service;
+        this.clock = clock;
+    }
+
+    @Transactional
+    @AuditedCommand(CreateBorrowerAuditPolicy.class)
+    public Mono<CreateBorrowerResult> create(
+            CreateBorrowerCommand command
+    ) {
+        return permissionChecker
+                .require("borrower:create")
+                .flatMap(currentUser -> {
+                    UserId ownerId = UserId.of(
+                            currentUser.privateUserId()
+                    );
+
+                    BorrowerDisplayName displayName = validateDisplayName(
+                            command.displayName());
+
+                    CreateBorrowerPayload payload = new CreateBorrowerPayload(
+                            displayName.value()
+                    );
+
+                    return idempotencyService
+                            .execute(ownerId.value(),
+                                    "borrower.create",
+                                    command.idempotencyKey(),
+                                    payload,
+                                    CreateBorrowerResult.class,
+                                    () -> writer
+                                            .create(
+                                                    ownerId,
+                                                    displayName,
+                                                    clock.now()
+                                            )
+                                            .map(CreateBorrowerResult::new));
+                });
+    }
+
+    private BorrowerDisplayName validateDisplayName(String displayName) {
+        try {
+            return BorrowerDisplayName.of(displayName);
+        } catch (BorrowerDomainException e) {
+            throw new InvalidBorrowerNameException(e);
+        }
+    }
+
+    private record CreateBorrowerPayload(
+            String displayName
+    ) {
+    }
+}

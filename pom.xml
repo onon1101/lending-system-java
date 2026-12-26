@@ -28,6 +28,7 @@
     <module>platform</module>
     <module>auth</module>
     <module>user</module>
+    <module>borrower</module>
     <module>app</module>
     <module>item</module>
     <module>order</module>
