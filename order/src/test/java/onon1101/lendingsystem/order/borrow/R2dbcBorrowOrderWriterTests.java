@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.springframework.dao.DataIntegrityViolationException;
+import onon1101.lendingsystem.order.domain.*;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -25,6 +28,15 @@ class R2dbcBorrowOrderWriterTests {
                 new SingleConnectionFactory("r2dbc:h2:mem:///" + UUID.randomUUID(), true);
         database = DatabaseClient.create(connectionFactory);
         writer = new R2dbcBorrowOrderWriter(database);
+        database.sql("""
+                CREATE TABLE borrowers (
+                    id BIGINT PRIMARY KEY, owner_id BIGINT, user_id BIGINT, display_name VARCHAR(100),
+                    UNIQUE(owner_id, id), UNIQUE(owner_id, id, user_id))
+                """).then().block();
+        database.sql("""
+                INSERT INTO borrowers VALUES
+                    (101,10,11,'大衛'),(102,10,12,'小明'),(103,99,11,'其他名單')
+                """).then().block();
         database.sql(
                         """
                 CREATE TABLE loan_records (
@@ -32,7 +44,11 @@ class R2dbcBorrowOrderWriterTests {
                     status VARCHAR(20) CHECK (status IN ('pending','approved','borrowed','returned','rejected','cancelled')),
                     closed_at TIMESTAMP WITH TIME ZONE, borrowed_at TIMESTAMP WITH TIME ZONE,
                     returned_at TIMESTAMP WITH TIME ZONE, updated_at TIMESTAMP WITH TIME ZONE,
-                    version BIGINT
+                    source VARCHAR(20) DEFAULT 'request',
+                    borrower_ref_id BIGINT, borrower_name_snapshot VARCHAR(100),
+                    version BIGINT,
+                    FOREIGN KEY(lender_id, borrower_ref_id) REFERENCES borrowers(owner_id, id),
+                    FOREIGN KEY(lender_id, borrower_ref_id, borrower_id) REFERENCES borrowers(owner_id, id, user_id)
                 )
                 """)
                 .fetch()
@@ -52,14 +68,16 @@ class R2dbcBorrowOrderWriterTests {
 
     @Test
     void writesExpectedStatusTimeAndVersion() {
-        assertTrue(writer.borrow(30L, 10L, 20L, now).block());
-        database.sql("SELECT status, borrowed_at, version FROM loan_records WHERE id=30")
+        assertTrue(writer.borrow(transition(10, 101)).block());
+        database.sql("SELECT status, borrowed_at, borrower_ref_id, borrower_name_snapshot, version FROM loan_records WHERE id=30")
                 .map(
                         (row, metadata) -> {
                             assertEquals("borrowed", row.get("status", String.class));
                             assertEquals(
                                     now, row.get("borrowed_at", OffsetDateTime.class).toInstant());
                             assertEquals(1L, row.get("version", Long.class));
+                            assertEquals(101L, row.get("borrower_ref_id", Long.class));
+                            assertEquals("大衛", row.get("borrower_name_snapshot", String.class));
                             return true;
                         })
                 .one()
@@ -68,12 +86,38 @@ class R2dbcBorrowOrderWriterTests {
 
     @Test
     void wrongActorCannotWrite() {
-        assertFalse(writer.borrow(30L, 99L, 20L, now).block());
+        assertFalse(writer.borrow(transition(99, 101)).block());
     }
 
     @Test
     void cannotRepeatTransition() {
-        assertTrue(writer.borrow(30L, 10L, 20L, now).block());
-        assertFalse(writer.borrow(30L, 10L, 20L, now).block());
+        assertTrue(writer.borrow(transition(10, 101)).block());
+        assertFalse(writer.borrow(transition(10, 101)).block());
+    }
+
+    private BorrowOrderWriter.BorrowTransition transition(long owner, long ref) {
+        return new BorrowOrderWriter.BorrowTransition(30, LenderId.of(owner), 20,
+                BorrowerUserId.of(11), BorrowerRefId.of(ref), BorrowerNameSnapshot.of("大衛"), now);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(longs = {102, 103, 999})
+    void rejectsWrongAccountOwnerOrUnknownReference(long ref) {
+        assertThrows(DataIntegrityViolationException.class,
+                () -> writer.borrow(transition(10, ref)).block());
+    }
+
+    @Test
+    void rejectsPending() {
+        database.sql("UPDATE loan_records SET status='pending'").then().block();
+        assertFalse(writer.borrow(transition(10, 101)).block());
+    }
+
+    @Test
+    void renameDoesNotChangeSnapshot() {
+        assertTrue(writer.borrow(transition(10, 101)).block());
+        database.sql("UPDATE borrowers SET display_name='新名稱'").then().block();
+        assertEquals("大衛", database.sql("SELECT borrower_name_snapshot FROM loan_records")
+                .map((row, metadata) -> row.get(0, String.class)).one().block());
     }
 }

@@ -1,7 +1,5 @@
 package onon1101.lendingsystem.borrower.domain;
 
-import onon1101.lendingsystem.shared.domain.UserId;
-
 import java.time.Instant;
 
 import org.junit.jupiter.api.Test;
@@ -10,8 +8,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class BorrowerTest {
     private final BorrowerId id = BorrowerId.of(101);
-    private final UserId owner = UserId.of(1);
-    private final UserId user = UserId.of(2);
+    private final OwnerId owner = OwnerId.of(1);
+    private final LinkedUserId user = LinkedUserId.of(2);
     private final BorrowerDisplayName name = BorrowerDisplayName.of("小明");
     private final BorrowerDisplayName alias = BorrowerDisplayName.of("同事小明");
     private final Instant start = Instant.parse("2026-01-01T00:00:00Z");
@@ -64,7 +62,7 @@ class BorrowerTest {
     @Test
     void shouldRejectSelfOnCreation() {
         assertThrows(BorrowerDomainException.class,
-                () -> Borrower.createLinked(id, owner, owner, name, start));
+                () -> Borrower.createLinked(id, owner, LinkedUserId.of(owner.value()), name, start));
     }
 
     @Test
@@ -138,7 +136,7 @@ class BorrowerTest {
     @Test
     void shouldRejectSelfLink() {
         assertThrows(BorrowerDomainException.class,
-                () -> borrower.linkTo(owner, later));
+                () -> borrower.linkTo(LinkedUserId.of(owner.value()), later));
         assertFalse(borrower.isLinked());
         assertEquals(start, borrower.updatedAt());
     }
@@ -146,7 +144,7 @@ class BorrowerTest {
     @Test
     void shouldRejectChangingUser() {
         assertThrows(BorrowerDomainException.class,
-                () -> linked.linkTo(UserId.of(3), later));
+                () -> linked.linkTo(LinkedUserId.of(3), later));
         assertTrue(linked.isLinkedTo(user));
         assertEquals(start, linked.updatedAt());
     }
@@ -175,12 +173,12 @@ class BorrowerTest {
 
     @Test
     void shouldRecognizeOwner() {
-        assertTrue(borrower.isOwnedBy(UserId.of(1)));
+        assertTrue(borrower.isOwnedBy(OwnerId.of(1)));
     }
 
     @Test
     void shouldRejectOtherOwner() {
-        assertFalse(borrower.isOwnedBy(user));
+        assertFalse(borrower.isOwnedBy(OwnerId.of(user.value())));
     }
 
     @Test

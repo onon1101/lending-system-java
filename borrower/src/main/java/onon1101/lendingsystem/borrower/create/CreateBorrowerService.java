@@ -1,5 +1,7 @@
 package onon1101.lendingsystem.borrower.create;
 
+import onon1101.lendingsystem.borrower.domain.OwnerId;
+
 import onon1101.lendingsystem.borrower.create.audit.CreateBorrowerAuditPolicy;
 
 import onon1101.lendingsystem.application.audit.AuditedCommand;
@@ -12,7 +14,6 @@ import onon1101.lendingsystem.shared.time.IClock;
 import onon1101.lendingsystem.borrower.error.InvalidBorrowerNameException;
 import onon1101.lendingsystem.borrower.domain.BorrowerDisplayName;
 import onon1101.lendingsystem.borrower.domain.BorrowerDomainException;
-import onon1101.lendingsystem.shared.domain.UserId;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,7 +48,7 @@ public class CreateBorrowerService {
         return permissionChecker
                 .require("borrower:create")
                 .flatMap(currentUser -> {
-                    UserId ownerId = UserId.of(
+                    OwnerId ownerId = OwnerId.of(
                             currentUser.privateUserId()
                     );
 

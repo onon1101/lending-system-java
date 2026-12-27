@@ -1,9 +1,10 @@
 package onon1101.lendingsystem.borrower.create;
 
+import onon1101.lendingsystem.borrower.domain.OwnerId;
+
 import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
 
 import onon1101.lendingsystem.borrower.domain.BorrowerDisplayName;
-import onon1101.lendingsystem.shared.domain.UserId;
 
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
@@ -48,7 +49,7 @@ public class R2dbcCreateBorrowerWriter
 
     @Override
     public Mono<String> create(
-            UserId ownerId,
+            OwnerId ownerId,
             BorrowerDisplayName displayName,
             Instant now
     ) {

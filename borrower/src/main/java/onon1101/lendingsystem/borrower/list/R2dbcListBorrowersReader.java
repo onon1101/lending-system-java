@@ -1,10 +1,11 @@
 package onon1101.lendingsystem.borrower.list;
 
+import onon1101.lendingsystem.borrower.domain.OwnerId;
+
 import io.r2dbc.spi.Row;
 import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
 
 import onon1101.lendingsystem.shared.pagination.PageSpec;
-import onon1101.lendingsystem.shared.domain.UserId;
 
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
@@ -45,7 +46,7 @@ public class R2dbcListBorrowersReader
 
     @Override
     public Flux<ListedBorrower> findByOwner(
-            UserId ownerId,
+            OwnerId ownerId,
             ListBorrowersQuery query
     ) {
         PageSpec pagination = query.pagination();

@@ -1,4 +1,4 @@
-package onon1101.lendingsystem.shared.domain;
+package onon1101.lendingsystem.user.domain;
 
 import org.junit.jupiter.api.Test;
 

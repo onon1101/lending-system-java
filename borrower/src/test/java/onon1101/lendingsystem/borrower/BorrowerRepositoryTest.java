@@ -1,7 +1,5 @@
 package onon1101.lendingsystem.borrower;
 
-import onon1101.lendingsystem.shared.domain.UserId;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -36,8 +34,8 @@ class BorrowerRepositoryTest {
         var writer = new R2dbcCreateBorrowerWriter(db, codec);
         var reader = new R2dbcListBorrowersReader(db, codec);
         var updates = new R2dbcUpdateBorrowerRepository(db);
-        var owner = UserId.of(1);
-        var other = UserId.of(2);
+        var owner = OwnerId.of(1);
+        var other = OwnerId.of(2);
         var now = Instant.parse("2026-01-01T00:00:00Z");
         var name = BorrowerDisplayName.of("小明");
         assertEquals("id-1", writer.create(owner, name, now).block());

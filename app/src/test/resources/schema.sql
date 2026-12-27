@@ -54,6 +54,8 @@ CREATE TABLE borrowers
     CONSTRAINT ck_borrowers_not_self
         CHECK (user_id IS NULL OR owner_id <> user_id),
 
+    CONSTRAINT uq_borrowers_owner_id_user UNIQUE (owner_id, id, user_id),
+
     CONSTRAINT uq_borrowers_owner_id
         UNIQUE (owner_id, id),
 
@@ -300,19 +302,20 @@ CREATE TABLE loan_records
                 OR CHAR_LENGTH(TRIM(borrower_name_snapshot)) > 0
             ),
 
-    CONSTRAINT ck_loan_records_borrower_reference
+    CONSTRAINT ck_loan_records_borrower_required
         CHECK (
-            (
-                borrower_ref_id IS NULL
-                    AND borrower_name_snapshot IS NULL
-                )
-                OR
-            (
-                borrower_ref_id IS NOT NULL
-                    AND borrower_name_snapshot IS NOT NULL
-                    AND borrowed_at IS NOT NULL
-                )
-            ),
+            (status IN ('borrowed', 'returned')
+                AND borrower_ref_id IS NOT NULL
+                AND borrower_name_snapshot IS NOT NULL)
+            OR
+            (status IN ('pending', 'approved', 'rejected', 'cancelled')
+                AND borrower_ref_id IS NULL
+                AND borrower_name_snapshot IS NULL)
+        ),
+    CONSTRAINT fk_loan_records_borrower_account
+        FOREIGN KEY (lender_id, borrower_ref_id, borrower_id)
+        REFERENCES borrowers (owner_id, id, user_id)
+        ON DELETE RESTRICT,
 
     CONSTRAINT fk_loan_records_lender
     FOREIGN KEY (lender_id)

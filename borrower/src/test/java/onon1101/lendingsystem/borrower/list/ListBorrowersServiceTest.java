@@ -1,6 +1,6 @@
 package onon1101.lendingsystem.borrower.list;
 
-import onon1101.lendingsystem.shared.domain.UserId;
+import onon1101.lendingsystem.borrower.domain.OwnerId;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -18,7 +18,7 @@ import reactor.core.publisher.Mono;
 class ListBorrowersServiceTest {
     private final PermissionChecker permissions = mock(PermissionChecker.class);
     private final ListBorrowersReader store = mock(ListBorrowersReader.class);
-    private final UserId owner = UserId.of(1);
+    private final OwnerId owner = OwnerId.of(1);
     private final Instant now = Instant.parse("2026-01-02T00:00:00Z");
     private final ListBorrowersQuery query = new ListBorrowersQuery(new PageSpec(0, 2));
     private final ListedBorrower a = new ListedBorrower("a", "小明", false, now, now);

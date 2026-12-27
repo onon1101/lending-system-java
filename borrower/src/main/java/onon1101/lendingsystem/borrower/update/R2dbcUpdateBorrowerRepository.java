@@ -1,13 +1,14 @@
 package onon1101.lendingsystem.borrower.update;
 
+import onon1101.lendingsystem.borrower.domain.LinkedUserId;
+import onon1101.lendingsystem.borrower.domain.OwnerId;
+
 import io.r2dbc.spi.Row;
 import onon1101.lendingsystem.borrower.error.BorrowerNotFoundException;
 import onon1101.lendingsystem.borrower.domain.Borrower;
 
 import onon1101.lendingsystem.borrower.domain.BorrowerDisplayName;
 import onon1101.lendingsystem.borrower.domain.BorrowerId;
-
-import onon1101.lendingsystem.shared.domain.UserId;
 
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
@@ -56,7 +57,7 @@ public class R2dbcUpdateBorrowerRepository implements UpdateBorrowerRepository{
     @Override
     public Mono<Borrower> findForUpdate(
             BorrowerId borrowerId,
-            UserId ownerId
+            OwnerId ownerId
     ) {
         return databaseClient
                 .sql(SELECT_BORROWER)
@@ -117,10 +118,10 @@ public class R2dbcUpdateBorrowerRepository implements UpdateBorrowerRepository{
 
         return Borrower.restore(
                 BorrowerId.of(borrowerId),
-                UserId.of(ownerId),
+                OwnerId.of(ownerId),
                 userId == null
                 ? null
-                        : UserId.of(userId),
+                        : LinkedUserId.of(userId),
                 BorrowerDisplayName.of(displayName),
                 readInstant(row, "created_at"),
                 readInstant(row, "updated_at")

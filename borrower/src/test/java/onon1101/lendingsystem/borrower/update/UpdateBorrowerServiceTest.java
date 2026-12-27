@@ -1,7 +1,5 @@
 package onon1101.lendingsystem.borrower.update;
 
-import onon1101.lendingsystem.shared.domain.UserId;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -22,7 +20,7 @@ import reactor.core.publisher.Mono;
 class UpdateBorrowerServiceTest {
     private final PermissionChecker permissions = mock(PermissionChecker.class);
     private final UpdateBorrowerRepository store = mock(UpdateBorrowerRepository.class);
-    private final UserId owner = UserId.of(1);
+    private final OwnerId owner = OwnerId.of(1);
     private final Instant now = Instant.parse("2026-01-02T00:00:00Z");
     private final IdempotencyService keys = mock(IdempotencyService.class);
     private final ExternalIdCodec codec = mock(ExternalIdCodec.class);
@@ -80,9 +78,9 @@ class UpdateBorrowerServiceTest {
 
     @Test
     void keepLink() {
-        borrower.linkTo(UserId.of(2), now.minusSeconds(1));
+        borrower.linkTo(LinkedUserId.of(2), now.minusSeconds(1));
         run("David");
-        assertTrue(borrower.isLinkedTo(UserId.of(2)));
+        assertTrue(borrower.isLinkedTo(LinkedUserId.of(2)));
     }
 
     @Test

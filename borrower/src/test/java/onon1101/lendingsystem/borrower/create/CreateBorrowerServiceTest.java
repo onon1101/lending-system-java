@@ -1,7 +1,5 @@
 package onon1101.lendingsystem.borrower.create;
 
-import onon1101.lendingsystem.shared.domain.UserId;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -21,7 +19,7 @@ import reactor.core.publisher.Mono;
 class CreateBorrowerServiceTest {
     private final PermissionChecker permissions = mock(PermissionChecker.class);
     private final CreateBorrowerWriter store = mock(CreateBorrowerWriter.class);
-    private final UserId owner = UserId.of(1);
+    private final OwnerId owner = OwnerId.of(1);
     private final Instant now = Instant.parse("2026-01-02T00:00:00Z");
     private final IdempotencyService keys = mock(IdempotencyService.class);
 

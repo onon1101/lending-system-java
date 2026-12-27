@@ -1,9 +1,10 @@
 package onon1101.lendingsystem.borrower.list;
 
+import onon1101.lendingsystem.borrower.domain.OwnerId;
+
 import onon1101.lendingsystem.application.authorization.PermissionChecker;
 
 import onon1101.lendingsystem.shared.pagination.Slice;
-import onon1101.lendingsystem.shared.domain.UserId;
 
 import org.springframework.stereotype.Service;
 
@@ -30,7 +31,7 @@ public class ListBorrowersService {
                 .require("borrower:read:own")
                 .flatMapMany(currentUser ->
                         reader.findByOwner(
-                                UserId.of(currentUser.privateUserId()), query)
+                                OwnerId.of(currentUser.privateUserId()), query)
                 )
                 .collectList()
                 .map(borrowers -> Slice.from(borrowers, query.pagination()))

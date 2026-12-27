@@ -1,5 +1,7 @@
 package onon1101.lendingsystem.borrower.update;
 
+import onon1101.lendingsystem.borrower.domain.OwnerId;
+
 import onon1101.lendingsystem.borrower.update.audit.UpdateBorrowerAuditPolicy;
 
 import onon1101.lendingsystem.application.audit.AuditedCommand;
@@ -17,7 +19,6 @@ import onon1101.lendingsystem.borrower.domain.Borrower;
 import onon1101.lendingsystem.borrower.domain.BorrowerDisplayName;
 import onon1101.lendingsystem.borrower.domain.BorrowerDomainException;
 import onon1101.lendingsystem.borrower.domain.BorrowerId;
-import onon1101.lendingsystem.shared.domain.UserId;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,7 +56,7 @@ public class UpdateBorrowerService {
         return permissionChecker
                 .require("borrower:update:own")
                 .flatMap(currentUser -> {
-                    UserId ownerId = UserId.of(
+                    OwnerId ownerId = OwnerId.of(
                             currentUser.privateUserId()
                     );
 
@@ -95,7 +96,7 @@ public class UpdateBorrowerService {
 
     private Mono<UpdateBorrowerResult> updateBorrower(
             BorrowerId borrowerId,
-            UserId ownerId,
+            OwnerId ownerId,
             BorrowerDisplayName displayName,
             String externalBorrowerId
     ) {

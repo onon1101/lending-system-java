@@ -1,4 +1,4 @@
-package onon1101.lendingsystem.shared.domain;
+package onon1101.lendingsystem.user.domain;
 
 /**
  * 系統使用者識別碼。
