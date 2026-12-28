@@ -1,7 +1,8 @@
-package onon1101.lendingsystem.security;
+package onon1101.lendingsystem.configuration.security;
 
 import onon1101.lendingsystem.auth.login.token.AccessTokenProperties;
 import onon1101.lendingsystem.infrastructure.security.token.JwtDecoderProvider;
+import onon1101.lendingsystem.security.PublicApiMatcher;
 import onon1101.lendingsystem.web.context.RequestContextFilter;
 
 import org.springframework.beans.factory.ObjectProvider;
@@ -10,8 +11,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
-import org.springframework.core.env.Environment;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.oauth2.jwt.JwtDecoder;

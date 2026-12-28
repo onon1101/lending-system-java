@@ -1,4 +1,4 @@
-package onon1101.lendingsystem.security;
+package onon1101.lendingsystem.configuration.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

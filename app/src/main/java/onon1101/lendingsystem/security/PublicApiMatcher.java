@@ -17,11 +17,11 @@ import reactor.core.publisher.Mono;
 import java.util.HashMap;
 import java.util.Map;
 
-final class PublicApiMatcher implements ServerWebExchangeMatcher {
+public final class PublicApiMatcher implements ServerWebExchangeMatcher {
 
     private final ObjectProvider<HandlerMapping> handlerMappings;
 
-    PublicApiMatcher(ObjectProvider<HandlerMapping> handlerMappings) {
+    public PublicApiMatcher(ObjectProvider<HandlerMapping> handlerMappings) {
         this.handlerMappings = handlerMappings;
     }
 

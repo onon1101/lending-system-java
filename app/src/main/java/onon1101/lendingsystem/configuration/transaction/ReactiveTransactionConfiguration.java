@@ -1,4 +1,4 @@
-package onon1101.lendingsystem.configuration;
+package onon1101.lendingsystem.configuration.transaction;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
