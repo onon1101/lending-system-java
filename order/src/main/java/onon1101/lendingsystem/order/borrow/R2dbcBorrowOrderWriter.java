@@ -12,7 +12,7 @@ public class R2dbcBorrowOrderWriter
         implements BorrowOrderWriter {
 
     private static final String BORROW_ORDER = """
-            UPDATE loan_records
+            UPDATE app_order.loan_records
             SET
                 status = 'borrowed',
                 borrower_ref_id = :borrowerRefId,

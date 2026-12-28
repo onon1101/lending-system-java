@@ -24,9 +24,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/orders")
 public class CreateOrderController {
 
-    private final CreateOrderService createOrderService;
+    private final CreateOrderUseCase createOrderService;
 
-    public CreateOrderController(CreateOrderService service) {
+    public CreateOrderController(CreateOrderUseCase service) {
         this.createOrderService = service;
     }
 

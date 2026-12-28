@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Mono;
 
 @Service
-public class RejectOrderService {
+public class RejectOrderService implements RejectOrderUseCase {
 
     private static final String PENDING = "pending";
     private static final String REJECTED = "rejected";
@@ -32,6 +32,7 @@ public class RejectOrderService {
     }
 
     @Transactional
+    @Override
     public Mono<Result<RejectOrderResult>> reject(RejectOrderCommand command) {
         return permissionChecker
                 .require("order:reject:owned-item")

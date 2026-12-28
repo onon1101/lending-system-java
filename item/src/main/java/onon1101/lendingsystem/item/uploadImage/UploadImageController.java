@@ -23,9 +23,9 @@ import reactor.core.publisher.Mono;
 @ConditionalOnProperty(prefix = "lending.rustfs", name = "enabled", havingValue = "true")
 public class UploadImageController {
 
-    private final UploadImageService service;
+    private final UploadImageUseCase service;
 
-    public UploadImageController(UploadImageService service) {
+    public UploadImageController(UploadImageUseCase service) {
         this.service = service;
     }
 

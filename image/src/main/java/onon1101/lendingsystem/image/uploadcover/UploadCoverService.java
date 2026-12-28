@@ -16,7 +16,7 @@ import reactor.core.publisher.Mono;
 
 @Service
 @ConditionalOnProperty(prefix = "lending.rustfs", name = "enabled", havingValue = "true")
-public class UploadCoverService {
+public class UploadCoverService implements UploadCoverUseCase {
     private static final Logger LOGGER = LoggerFactory.getLogger(UploadCoverService.class);
     private final UploadCoverReader itemReader;
     private final UploadCoverWriter itemWriter;
@@ -37,6 +37,7 @@ public class UploadCoverService {
         this.clock = clock;
     }
 
+    @Override
     public Mono<Result<UploadCoverResult>> uploadCover(UploadCoverCommand command) {
         return currentUserProvider
                 .getCurrentUser()

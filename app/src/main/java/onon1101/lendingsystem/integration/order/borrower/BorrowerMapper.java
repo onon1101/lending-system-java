@@ -4,7 +4,7 @@ import onon1101.lendingsystem.borrower.domain.LinkedUserId;
 import onon1101.lendingsystem.borrower.domain.OwnerId;
 import onon1101.lendingsystem.borrower.resolve.ResolveBorrowerCommand;
 import onon1101.lendingsystem.borrower.resolve.ResolveBorrowerResult;
-import onon1101.lendingsystem.order.borrow.port.BorrowerReference;
+import onon1101.lendingsystem.order.domain.BorrowerReference;
 import onon1101.lendingsystem.order.domain.BorrowerNameSnapshot;
 import onon1101.lendingsystem.order.domain.BorrowerRefId;
 import onon1101.lendingsystem.order.domain.BorrowerUserId;

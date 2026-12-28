@@ -19,7 +19,7 @@ public class R2dbcLookupBorrowerReader implements LookupBorrowerReader {
             SELECT
                 id,
                 display_name
-            FROM borrowers
+            FROM app_borrower.borrowers
             WHERE owner_id = :ownerId
                 AND id = :borrowerId;
             """;

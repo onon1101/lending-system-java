@@ -65,8 +65,8 @@ Surefire 會重用同一 JVM 與 Spring Context，避免每個測試重啟應用
 
 ## Flyway 資料庫版本管理
 
-正式環境啟動時由 Flyway 執行 `app/src/main/resources/db/migration`，不再執行 `schema.sql`。`V1__initial_schema.sql` 直接建立目前完整結構，不含 `due_at` 欄位。後續變更新增 `V2__description.sql` 等檔案，不修改已套用的 migration。
-設定 `FLYWAY_URL=jdbc:postgresql://host:5432/database`、`DB_USER`、`DB_PASSWORD`，並確認 Flyway 與 `DATABASE_URL` 的 R2DBC 連線指向相同資料庫。空資料庫會自動執行 V1。
+正式環境啟動時由 Flyway 執行 `app/src/main/resources/db/migration`，不再執行 `schema.sql`。`V1__initial_schema.sql` 建立初始結構，不含 `due_at` 欄位。後續變更新增 `V2__description.sql` 等檔案，不修改已套用的 migration。
+設定 `FLYWAY_URL=jdbc:postgresql://host:5432/database`、`DB_USER`、`DB_PASSWORD`，並確認 Flyway 與 `DATABASE_URL` 的 R2DBC 連線指向相同資料庫。空資料庫會從 V1 依序執行所有 migration。
 
 既有資料庫首次導入前，先備份並核對資料表、欄位、索引與約束是否符合 V1；舊 UUID 結構需先評估 `db/manual-migrations` 的歷史轉換，不能直接標記為最新結構。確認一致後，以 Flyway CLI 對指定資料庫執行一次 baseline：
 
@@ -76,4 +76,26 @@ flyway -url="$FLYWAY_URL" -user="$DB_USER" -baselineVersion=1 baseline
 
 執行前另以 `FLYWAY_PASSWORD` 提供密碼。baseline 只寫入版本紀錄，不會修改或驗證現有業務結構；應用程式保持 `baseline-on-migrate=false`。
 
-既有 H2 測試使用 `app/src/test/resources/schema.sql`，並停用 Flyway，避免使用正式資料庫。結構變更時同步維護這份測試 schema。H2 測試無法替代 PostgreSQL migration 驗證：需在拋棄式 PostgreSQL 空資料庫執行 migrate，確認 V1 成功，再次 migrate 確認沒有待執行版本，最後執行 validate。
+既有 H2 測試使用 `app/src/test/resources/schema.sql`，並停用 Flyway，避免使用正式資料庫。結構變更時同步維護這份測試 schema。H2 測試無法替代 PostgreSQL migration 驗證：需在拋棄式 PostgreSQL 空資料庫執行 migrate，確認所有版本成功，再次 migrate 確認沒有待執行版本，最後執行 validate。
+
+### V7 模組 Schema
+
+V7 將 public 的 13 張表原地搬移，保留外鍵、索引及 identity sequence。Flyway 歷史表留在 public。所有模組共用同一份 migration 版本序列，應用程式 SQL 明確指定 schema。
+
+| Schema | 資料表 |
+| --- | --- |
+| app_user | users |
+| app_auth | user_auth_identities、user_password_credentials、roles、permissions、user_roles、role_permissions |
+| app_item | items、item_media |
+| app_order | loan_records、loan_media |
+| app_borrower | borrowers |
+| app_platform | idempotency_records |
+
+升級前確認表位於 public、目標 schema 尚未建立，且 migration 帳號有建立 schema 和搬移各表的權限。若執行帳號不同，另授予所需 schema 的 USAGE 並核對資料表及序列權限。舊版 SQL 沒有指定 schema，部署時先停止舊實例，再套用 V7 並啟動新版。
+
+在隔離的本機 PostgreSQL 設定 BORROW_TEST_PG_PORT 和 BORROW_TEST_PG_PASSWORD，執行以下測試。測試使用 postgres 帳號建立並刪除隨機命名的測試資料庫，從 V4 寫入借閱資料，再比對 V6 與 V7 的資料表 OID，驗證重跑、跨 schema 借閱與回滾。
+
+```sh
+sh mvnw -pl app -am install -DskipTests
+sh mvnw -pl app test -Dtest=BorrowerHandoffPostgresTest
+```

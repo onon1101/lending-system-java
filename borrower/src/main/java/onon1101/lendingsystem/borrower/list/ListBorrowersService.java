@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 @Service
-public class ListBorrowersService {
+public class ListBorrowersService implements ListBorrowersUseCase {
 
     private final ListBorrowersReader reader;
     private final PermissionChecker permissionChecker;
@@ -24,6 +24,7 @@ public class ListBorrowersService {
         this.permissionChecker = permissionChecker;
     }
 
+    @Override
     public Mono<ListBorrowersResult> list(
             ListBorrowersQuery query
     ) {

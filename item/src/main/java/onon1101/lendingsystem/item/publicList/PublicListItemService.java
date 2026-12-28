@@ -6,7 +6,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @Service
-public class PublicListItemService {
+public class PublicListItemService implements PublicListItemUseCase {
     private final PublicListItemReader itemReader;
     private final PublicItemPreviewUrlReader previewUrlReader;
 
@@ -16,6 +16,7 @@ public class PublicListItemService {
         this.previewUrlReader = previewUrlReader;
     }
 
+    @Override
     public Mono<PublicListItemsResult> listPublic(PublicListItemsQuery query) {
         return itemReader
                 .findAllPublicItems(query)
@@ -24,6 +25,7 @@ public class PublicListItemService {
                 .flatMap(slice -> resolvePreviews(slice, query));
     }
 
+    @Override
     public Mono<PublicListItemsResult.ItemPreview> retrievePublic(String itemId) {
         return itemReader.findPublicItem(itemId).flatMap(this::resolvePreview);
     }

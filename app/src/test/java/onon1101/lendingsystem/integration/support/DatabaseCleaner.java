@@ -22,7 +22,7 @@ public class DatabaseCleaner {
 
         // H2 does not support PostgreSQL's multi-table TRUNCATE syntax. Deleting the aggregate
         // root is fast for test-sized data, and the foreign keys cascade to authentication rows.
-        databaseClient.sql("DELETE FROM borrowers").fetch().rowsUpdated().block();
-        databaseClient.sql("DELETE FROM users").fetch().rowsUpdated().block();
+        databaseClient.sql("DELETE FROM app_borrower.borrowers").fetch().rowsUpdated().block();
+        databaseClient.sql("DELETE FROM app_user.users").fetch().rowsUpdated().block();
     }
 }

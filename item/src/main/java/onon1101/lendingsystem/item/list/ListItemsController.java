@@ -23,9 +23,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/items")
 public class ListItemsController {
 
-    private final ListItemsService listItemsService;
+    private final ListItemsUseCase listItemsService;
 
-    public ListItemsController(ListItemsService listItemsService) {
+    public ListItemsController(ListItemsUseCase listItemsService) {
         this.listItemsService = listItemsService;
     }
 

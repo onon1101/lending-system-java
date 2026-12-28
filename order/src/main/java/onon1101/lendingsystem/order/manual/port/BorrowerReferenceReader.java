@@ -11,6 +11,7 @@ import reactor.core.publisher.Mono;
  * <p>當借閱者不存在，或不屬於指定出借者時，
  * 回傳空的 Mono。</p>
  */
+@org.springframework.modulith.NamedInterface("output")
 public interface BorrowerReferenceReader {
 
     Mono<BorrowerReference> findByLenderAndId(

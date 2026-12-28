@@ -22,7 +22,7 @@ public class R2dbcUploadImageReader implements UploadImageReader {
         return databaseClient
                 .sql(
                         """
-                        SELECT id FROM items
+                        SELECT id FROM app_item.items
                         WHERE id = :itemId
                           AND owner_id = :ownerId
                           AND status <> 'archived'

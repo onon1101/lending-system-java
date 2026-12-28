@@ -17,9 +17,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/items/update")
 public class UpdateItemController {
 
-    private final UpdateItemService updateItemService;
+    private final UpdateItemUseCase updateItemService;
 
-    public UpdateItemController(UpdateItemService updateItemService) {
+    public UpdateItemController(UpdateItemUseCase updateItemService) {
         this.updateItemService = updateItemService;
     }
 

@@ -21,9 +21,9 @@ public class EmailVerificationResendController {
 
     private static final String GENERIC_MESSAGE = "若此 Email 尚未完成驗證，系統將寄送驗證信";
 
-    private final EmailVerificationResendService service;
+    private final EmailVerificationResendUseCase service;
 
-    public EmailVerificationResendController(EmailVerificationResendService service) {
+    public EmailVerificationResendController(EmailVerificationResendUseCase service) {
         this.service = service;
     }
 

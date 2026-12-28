@@ -30,7 +30,7 @@ public class R2dbcIdempotencyRepository implements IdempotencyRepository {
             long actorId, String operation, String key, String requestHash) {
         String sql =
                 """
-            INSERT INTO idempotency_records (
+            INSERT INTO app_platform.idempotency_records (
                 actor_id,
                 operation,
                 idempotency_key,
@@ -64,7 +64,7 @@ public class R2dbcIdempotencyRepository implements IdempotencyRepository {
         String sql =
                 """
             SELECT request_hash, status, CAST(response_body AS TEXT) AS response_body
-            FROM idempotency_records
+            FROM app_platform.idempotency_records
             WHERE actor_id = :actorId
             AND operation = :operation
             AND idempotency_key = :key
@@ -93,7 +93,7 @@ public class R2dbcIdempotencyRepository implements IdempotencyRepository {
             return databaseClient
                     .sql(
                             """
-              UPDATE idempotency_records
+              UPDATE app_platform.idempotency_records
               SET status = 'completed',
                     response_body = CAST(:responseBody AS JSONB),
                     completed_at = CURRENT_TIMESTAMP

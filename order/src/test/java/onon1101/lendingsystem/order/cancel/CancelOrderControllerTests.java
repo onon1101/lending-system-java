@@ -15,7 +15,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Mono;
 
 class CancelOrderControllerTests {
-    private final CancelOrderService service = mock(CancelOrderService.class);
+    private final CancelOrderUseCase service = mock(CancelOrderUseCase.class);
     private final WebTestClient client =
             WebTestClient.bindToController(new CancelOrderController(service))
                     .controllerAdvice(new GlobalExceptionHandler())

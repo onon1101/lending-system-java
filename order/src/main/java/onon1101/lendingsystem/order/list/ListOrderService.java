@@ -6,7 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Mono;
 
 @Service
-public class ListOrderService {
+public class ListOrderService implements ListOrderUseCase {
 
     private final ListOrderReader orderReader;
     private final PermissionChecker permissionChecker;
@@ -17,6 +17,7 @@ public class ListOrderService {
     }
 
     @Transactional(readOnly = true)
+    @Override
     public Mono<ListOrderResult> list(ListOrderQuery query) {
 
         return permissionChecker

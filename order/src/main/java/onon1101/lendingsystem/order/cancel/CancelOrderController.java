@@ -17,9 +17,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/orders")
 public class CancelOrderController {
 
-    private final CancelOrderService cancelOrderService;
+    private final CancelOrderUseCase cancelOrderService;
 
-    public CancelOrderController(CancelOrderService cancelOrderService) {
+    public CancelOrderController(CancelOrderUseCase cancelOrderService) {
         this.cancelOrderService = cancelOrderService;
     }
 

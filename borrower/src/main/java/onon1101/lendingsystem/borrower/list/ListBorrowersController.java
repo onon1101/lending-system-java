@@ -23,9 +23,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/borrowers")
 public class ListBorrowersController {
 
-    private final ListBorrowersService service;
+    private final ListBorrowersUseCase service;
 
-    public ListBorrowersController(ListBorrowersService service) {
+    public ListBorrowersController(ListBorrowersUseCase service) {
         this.service = service;
     }
 

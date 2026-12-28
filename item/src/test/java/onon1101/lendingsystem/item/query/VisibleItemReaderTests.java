@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.r2dbc.spi.ConnectionFactories;
 import java.util.UUID;
+import java.util.Map;
+import reactor.core.publisher.Mono;
 import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
 import onon1101.lendingsystem.infrastructure.security.ExternalIdConfiguration;
 import onon1101.lendingsystem.item.list.ListItemsQuery;
@@ -29,33 +31,29 @@ class VisibleItemReaderTests {
                                 "r2dbc:h2:mem:///visible_"
                                         + UUID.randomUUID().toString().replace("-", "")
                                         + "?options=DB_CLOSE_DELAY=-1"));
+        db.sql("CREATE SCHEMA app_item").then().block();
         execute(
                 db,
-                "CREATE TABLE users (id BIGINT PRIMARY KEY, username VARCHAR(100), status VARCHAR(20))");
+                "CREATE TABLE app_item.items (id BIGINT PRIMARY KEY, owner_id BIGINT, name VARCHAR(100), description VARCHAR(100), status VARCHAR(20), created_at TIMESTAMP WITH TIME ZONE, updated_at TIMESTAMP WITH TIME ZONE)");
         execute(
                 db,
-                "CREATE TABLE items (id BIGINT PRIMARY KEY, owner_id BIGINT, name VARCHAR(100), description VARCHAR(100), status VARCHAR(20), created_at TIMESTAMP WITH TIME ZONE, updated_at TIMESTAMP WITH TIME ZONE)");
-        execute(
-                db,
-                "CREATE TABLE item_media (item_id BIGINT, object_key VARCHAR(100), sort_order INT, media_type VARCHAR(20))");
-        db.sql("INSERT INTO users VALUES (7, 'owner', :status)")
-                .bind("status", ownerStatus)
-                .fetch()
-                .rowsUpdated()
-                .block();
+                "CREATE TABLE app_item.item_media (item_id BIGINT, object_key VARCHAR(100), sort_order INT, media_type VARCHAR(20))");
         var codec =
                 new ExternalIdConfiguration()
                         .externalIdCodec(
                                 java.util.Base64.getEncoder().encodeToString(new byte[64]));
         String id = codec.encode(Resource.ITEM, 1L);
         db.sql(
-                        "INSERT INTO items VALUES (1, 7, 'Item', NULL, :status, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)")
+                        "INSERT INTO app_item.items VALUES (1, 7, 'Item', NULL, :status, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)")
                 .bind("status", itemStatus)
                 .fetch()
                 .rowsUpdated()
                 .block();
-        execute(db, "INSERT INTO item_media VALUES (1, 'gallery', 1, 'image')");
-        var shared = new R2dbcVisibleItemReader(db, codec);
+        execute(db, "INSERT INTO app_item.item_media VALUES (1, 'gallery', 1, 'image')");
+        var shared = new R2dbcVisibleItemReader(db, codec,
+                ids -> Mono.just(ids.contains(7L)
+                        ? Map.of(7L, new ItemOwnerReader.Owner("owner", "active".equals(ownerStatus)))
+                        : Map.of()));
         var listReader = new R2dbcListItemsReader(shared);
         var detailReader = new R2dbcRetrieveItemReader(shared);
         for (long viewerId : new long[] {7, 8}) {

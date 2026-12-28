@@ -17,7 +17,7 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 @Service
-public class RegisterService {
+public class RegisterService implements RegisterUseCase {
 
     private final RegisterAccountReader accountReader;
     private final RegisterAccountWriter accountWriter;
@@ -40,6 +40,7 @@ public class RegisterService {
 
     @Transactional
     @AuditedCommand(RegistrationAuditPolicy.class)
+    @Override
     public Mono<Result<RegisterResult>> register(RegisterCommand command) {
         String username = command.username();
         String email = command.email();

@@ -7,7 +7,7 @@ import onon1101.lendingsystem.borrower.create.audit.CreateBorrowerAuditPolicy;
 import onon1101.lendingsystem.application.audit.AuditedCommand;
 import onon1101.lendingsystem.application.authorization.PermissionChecker;
 
-import onon1101.lendingsystem.application.idempotency.IdempotencyService;
+import onon1101.lendingsystem.application.idempotency.IdempotencyUseCase;
 
 import onon1101.lendingsystem.shared.time.IClock;
 
@@ -21,17 +21,17 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Mono;
 
 @Service
-public class CreateBorrowerService {
+public class CreateBorrowerService implements CreateBorrowerUseCase {
 
     private final CreateBorrowerWriter writer;
     private final PermissionChecker permissionChecker;
-    private final IdempotencyService idempotencyService;
+    private final IdempotencyUseCase idempotencyService;
     private final IClock clock;
 
     public CreateBorrowerService(
             CreateBorrowerWriter writer,
             PermissionChecker checker,
-            IdempotencyService service,
+            IdempotencyUseCase service,
             IClock clock
     ) {
         this.writer = writer;
@@ -42,6 +42,7 @@ public class CreateBorrowerService {
 
     @Transactional
     @AuditedCommand(CreateBorrowerAuditPolicy.class)
+    @Override
     public Mono<CreateBorrowerResult> create(
             CreateBorrowerCommand command
     ) {

@@ -27,9 +27,9 @@ import java.util.Locale;
 @RequestMapping("/api/v1/orders")
 public class ListOrderController {
 
-    private final ListOrderService listOrderService;
+    private final ListOrderUseCase listOrderService;
 
-    public ListOrderController(ListOrderService listOrderService) {
+    public ListOrderController(ListOrderUseCase listOrderService) {
         this.listOrderService = listOrderService;
     }
 

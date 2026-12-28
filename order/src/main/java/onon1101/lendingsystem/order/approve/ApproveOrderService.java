@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Mono;
 
 @Service
-public class ApproveOrderService {
+public class ApproveOrderService implements ApproveOrderUseCase {
 
     private static final String PENDING = "pending";
     private static final String APPROVED = "approved";
@@ -33,6 +33,7 @@ public class ApproveOrderService {
     }
 
     @Transactional
+    @Override
     public Mono<Result<ApproveOrderResult>> approve(ApproveOrderCommand command) {
 
         return permissionChecker

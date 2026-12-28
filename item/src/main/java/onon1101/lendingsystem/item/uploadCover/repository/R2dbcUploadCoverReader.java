@@ -24,8 +24,8 @@ public class R2dbcUploadCoverReader implements UploadCoverReader {
                 .sql(
                         """
                         SELECT cover.object_key AS cover_object_key
-                        FROM items AS item
-                        LEFT JOIN item_media AS cover
+                        FROM app_item.items AS item
+                        LEFT JOIN app_item.item_media AS cover
                             ON cover.item_id = item.id
                             AND cover.sort_order = 0
                             AND cover.media_type = 'image'

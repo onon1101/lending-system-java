@@ -27,7 +27,7 @@ public class R2dbcCreateOrderWriter implements CreateOrderWriter {
         return databaseClient
                 .sql(
                         """
-                        INSERT INTO loan_records (
+                        INSERT INTO app_order.loan_records (
                             item_id,
                             borrower_id,
                             lender_id,

@@ -11,12 +11,12 @@ import reactor.core.publisher.Mono;
 public class DefaultPermissionChecker implements PermissionChecker {
 
     private final CurrentUserProvider currentUserProvider;
-    private final R2dbcPermissionReader permissionReader;
+    private final PermissionReader permissionReader;
 
     public DefaultPermissionChecker(
-            CurrentUserProvider currentUserProvider, R2dbcPermissionReader r2dbcPermissionReader) {
+            CurrentUserProvider currentUserProvider, PermissionReader permissionReader) {
         this.currentUserProvider = currentUserProvider;
-        this.permissionReader = r2dbcPermissionReader;
+        this.permissionReader = permissionReader;
     }
 
     @Override

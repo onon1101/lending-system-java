@@ -28,9 +28,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/borrowers/update")
 public class UpdateBorrowerController {
 
-    private final UpdateBorrowerService service;
+    private final UpdateBorrowerUseCase service;
 
-    public UpdateBorrowerController(UpdateBorrowerService service) {
+    public UpdateBorrowerController(UpdateBorrowerUseCase service) {
         this.service = service;
     }
 

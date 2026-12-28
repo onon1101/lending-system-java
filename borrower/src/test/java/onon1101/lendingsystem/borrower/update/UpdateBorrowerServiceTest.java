@@ -7,7 +7,7 @@ import java.time.Instant;
 import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.application.currentuser.CurrentUserContext;
 import java.util.function.Supplier;
-import onon1101.lendingsystem.application.idempotency.IdempotencyService;
+import onon1101.lendingsystem.application.idempotency.IdempotencyUseCase;
 import onon1101.lendingsystem.borrower.error.*;
 import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
 import onon1101.lendingsystem.infrastructure.security.InvalidExternalIdException;
@@ -22,7 +22,7 @@ class UpdateBorrowerServiceTest {
     private final UpdateBorrowerRepository store = mock(UpdateBorrowerRepository.class);
     private final OwnerId owner = OwnerId.of(1);
     private final Instant now = Instant.parse("2026-01-02T00:00:00Z");
-    private final IdempotencyService keys = mock(IdempotencyService.class);
+    private final IdempotencyUseCase keys = mock(IdempotencyUseCase.class);
     private final ExternalIdCodec codec = mock(ExternalIdCodec.class);
     private final BorrowerId id = BorrowerId.of(101);
     private final Borrower borrower = Borrower.create(

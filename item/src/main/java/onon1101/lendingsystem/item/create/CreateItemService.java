@@ -4,7 +4,7 @@ import java.time.Instant;
 import onon1101.lendingsystem.application.audit.AuditedCommand;
 import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.application.currentuser.CurrentUserContext;
-import onon1101.lendingsystem.application.idempotency.IdempotencyService;
+import onon1101.lendingsystem.application.idempotency.IdempotencyUseCase;
 import onon1101.lendingsystem.item.create.audit.CreateItemAuditPolicy;
 import onon1101.lendingsystem.item.domain.ItemDescription;
 import onon1101.lendingsystem.item.domain.ItemName;
@@ -14,18 +14,18 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Mono;
 
 @Service
-public class CreateItemService {
+public class CreateItemService implements CreateItemUseCase {
 
     private final CreateItemWriter itemWriter;
     private final PermissionChecker permissionChecker;
-    private final IdempotencyService idempotencyService;
+    private final IdempotencyUseCase idempotencyService;
     private final IClock clock;
 
     public CreateItemService(
             CreateItemWriter itemWriter,
             PermissionChecker permissionChecker,
             IClock clock,
-            IdempotencyService idempotencyService) {
+            IdempotencyUseCase idempotencyService) {
         this.itemWriter = itemWriter;
         this.permissionChecker = permissionChecker;
         this.clock = clock;
@@ -34,6 +34,7 @@ public class CreateItemService {
 
     @Transactional
     @AuditedCommand(CreateItemAuditPolicy.class)
+    @Override
     public Mono<CreateItemResult> create(CreateItemCommand command) {
         CraeteItemPayload payload = new CraeteItemPayload(command.name(), command.description());
 

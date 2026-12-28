@@ -20,11 +20,11 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/items")
 @ConditionalOnProperty(prefix = "lending.rustfs", name = "enabled", havingValue = "true")
 public class UploadCoverController {
-    private final UploadCoverService service;
+    private final UploadCoverUseCase service;
     private final ItemCoverInputReader inputReader;
 
     public UploadCoverController(
-            UploadCoverService service, ItemCoverInputReader inputReader) {
+            UploadCoverUseCase service, ItemCoverInputReader inputReader) {
         this.service = service;
         this.inputReader = inputReader;
     }

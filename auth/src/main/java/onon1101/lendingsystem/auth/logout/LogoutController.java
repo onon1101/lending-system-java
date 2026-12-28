@@ -19,9 +19,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/auth")
 public class LogoutController {
 
-    private final LogoutService logoutService;
+    private final LogoutUseCase logoutService;
 
-    public LogoutController(LogoutService logoutService) {
+    public LogoutController(LogoutUseCase logoutService) {
         this.logoutService = logoutService;
     }
 

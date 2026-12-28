@@ -19,9 +19,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/auth")
 public class RefreshTokenController {
 
-    private final RefreshTokenService refreshTokenService;
+    private final RefreshTokenUseCase refreshTokenService;
 
-    public RefreshTokenController(RefreshTokenService refreshTokenService) {
+    public RefreshTokenController(RefreshTokenUseCase refreshTokenService) {
         this.refreshTokenService = refreshTokenService;
     }
 

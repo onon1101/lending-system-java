@@ -25,7 +25,7 @@ class R2dbcResetPasswordWriter implements ResetPasswordWriter {
 
         String sql =
                 """
-                UPDATE user_password_credentials
+                UPDATE app_auth.user_password_credentials
                 SET password_hash = :passwordHash,
                     password_changed_at = CURRENT_TIMESTAMP,
                     failed_attempts = 0,
@@ -33,9 +33,8 @@ class R2dbcResetPasswordWriter implements ResetPasswordWriter {
                 WHERE auth_identity_id = (
                     SELECT
                         a.id
-                    FROM user_auth_identities a
-                    LEFT JOIN users b ON a.user_id = b.id
-                    WHERE b.id = :publicUserId
+                    FROM app_auth.user_auth_identities a
+                    WHERE a.user_id = :publicUserId
                         AND a.provider = 'password'
                 )
                 AND password_changed_at <= :tokenIssuedAt

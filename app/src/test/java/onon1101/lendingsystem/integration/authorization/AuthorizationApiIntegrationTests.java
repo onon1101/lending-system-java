@@ -16,7 +16,7 @@ class AuthorizationApiIntegrationTests extends AbstractApiIntegrationTest {
     @Test
     void protectedApiObservesRoleAssignmentRevocationAndAccountStatus() {
         long userId =
-                db.sql("INSERT INTO users (username, email) VALUES ('rbac', 'rbac@test')")
+                db.sql("INSERT INTO app_user.users (username, email) VALUES ('rbac', 'rbac@test')")
                         .filter(statement -> statement.returnGeneratedValues("id"))
                         .map((row, metadata) -> row.get("id", Long.class))
                         .one()
@@ -24,19 +24,19 @@ class AuthorizationApiIntegrationTests extends AbstractApiIntegrationTest {
         String token = tokens.createToken(externalIds.encode(Resource.USER, userId), "rbac");
         getItems(token, 403);
         db.sql(
-                        "INSERT INTO user_roles (user_id, role_id) SELECT :id, id FROM roles WHERE code = 'MEMBER'")
+                        "INSERT INTO app_auth.user_roles (user_id, role_id) SELECT :id, id FROM app_auth.roles WHERE code = 'MEMBER'")
                 .bind("id", userId)
                 .fetch()
                 .rowsUpdated()
                 .block();
         getItems(token, 200);
-        db.sql("DELETE FROM user_roles WHERE user_id = :id")
+        db.sql("DELETE FROM app_auth.user_roles WHERE user_id = :id")
                 .bind("id", userId)
                 .fetch()
                 .rowsUpdated()
                 .block();
         getItems(token, 403);
-        db.sql("UPDATE users SET status = 'suspended' WHERE id = :id")
+        db.sql("UPDATE app_user.users SET status = 'suspended' WHERE id = :id")
                 .bind("id", userId)
                 .fetch()
                 .rowsUpdated()

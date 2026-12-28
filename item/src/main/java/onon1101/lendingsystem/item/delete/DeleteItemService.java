@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Mono;
 
 @Service
-public class DeleteItemService {
+public class DeleteItemService implements DeleteItemUseCase {
 
     private final DeleteItemWriter itemWriter;
     private final PermissionChecker permissionChecker;
@@ -24,6 +24,7 @@ public class DeleteItemService {
     }
 
     @Transactional
+    @Override
     public Mono<Result<DeleteItemResult>> delete(DeleteItemCommand command) {
         Instant archivedAt = clock.now();
         return permissionChecker

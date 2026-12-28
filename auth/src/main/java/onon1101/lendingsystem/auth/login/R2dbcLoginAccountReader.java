@@ -2,7 +2,6 @@ package onon1101.lendingsystem.auth.login;
 
 import java.time.OffsetDateTime;
 import onon1101.lendingsystem.auth.commons.IdentityProvider;
-import onon1101.lendingsystem.auth.commons.UserStatus;
 import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
 import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
 import org.springframework.r2dbc.core.DatabaseClient;
@@ -16,55 +15,32 @@ public class R2dbcLoginAccountReader implements LoginAccountReader {
 
     private final DatabaseClient databaseClient;
 
-    public R2dbcLoginAccountReader(DatabaseClient databaseClient, ExternalIdCodec externalIds) {
+    private final LoginUserReader users;
+
+    public R2dbcLoginAccountReader(DatabaseClient databaseClient, ExternalIdCodec externalIds,
+                                   LoginUserReader users) {
         this.externalIds = externalIds;
         this.databaseClient = databaseClient;
+        this.users = users;
     }
 
     @Override
     public Mono<LoginAccount> findByUsername(String username) {
-        String sql =
-                """
-                        SELECT
-                            users.id AS private_user_id,
-                            users.username,
-                            users.email,
-                            credentials.password_hash,
-                            credentials.auth_identity_id,
-                            credentials.locked_until
-                        FROM users
-                        JOIN user_auth_identities identities
-                            ON identities.user_id = users.id
-                            AND identities.provider = :provider
-                        JOIN user_password_credentials credentials
-                            ON credentials.auth_identity_id = identities.id
-                        WHERE users.username = :username
-                            AND users.status = :active
-                        LIMIT 1
-                        """;
-
-        return databaseClient
-                .sql(sql)
-                .bind("username", username)
+        return users.findActive(username).flatMap(user -> databaseClient.sql("""
+                SELECT c.password_hash, c.auth_identity_id, c.locked_until
+                FROM app_auth.user_auth_identities i
+                JOIN app_auth.user_password_credentials c ON c.auth_identity_id = i.id
+                WHERE i.user_id = :userId AND i.provider = :provider
+                """)
+                .bind("userId", user.id())
                 .bind("provider", IdentityProvider.PASSWORD.value())
-                .bind("active", UserStatus.ACTIVE.value())
-                .map(
-                        (row, metadata) -> {
-                            OffsetDateTime lockedUntil =
-                                    row.get("locked_until", OffsetDateTime.class);
-
-                            return new LoginAccount(
-                                    require(row.get("private_user_id", Long.class)),
-                                    externalIds.encode(
-                                            Resource.USER,
-                                            require(row.get("private_user_id", Long.class))),
-                                    require(row.get("username", String.class)),
-                                    require(row.get("password_hash", String.class)),
-                                    require(row.get("email", String.class)),
-                                    require(row.get("auth_identity_id", Long.class)),
-                                    lockedUntil == null ? null : lockedUntil.toInstant());
-                        })
-                .one();
+                .map((row, meta) -> {
+                    var until = row.get("locked_until", OffsetDateTime.class);
+                    return new LoginAccount(user.id(), externalIds.encode(Resource.USER, user.id()),
+                            user.username(), require(row.get("password_hash", String.class)), user.email(),
+                            require(row.get("auth_identity_id", Long.class)),
+                            until == null ? null : until.toInstant());
+                }).one());
     }
 
     private static <T> T require(T value) {

@@ -21,7 +21,7 @@ public final class LoginApiTestData implements ApiTestData {
                 databaseClient
                         .sql(
                                 """
-                        INSERT INTO users
+                        INSERT INTO app_user.users
                             (username, status, email, email_verified)
                         VALUES
                                 (:username, 'active', :email, FALSE)
@@ -37,7 +37,7 @@ public final class LoginApiTestData implements ApiTestData {
                 databaseClient
                         .sql(
                                 """
-                        INSERT INTO user_auth_identities
+                        INSERT INTO app_auth.user_auth_identities
                             (user_id, provider, provider_subject)
                         VALUES
                             (:userId, 'password', :username)
@@ -52,7 +52,7 @@ public final class LoginApiTestData implements ApiTestData {
         databaseClient
                 .sql(
                         """
-                        INSERT INTO user_password_credentials (auth_identity_id, password_hash)
+                        INSERT INTO app_auth.user_password_credentials (auth_identity_id, password_hash)
                         VALUES (:identityId, :passwordHash)
                         """)
                 .bind("identityId", identityId)

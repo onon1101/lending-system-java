@@ -31,9 +31,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/borrowers/create")
 public class CreateBorrowerController {
 
-    private final CreateBorrowerService service;
+    private final CreateBorrowerUseCase service;
 
-    public CreateBorrowerController(CreateBorrowerService service) {
+    public CreateBorrowerController(CreateBorrowerUseCase service) {
         this.service = service;
     }
 

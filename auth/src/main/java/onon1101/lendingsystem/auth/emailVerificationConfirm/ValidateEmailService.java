@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Mono;
 
 @Service
-public class ValidateEmailService {
+public class ValidateEmailService implements ValidateEmailUseCase {
 
     private final ValidateEmailWriter validateEmailWriter;
     private final EmailValidateTokenService tokenService;
@@ -24,6 +24,7 @@ public class ValidateEmailService {
 
     @Transactional()
     @AuditedCommand(ValidateEmailAuditPolicy.class)
+    @Override
     public Mono<Result<ValidateEmailResult>> execute(ValidateEmailCommand command) {
         String token = command.validateToken();
 

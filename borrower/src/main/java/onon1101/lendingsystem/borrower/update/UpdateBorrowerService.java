@@ -7,7 +7,7 @@ import onon1101.lendingsystem.borrower.update.audit.UpdateBorrowerAuditPolicy;
 import onon1101.lendingsystem.application.audit.AuditedCommand;
 import onon1101.lendingsystem.application.authorization.PermissionChecker;
 
-import onon1101.lendingsystem.application.idempotency.IdempotencyService;
+import onon1101.lendingsystem.application.idempotency.IdempotencyUseCase;
 
 import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
 
@@ -26,18 +26,18 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Mono;
 
 @Service
-public class UpdateBorrowerService {
+public class UpdateBorrowerService implements UpdateBorrowerUseCase {
 
     private final UpdateBorrowerRepository repository;
     private final PermissionChecker permissionChecker;
-    private final IdempotencyService idempotencyService;
+    private final IdempotencyUseCase idempotencyService;
     private final ExternalIdCodec externalIdCodec;
     private final IClock clock;
 
     public UpdateBorrowerService(
             UpdateBorrowerRepository repository,
             PermissionChecker checker,
-            IdempotencyService service,
+            IdempotencyUseCase service,
             ExternalIdCodec codec,
             IClock clock
     ) {
@@ -50,6 +50,7 @@ public class UpdateBorrowerService {
 
     @Transactional
     @AuditedCommand(UpdateBorrowerAuditPolicy.class)
+    @Override
     public Mono<UpdateBorrowerResult> update(
             UpdateBorrowerCommand command
     ) {

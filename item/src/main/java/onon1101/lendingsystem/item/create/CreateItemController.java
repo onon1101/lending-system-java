@@ -23,9 +23,9 @@ import reactor.core.publisher.Mono;
 @RestController
 @RequestMapping("/api/v1/items/create")
 public class CreateItemController {
-    private final CreateItemService createItemService;
+    private final CreateItemUseCase createItemService;
 
-    public CreateItemController(CreateItemService createItemService) {
+    public CreateItemController(CreateItemUseCase createItemService) {
         this.createItemService = createItemService;
     }
 

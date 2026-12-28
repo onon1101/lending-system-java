@@ -22,9 +22,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/auth")
 public class LoginController {
 
-    private final LoginService loginService;
+    private final LoginUseCase loginService;
 
-    public LoginController(LoginService loginService) {
+    public LoginController(LoginUseCase loginService) {
         this.loginService = loginService;
     }
 

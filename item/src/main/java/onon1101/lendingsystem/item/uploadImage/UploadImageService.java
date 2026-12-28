@@ -14,7 +14,7 @@ import reactor.core.publisher.Mono;
 
 @Service
 @ConditionalOnProperty(prefix = "lending.rustfs", name = "enabled", havingValue = "true")
-public class UploadImageService {
+public class UploadImageService implements UploadImageUseCase {
 
     private static final int MAX_FILES = 10;
 
@@ -31,6 +31,7 @@ public class UploadImageService {
         this.singleImageUploader = singleImageUploader;
     }
 
+    @Override
     public Mono<Result<UploadImageResponse>> uploadImage(
             String itemId, Mono<MultiValueMap<String, Part>> parts) {
 

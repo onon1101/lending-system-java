@@ -25,29 +25,31 @@ class PermissionTests {
                                 "r2dbc:h2:mem:///permissions_"
                                         + UUID.randomUUID()
                                         + ";DB_CLOSE_DELAY=-1"));
-        execute(db, "CREATE TABLE users (id BIGINT PRIMARY KEY, status VARCHAR(20))");
-        execute(db, "CREATE TABLE user_roles (user_id BIGINT, role_id BIGINT)");
-        execute(db, "CREATE TABLE role_permissions (role_id BIGINT, permission_id BIGINT)");
-        execute(db, "CREATE TABLE permissions (id BIGINT, code VARCHAR(64))");
-        execute(db, "INSERT INTO users VALUES (1, 'active')");
-        execute(db, "INSERT INTO user_roles VALUES (1, 10), (1, 20)");
-        execute(db, "INSERT INTO permissions VALUES (100, 'item:read'), (200, 'item:create')");
-        execute(db, "INSERT INTO role_permissions VALUES (10, 100), (20, 200)");
-        var reader = new R2dbcPermissionReader(db);
+        db.sql("CREATE SCHEMA app_auth").then().block();
+        execute(db, "CREATE TABLE app_auth.user_roles (user_id BIGINT, role_id BIGINT)");
+        execute(db, "CREATE TABLE app_auth.role_permissions (role_id BIGINT, permission_id BIGINT)");
+        execute(db, "CREATE TABLE app_auth.permissions (id BIGINT, code VARCHAR(64))");
+        execute(db, "INSERT INTO app_auth.user_roles VALUES (1, 10), (1, 20)");
+        execute(db, "INSERT INTO app_auth.permissions VALUES (100, 'item:read'), (200, 'item:create')");
+        execute(db, "INSERT INTO app_auth.role_permissions VALUES (10, 100), (20, 200)");
+        var active = mock(ActiveUserReader.class);
+        when(active.isActive(1)).thenReturn(Mono.just(true));
+        when(active.isActive(999)).thenReturn(Mono.empty());
+        var reader = new R2dbcPermissionReader(db, active);
         assertTrue(reader.hasPermission(1, "item:read").block());
         assertTrue(reader.hasPermission(1, "item:create").block());
         assertFalse(reader.hasPermission(1, "role:delete").block());
         assertFalse(reader.hasPermission(999, "item:read").block());
-        execute(db, "DELETE FROM user_roles WHERE role_id = 20");
+        execute(db, "DELETE FROM app_auth.user_roles WHERE role_id = 20");
         assertFalse(reader.hasPermission(1, "item:create").block());
-        execute(db, "UPDATE users SET status = 'suspended' WHERE id = 1");
+        when(active.isActive(1)).thenReturn(Mono.just(false));
         assertFalse(reader.hasPermission(1, "item:read").block());
     }
 
     @Test
     void deniesMissingPermissionAndPropagatesDatabaseFailure() {
         var users = mock(CurrentUserProvider.class);
-        var reader = mock(R2dbcPermissionReader.class);
+        var reader = mock(PermissionReader.class);
         var user = new CurrentUserContext(1, "public", "member", "member@test", "active");
         when(users.getCurrentUser()).thenReturn(Mono.just(user));
         var checker = new DefaultPermissionChecker(users, reader);

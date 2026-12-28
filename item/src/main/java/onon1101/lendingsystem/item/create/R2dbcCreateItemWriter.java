@@ -28,7 +28,7 @@ public class R2dbcCreateItemWriter implements CreateItemWriter {
             long ownerId, ItemName name, ItemDescription description, Instant now) {
         String sql =
                 """
-                INSERT INTO items (
+                INSERT INTO app_item.items (
                     owner_id,
                     name,
                     description,

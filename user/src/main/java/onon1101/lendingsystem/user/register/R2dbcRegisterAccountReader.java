@@ -20,7 +20,7 @@ public class R2dbcRegisterAccountReader implements RegisterAccountReader {
                         """
                      SELECT EXISTS (
                         SELECT 1
-                        FROM users
+                        FROM app_user.users
                         WHERE username = :username
                             OR email = :email
                      ) AS account_exists

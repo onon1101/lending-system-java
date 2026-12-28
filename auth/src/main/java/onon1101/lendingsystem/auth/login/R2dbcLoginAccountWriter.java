@@ -22,7 +22,7 @@ public class R2dbcLoginAccountWriter implements LoginAccountWriter {
 
         String sql =
                 """
-                        UPDATE user_password_credentials
+                        UPDATE app_auth.user_password_credentials
                         SET failed_attempts = CASE
                                 WHEN locked_until IS NOT NULL
                                     AND locked_until <= CURRENT_TIMESTAMP
@@ -66,7 +66,7 @@ public class R2dbcLoginAccountWriter implements LoginAccountWriter {
                 .sql(
                         """
                         SELECT failed_attempts, locked_until
-                        FROM user_password_credentials
+                        FROM app_auth.user_password_credentials
                         WHERE auth_identity_id = :passwordId
                         """)
                 .bind("passwordId", passwordId)
@@ -87,7 +87,7 @@ public class R2dbcLoginAccountWriter implements LoginAccountWriter {
     public Mono<Void> resetFailedAttempts(Long passwordId) {
         String sql =
                 """
-                        UPDATE user_password_credentials
+                        UPDATE app_auth.user_password_credentials
                         SET failed_attempts = 0,
                             locked_until = NULL
                         WHERE auth_identity_id = :passwordId

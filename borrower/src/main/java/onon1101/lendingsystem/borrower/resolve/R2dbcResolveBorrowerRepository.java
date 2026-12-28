@@ -22,14 +22,14 @@ implements ResolveBorrowerRepository {
             SELECT
                 id,
                 display_name
-            FROM borrowers
+            FROM app_borrower.borrowers
             WHERE owner_id = :ownerId
                 AND user_id = :linkedUserId
             FOR UPDATE
             """;
 
     private static final String INSERT_BORROWER = """
-            INSERT INTO borrowers (
+            INSERT INTO app_borrower.borrowers (
                 owner_id,
                 user_id,
                 display_name,

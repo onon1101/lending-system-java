@@ -7,7 +7,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @Service
-public class ListItemsService {
+public class ListItemsService implements ListItemsUseCase {
 
     private final ListItemsReader itemReader;
     private final PermissionChecker permissionChecker;
@@ -23,6 +23,7 @@ public class ListItemsService {
         this.previewUrlReader = previewUrlReader;
     }
 
+    @Override
     public Mono<ListItemsResult> list(ListItemsQuery query) {
         return permissionChecker
                 .require("item:read")

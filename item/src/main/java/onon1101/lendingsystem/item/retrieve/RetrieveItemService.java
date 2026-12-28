@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Mono;
 
 @Service
-public class RetrieveItemService {
+public class RetrieveItemService implements RetrieveItemUseCase {
 
     private final RetrieveItemReader itemReader;
     private final PermissionChecker permissionChecker;
@@ -25,6 +25,7 @@ public class RetrieveItemService {
     }
 
     @Transactional(readOnly = true)
+    @Override
     public Mono<Result<RetrieveItemResult>> retrieve(String itemId) {
         return permissionChecker
                 .require("item:read")

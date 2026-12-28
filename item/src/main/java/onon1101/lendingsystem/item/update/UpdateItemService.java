@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Mono;
 
 @Service
-public class UpdateItemService {
+public class UpdateItemService implements UpdateItemUseCase {
 
     private final UpdateItemReader itemReader;
     private final UpdateItemWriter itemWriter;
@@ -32,6 +32,7 @@ public class UpdateItemService {
     }
 
     @Transactional
+    @Override
     public Mono<Result<UpdateItemResult>> update(UpdateItemCommand command) {
         return permissionChecker
                 .require("item:update:own")

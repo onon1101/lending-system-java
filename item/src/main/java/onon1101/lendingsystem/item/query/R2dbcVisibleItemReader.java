@@ -2,9 +2,10 @@ package onon1101.lendingsystem.item.query;
 
 import io.r2dbc.spi.Row;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Locale;
-import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
 import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
 import onon1101.lendingsystem.item.domain.ItemAvailability;
 import onon1101.lendingsystem.shared.pagination.PageSpec;
 import org.springframework.r2dbc.core.DatabaseClient;
@@ -20,8 +21,7 @@ public class R2dbcVisibleItemReader {
             """
                         SELECT
                             item.id AS item_id,
-                            owner.id AS owner_id,
-                            owner.username AS owner_username,
+                            item.owner_id,
                             item.name,
                             item.description,
                             item.status,
@@ -29,10 +29,8 @@ public class R2dbcVisibleItemReader {
                             item.created_at,
                             item.updated_at,
                             cover.object_key AS cover_object_key
-                        FROM items AS item
-                        INNER JOIN users AS owner
-                            ON owner.id = item.owner_id
-                        LEFT JOIN item_media AS cover
+                        FROM app_item.items AS item
+                        LEFT JOIN app_item.item_media AS cover
                             ON cover.item_id = item.id
                             AND cover.sort_order = 0
                             AND cover.media_type = 'image'
@@ -51,37 +49,46 @@ public class R2dbcVisibleItemReader {
                     + """
             AND item.id = :itemId
             """;
+    private final ItemOwnerReader owners;
     private final DatabaseClient databaseClient;
 
-    public R2dbcVisibleItemReader(DatabaseClient databaseClient, ExternalIdCodec externalIds) {
+    public R2dbcVisibleItemReader(DatabaseClient databaseClient, ExternalIdCodec externalIds,
+            ItemOwnerReader owners) {
+        this.owners = owners;
         this.externalIds = externalIds;
         this.databaseClient = databaseClient;
     }
 
     public Flux<VisibleItem> findVisibleItems(long viewerId, PageSpec pagination) {
-        return databaseClient
+        return owner(viewerId).flatMapMany(owner -> databaseClient
                 .sql(LIST_SQL)
                 .bind("viewerId", viewerId)
                 .bind("limit", pagination.fetchLimit())
                 .bind("offset", pagination.offset())
-                .map((row, metadata) -> mapItem(row))
-                .all();
+                .map((row, metadata) -> mapItem(row, owner))
+                .all());
     }
 
     public Mono<VisibleItem> findVisibleItem(String itemId, long viewerId) {
-        return databaseClient
+        return owner(viewerId).flatMap(owner -> databaseClient
                 .sql(DETAIL_SQL)
                 .bind("viewerId", viewerId)
                 .bind("itemId", externalIds.decode(Resource.ITEM, itemId))
-                .map((row, metadata) -> mapItem(row))
-                .one();
+                .map((row, metadata) -> mapItem(row, owner))
+                .one());
     }
 
-    private VisibleItem mapItem(Row row) {
+    private Mono<String> owner(long viewerId) {
+        return owners.findOwners(List.of(viewerId))
+                .flatMap(found -> Mono.justOrEmpty(found.get(viewerId)))
+                .map(ItemOwnerReader.Owner::username);
+    }
+
+    private VisibleItem mapItem(Row row, String username) {
         return new VisibleItem(
                 externalIds.encode(Resource.ITEM, requiredColumn(row, "item_id", Long.class)),
                 externalIds.encode(Resource.USER, requiredColumn(row, "owner_id", Long.class)),
-                requiredColumn(row, "owner_username", String.class),
+                username,
                 requiredColumn(row, "name", String.class),
                 row.get("description", String.class),
                 ItemAvailability.valueOf(

@@ -41,7 +41,7 @@ public class R2dbcUploadImageWriter implements UploadImageWriter {
         return databaseClient
                 .sql(
                         """
-                        SELECT id FROM items
+                        SELECT id FROM app_item.items
                         WHERE id = :itemId
                           AND owner_id = :ownerId
                           AND status <> 'archived'
@@ -60,7 +60,7 @@ public class R2dbcUploadImageWriter implements UploadImageWriter {
         return databaseClient
                 .sql(
                         """
-                        INSERT INTO item_media (
+                        INSERT INTO app_item.item_media (
                             item_id, media_type,
                             object_key, content_type, sort_order,
                             created_at, updated_at
@@ -69,7 +69,7 @@ public class R2dbcUploadImageWriter implements UploadImageWriter {
                             :objectKey, :contentType,
                             COALESCE(MAX(sort_order), 0) + 1,
                             :now, :now
-                        FROM item_media
+                        FROM app_item.item_media
                         WHERE item_id = :itemId
                         RETURNING id, sort_order
                         """)
@@ -95,7 +95,7 @@ public class R2dbcUploadImageWriter implements UploadImageWriter {
         return databaseClient
                 .sql(
                         """
-                        UPDATE items
+                        UPDATE app_item.items
                         SET updated_at = GREATEST(updated_at, :now)
                         WHERE id = :itemId
                         """)

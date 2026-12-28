@@ -14,7 +14,7 @@ import org.springframework.transaction.reactive.TransactionalEventPublisher;
 import reactor.core.publisher.Mono;
 
 @Service
-public class ForgotPasswordService {
+public class ForgotPasswordService implements ForgotPasswordUseCase {
 
     private final ForgotPasswordAccountReader accountReader;
     private final PasswordTokenService tokenService;
@@ -31,6 +31,7 @@ public class ForgotPasswordService {
 
     @Transactional(readOnly = true)
     @AuditedCommand(ForgotPasswordAuditPolicy.class)
+    @Override
     public Mono<Result<ForgotPasswordResult>> handle(ForgotPasswordCommand command) {
         String email = command.email();
 

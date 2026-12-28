@@ -20,7 +20,7 @@ public class R2dbcReturnOrderWriter implements ReturnOrderWriter {
         return databaseClient
                 .sql(
                         """
-                        UPDATE loan_records
+                        UPDATE app_order.loan_records
                         SET status = 'returned',
                             returned_at = :returnedAt,
                             closed_at = :returnedAt,

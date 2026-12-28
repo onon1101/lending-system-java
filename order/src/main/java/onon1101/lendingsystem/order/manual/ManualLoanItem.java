@@ -31,7 +31,7 @@ public record ManualLoanItem(
     }
 
     public boolean belongsTo(LenderId lenderId) {
-        return lenderId
+        return ownerId
                 .equals(lenderId);
     }
 

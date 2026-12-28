@@ -17,7 +17,7 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 @Service
-public class LoginService {
+public class LoginService implements LoginUseCase {
 
     // todo: 1. 泛化所有 DomainError
     // todo: 2. 泛化稽核日誌
@@ -50,6 +50,7 @@ public class LoginService {
     // TODO Add refresh token support.
     @Transactional()
     @AuditedCommand(AuthenticationAuditPolicy.class)
+    @Override
     public Mono<Result<LoginResult>> login(LoginCommand command) {
         Instant now = clock.now();
 

@@ -22,9 +22,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/user")
 public class RegisterController {
 
-    private final RegisterService registerService;
+    private final RegisterUseCase registerService;
 
-    public RegisterController(RegisterService registerService) {
+    public RegisterController(RegisterUseCase registerService) {
         this.registerService = registerService;
     }
 

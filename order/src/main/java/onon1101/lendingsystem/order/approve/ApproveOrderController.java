@@ -17,9 +17,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/orders")
 public class ApproveOrderController {
 
-    private final ApproveOrderService approveOrderService;
+    private final ApproveOrderUseCase approveOrderService;
 
-    public ApproveOrderController(ApproveOrderService approveOrderService) {
+    public ApproveOrderController(ApproveOrderUseCase approveOrderService) {
         this.approveOrderService = approveOrderService;
     }
 

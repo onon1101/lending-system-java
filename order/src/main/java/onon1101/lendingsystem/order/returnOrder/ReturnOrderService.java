@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Mono;
 
 @Service
-public class ReturnOrderService {
+public class ReturnOrderService implements ReturnOrderUseCase {
     private final ReturnOrderReader orderReader;
     private final ReturnOrderWriter orderWriter;
     private final PermissionChecker permissionChecker;
@@ -28,6 +28,7 @@ public class ReturnOrderService {
     }
 
     @Transactional
+    @Override
     public Mono<Result<ReturnOrderResult>> returnOrder(ReturnOrderCommand command) {
         return permissionChecker
                 .require("order:return:related")

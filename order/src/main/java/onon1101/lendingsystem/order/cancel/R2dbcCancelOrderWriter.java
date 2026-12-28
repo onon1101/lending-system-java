@@ -20,7 +20,7 @@ public class R2dbcCancelOrderWriter implements CancelOrderWriter {
         return databaseClient
                 .sql(
                         """
-                        UPDATE loan_records
+                        UPDATE app_order.loan_records
                         SET status = 'cancelled',
                             closed_at = :closedAt,
                             updated_at = :closedAt,

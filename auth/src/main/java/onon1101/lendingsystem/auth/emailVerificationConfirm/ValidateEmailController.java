@@ -22,9 +22,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/auth/email-verification")
 public class ValidateEmailController {
 
-    private final ValidateEmailService validateEmailService;
+    private final ValidateEmailUseCase validateEmailService;
 
-    public ValidateEmailController(ValidateEmailService validateEmailService) {
+    public ValidateEmailController(ValidateEmailUseCase validateEmailService) {
         this.validateEmailService = validateEmailService;
     }
 

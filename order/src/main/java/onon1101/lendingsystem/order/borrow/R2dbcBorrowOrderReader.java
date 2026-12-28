@@ -1,38 +1,22 @@
 package onon1101.lendingsystem.order.borrow;
 
 import io.r2dbc.spi.Row;
-
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.Objects;
-
-import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
 import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
 import onon1101.lendingsystem.order.domain.BorrowerUserId;
+import onon1101.lendingsystem.order.domain.ItemId;
 import onon1101.lendingsystem.order.domain.LenderId;
-
+import onon1101.lendingsystem.order.port.LoanItemLocker;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
-
 import reactor.core.publisher.Mono;
 
 @Repository
 public class R2dbcBorrowOrderReader
         implements BorrowOrderReader {
-
-    private static final String LOCK_ITEM = """
-            SELECT
-                item.id,
-                item.owner_id,
-                item.status
-            FROM items AS item
-            JOIN loan_records AS loan
-                ON loan.item_id = item.id
-            WHERE loan.id = :orderId
-                AND loan.lender_id = :lenderId
-                AND loan.source = 'request'
-            FOR UPDATE OF item
-            """;
 
     private static final String LOCK_ORDER = """
             SELECT
@@ -42,7 +26,7 @@ public class R2dbcBorrowOrderReader
                 requested_at,
                 approved_at,
                 updated_at
-            FROM loan_records
+            FROM app_order.loan_records
             WHERE id = :orderId
                 AND lender_id = :lenderId
                 AND item_id = :itemId
@@ -50,13 +34,12 @@ public class R2dbcBorrowOrderReader
             FOR UPDATE
             """;
 
+    private final LoanItemLocker items;
     private final DatabaseClient databaseClient;
     private final ExternalIdCodec externalIds;
 
-    public R2dbcBorrowOrderReader(
-            DatabaseClient databaseClient,
-            ExternalIdCodec externalIds
-    ) {
+    public R2dbcBorrowOrderReader(DatabaseClient databaseClient, ExternalIdCodec externalIds, LoanItemLocker items) {
+        this.items = items;
         this.databaseClient = databaseClient;
         this.externalIds = externalIds;
     }
@@ -66,28 +49,16 @@ public class R2dbcBorrowOrderReader
             String orderId,
             LenderId lenderId
     ) {
-        return databaseClient
-                .sql(LOCK_ITEM)
-                .bind(
-                        "orderId",
-                        externalIds.decode(
-                                Resource.LOAN,
-                                orderId
-                        )
-                )
-                .bind("lenderId", lenderId.value())
-                .map((row, metadata) ->
-                        new OrderItem(
-                                requiredLong(row, "id"),
-                                LenderId.of(
-                                        requiredLong(row, "owner_id")
-                                ),
-                                Objects.requireNonNull(
-                                        row.get("status", String.class)
-                                )
-                        )
-                )
-                .one();
+        return databaseClient.sql("""
+                SELECT item_id FROM app_order.loan_records
+                WHERE id = :orderId AND lender_id = :actor AND source = 'request'
+                """)
+                .bind("orderId", externalIds.decode(Resource.LOAN, orderId))
+                .bind("actor", lenderId.value())
+                .map((row, meta) -> ItemId.of(row.get("item_id", Long.class)))
+                .one()
+                .flatMap(items::lock)
+                .map(item -> new OrderItem(item.id().value(), item.owner(), item.status()));
     }
 
     @Override

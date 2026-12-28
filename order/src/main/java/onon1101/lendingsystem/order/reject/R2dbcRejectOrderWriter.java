@@ -27,7 +27,7 @@ public class R2dbcRejectOrderWriter implements RejectOrderWriter {
     ) {
         return databaseClient
                 .sql("""
-                        UPDATE loan_records
+                        UPDATE app_order.loan_records
                         SET status = 'rejected',
                             closed_at = :closedAt,
                             updated_at = :closedAt,

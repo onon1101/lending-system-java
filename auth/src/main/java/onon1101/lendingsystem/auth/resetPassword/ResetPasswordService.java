@@ -12,7 +12,7 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 @Service
-public class ResetPasswordService {
+public class ResetPasswordService implements ResetPasswordUseCase {
 
     private final PasswordTokenService tokenService;
     private final ResetPasswordWriter passwordWriter;
@@ -28,6 +28,7 @@ public class ResetPasswordService {
     }
 
     @Transactional
+    @Override
     public Mono<Result<ResetPasswordResult>> execute(ResetPasswordCommand command) {
 
         return decodeResetToken(command.resetToken())

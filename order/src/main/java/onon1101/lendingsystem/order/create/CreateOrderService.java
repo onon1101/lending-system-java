@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Mono;
 
 @Service
-public class CreateOrderService {
+public class CreateOrderService implements CreateOrderUseCase {
 
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Taipei");
 
@@ -36,6 +36,7 @@ public class CreateOrderService {
     }
 
     @Transactional
+    @Override
     public Mono<Result<CreateOrderResult>> create(CreateOrderCommand command) {
         return permissionChecker
                 .require("order:create")

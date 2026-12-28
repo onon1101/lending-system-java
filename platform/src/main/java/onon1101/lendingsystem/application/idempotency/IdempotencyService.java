@@ -10,7 +10,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 @Service
-public class IdempotencyService {
+public class IdempotencyService implements IdempotencyUseCase {
 
     private final IdempotencyRepository repository;
     private final ObjectMapper objectMapper;
@@ -20,6 +20,7 @@ public class IdempotencyService {
         this.objectMapper = objectMapper;
     }
 
+    @Override
     public <T extends IdempotencyResult> Mono<T> execute(
             long actorId,
             String operation,

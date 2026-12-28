@@ -20,7 +20,7 @@ public class R2dbcCreateBorrowerWriter
         implements CreateBorrowerWriter {
 
     private static final String INSERT_BORROWER = """
-            INSERT INTO borrowers (
+            INSERT INTO app_borrower.borrowers (
                 owner_id,
                 user_id,
                 display_name,

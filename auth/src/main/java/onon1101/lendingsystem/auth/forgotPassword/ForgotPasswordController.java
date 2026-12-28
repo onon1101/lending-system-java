@@ -22,9 +22,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/auth")
 public class ForgotPasswordController {
 
-    private final ForgotPasswordService forgotPasswordService;
+    private final ForgotPasswordUseCase forgotPasswordService;
 
-    public ForgotPasswordController(ForgotPasswordService forgotPasswordService) {
+    public ForgotPasswordController(ForgotPasswordUseCase forgotPasswordService) {
         this.forgotPasswordService = forgotPasswordService;
     }
 

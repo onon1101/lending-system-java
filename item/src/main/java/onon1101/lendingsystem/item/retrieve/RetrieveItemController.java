@@ -16,9 +16,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/item/retrieve")
 public class RetrieveItemController {
 
-    private final RetrieveItemService retrieveItemService;
+    private final RetrieveItemUseCase retrieveItemService;
 
-    public RetrieveItemController(RetrieveItemService retrieveItemService) {
+    public RetrieveItemController(RetrieveItemUseCase retrieveItemService) {
         this.retrieveItemService = retrieveItemService;
     }
 

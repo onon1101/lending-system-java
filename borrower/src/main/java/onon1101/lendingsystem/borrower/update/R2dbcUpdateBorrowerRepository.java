@@ -31,14 +31,14 @@ public class R2dbcUpdateBorrowerRepository implements UpdateBorrowerRepository{
                 display_name,
                 created_at,
                 updated_at
-            FROM borrowers
+            FROM app_borrower.borrowers
             WHERE id = :borrowerId
                 AND owner_id = :ownerId
             FOR UPDATE;
             """;
 
     private static final String UPDATE_DISPLAY_NAME = """
-            UPDATE borrowers
+            UPDATE app_borrower.borrowers
             SET
                 display_name = :displayName,
                 updated_at = :updatedAt

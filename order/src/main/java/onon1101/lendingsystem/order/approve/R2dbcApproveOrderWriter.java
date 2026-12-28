@@ -25,7 +25,7 @@ public class R2dbcApproveOrderWriter implements ApproveOrderWriter{
                 .sql("""
                         SELECT EXISTS (
                             SELECT 1
-                            FROM loan_records
+                            FROM app_order.loan_records
                             WHERE item_id = :itemId
                                 AND status IN ('approved', 'borrowed')
                         ) AS active_order_exists
@@ -48,7 +48,7 @@ public class R2dbcApproveOrderWriter implements ApproveOrderWriter{
 
         return databaseClient
                 .sql("""
-                        UPDATE loan_records
+                        UPDATE app_order.loan_records
                         SET status = 'approved',
                             approved_at = :approvedAt,
                             updated_at = :approvedAt,

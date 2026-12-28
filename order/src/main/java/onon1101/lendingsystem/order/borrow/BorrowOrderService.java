@@ -4,7 +4,7 @@ import java.time.Instant;
 
 import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.order.borrow.error.BorrowOrderDomainError;
-import onon1101.lendingsystem.order.borrow.port.BorrowerReference;
+import onon1101.lendingsystem.order.domain.BorrowerReference;
 import onon1101.lendingsystem.order.borrow.port.BorrowerResolver;
 import onon1101.lendingsystem.order.domain.LenderId;
 import onon1101.lendingsystem.shared.domain.Result;
@@ -16,7 +16,7 @@ import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Mono;
 
 @Service
-public class BorrowOrderService {
+public class BorrowOrderService implements BorrowOrderUseCase {
 
     private final BorrowOrderReader orderReader;
     private final BorrowOrderWriter orderWriter;
@@ -41,6 +41,7 @@ public class BorrowOrderService {
         this.transaction = transaction;
     }
 
+    @Override
     public Mono<Result<BorrowOrderResult>> borrow(
             BorrowOrderCommand command
     ) {

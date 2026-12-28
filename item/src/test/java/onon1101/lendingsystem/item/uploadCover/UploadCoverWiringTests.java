@@ -46,7 +46,7 @@ class UploadCoverWiringTests {
                         context -> {
                             assertNull(context.getStartupFailure());
                             assertNotNull(context.getBean(UploadCoverController.class));
-                            assertNotNull(context.getBean(UploadCoverService.class));
+                            assertNotNull(context.getBean(UploadCoverUseCase.class));
                             assertEquals(1, context.getBeansOfType(UploadCoverReader.class).size());
                             assertEquals(1, context.getBeansOfType(UploadCoverWriter.class).size());
                         });
@@ -60,7 +60,7 @@ class UploadCoverWiringTests {
                             assertNull(context.getStartupFailure());
                             assertTrue(
                                     context.getBeansOfType(UploadCoverController.class).isEmpty());
-                            assertTrue(context.getBeansOfType(UploadCoverService.class).isEmpty());
+                            assertTrue(context.getBeansOfType(UploadCoverUseCase.class).isEmpty());
                         });
     }
 }

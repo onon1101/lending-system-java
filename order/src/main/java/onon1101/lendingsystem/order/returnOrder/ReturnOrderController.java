@@ -17,9 +17,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/orders")
 public class ReturnOrderController {
 
-    private final ReturnOrderService returnOrderService;
+    private final ReturnOrderUseCase returnOrderService;
 
-    public ReturnOrderController(ReturnOrderService returnOrderService) {
+    public ReturnOrderController(ReturnOrderUseCase returnOrderService) {
         this.returnOrderService = returnOrderService;
     }
 

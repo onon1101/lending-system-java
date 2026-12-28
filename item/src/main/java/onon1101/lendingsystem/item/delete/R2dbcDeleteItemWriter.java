@@ -25,7 +25,7 @@ public class R2dbcDeleteItemWriter implements DeleteItemWriter {
         return databaseClient
                 .sql(
                         """
-                                UPDATE items
+                                UPDATE app_item.items
                                 SET status = 'archived',
                                     updated_at = :updatedAt
                                 WHERE id = :publicId

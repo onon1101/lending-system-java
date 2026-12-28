@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Mono;
 
 @Service
-public class ItemLoanHistoryService {
+public class ItemLoanHistoryService implements ItemLoanHistoryUseCase {
 
     private final ItemLoanHistoryReader historyReader;
     private final PermissionChecker permissionChecker;
@@ -21,6 +21,7 @@ public class ItemLoanHistoryService {
     }
 
     @Transactional(readOnly = true)
+    @Override
     public Mono<Result<ItemLoanHistoryResult>> list(String itemId, PageSpec page) {
         return permissionChecker
                 .require("item:history:read:own")

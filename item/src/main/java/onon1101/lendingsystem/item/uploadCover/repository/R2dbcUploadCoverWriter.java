@@ -34,7 +34,7 @@ public class R2dbcUploadCoverWriter implements UploadCoverWriter {
         return databaseClient
                 .sql(
                         """
-                        SELECT id FROM items
+                        SELECT id FROM app_item.items
                         WHERE id = :itemId AND owner_id = :ownerId
                           AND status <> 'archived'
                         FOR UPDATE
@@ -53,7 +53,7 @@ public class R2dbcUploadCoverWriter implements UploadCoverWriter {
         return databaseClient
                 .sql(
                         """
-                        SELECT object_key FROM item_media
+                        SELECT object_key FROM app_item.item_media
                         WHERE item_id = :id AND sort_order = 0 AND media_type = 'image'
                         """)
                 .bind("id", id)
@@ -70,7 +70,7 @@ public class R2dbcUploadCoverWriter implements UploadCoverWriter {
                                     expectedKey == null
                                             ? databaseClient.sql(
                                                     """
-                                    INSERT INTO item_media
+                                    INSERT INTO app_item.item_media
                                         (item_id, media_type, object_key, sort_order,
                                          created_at, updated_at)
                                     VALUES (:id, 'image', :newKey, 0,
@@ -79,7 +79,7 @@ public class R2dbcUploadCoverWriter implements UploadCoverWriter {
                                             : databaseClient
                                                     .sql(
                                                             """
-                                    UPDATE item_media
+                                    UPDATE app_item.item_media
                                     SET object_key = :newKey,
                                         updated_at = GREATEST(updated_at, :updatedAt)
                                     WHERE item_id = :id AND sort_order = 0
@@ -100,7 +100,7 @@ public class R2dbcUploadCoverWriter implements UploadCoverWriter {
                                                 return databaseClient
                                                         .sql(
                                                                 """
-                                                UPDATE items
+                                                UPDATE app_item.items
                                                 SET updated_at = GREATEST(updated_at, :updatedAt)
                                                 WHERE id = :id
                                                 """)

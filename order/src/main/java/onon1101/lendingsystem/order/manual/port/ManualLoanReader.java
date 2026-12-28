@@ -1,5 +1,6 @@
 package onon1101.lendingsystem.order.manual.port;
 
+import onon1101.lendingsystem.order.domain.BorrowedAt;
 import onon1101.lendingsystem.order.domain.ItemId;
 import onon1101.lendingsystem.order.domain.LenderId;
 import onon1101.lendingsystem.order.manual.ManualLoanConflict;
@@ -30,6 +31,6 @@ public interface ManualLoanReader {
      */
     Mono<ManualLoanConflict> findConflict(
             ItemId itemId,
-            LenderId lenderId
+            BorrowedAt borrowedAt
     );
 }

@@ -25,9 +25,10 @@ class R2dbcCancelOrderWriterTests {
                 new SingleConnectionFactory("r2dbc:h2:mem:///" + UUID.randomUUID(), true);
         database = DatabaseClient.create(connectionFactory);
         writer = new R2dbcCancelOrderWriter(database);
+        database.sql("CREATE SCHEMA app_order").then().block();
         database.sql(
                         """
-                CREATE TABLE loan_records (
+                CREATE TABLE app_order.loan_records (
                     id BIGINT PRIMARY KEY, item_id BIGINT, lender_id BIGINT, borrower_id BIGINT,
                     status VARCHAR(20) CHECK (status IN ('pending','approved','borrowed','returned','rejected','cancelled')),
                     closed_at TIMESTAMP WITH TIME ZONE, borrowed_at TIMESTAMP WITH TIME ZONE,
@@ -39,7 +40,7 @@ class R2dbcCancelOrderWriterTests {
                 .rowsUpdated()
                 .block();
         database.sql(
-                        "INSERT INTO loan_records (id,item_id,lender_id,borrower_id,status,version) VALUES (30,20,10,11,'approved',0)")
+                        "INSERT INTO app_order.loan_records (id,item_id,lender_id,borrower_id,status,version) VALUES (30,20,10,11,'approved',0)")
                 .fetch()
                 .rowsUpdated()
                 .block();
@@ -53,7 +54,7 @@ class R2dbcCancelOrderWriterTests {
     @Test
     void writesExpectedStatusTimeAndVersion() {
         assertTrue(writer.cancel(30L, 11L, 20L, now).block());
-        database.sql("SELECT status, closed_at, version FROM loan_records WHERE id=30")
+        database.sql("SELECT status, closed_at, version FROM app_order.loan_records WHERE id=30")
                 .map(
                         (row, metadata) -> {
                             assertEquals("cancelled", row.get("status", String.class));

@@ -16,7 +16,7 @@ public class R2dbcManualLoanWriter
         implements ManualLoanWriter {
 
     private static final String INSERT_MANUAL_LOAN = """
-            INSERT INTO loan_records (
+            INSERT INTO app_order.loan_records (
                 item_id,
                 lender_id,
                 borrower_id,

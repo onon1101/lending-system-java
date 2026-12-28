@@ -15,7 +15,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Mono;
 
 class BorrowOrderControllerTests {
-    private final BorrowOrderService service = mock(BorrowOrderService.class);
+    private final BorrowOrderUseCase service = mock(BorrowOrderUseCase.class);
     private final WebTestClient client =
             WebTestClient.bindToController(new BorrowOrderController(service))
                     .controllerAdvice(new GlobalExceptionHandler())

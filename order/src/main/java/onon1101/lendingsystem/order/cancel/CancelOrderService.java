@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Mono;
 
 @Service
-public class CancelOrderService {
+public class CancelOrderService implements CancelOrderUseCase {
     private final CancelOrderReader orderReader;
     private final CancelOrderWriter orderWriter;
     private final PermissionChecker permissionChecker;
@@ -28,6 +28,7 @@ public class CancelOrderService {
     }
 
     @Transactional
+    @Override
     public Mono<Result<CancelOrderResult>> cancel(CancelOrderCommand command) {
         return permissionChecker
                 .require("order:cancel:related")

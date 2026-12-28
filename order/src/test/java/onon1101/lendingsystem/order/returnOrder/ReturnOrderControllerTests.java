@@ -15,7 +15,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Mono;
 
 class ReturnOrderControllerTests {
-    private final ReturnOrderService service = mock(ReturnOrderService.class);
+    private final ReturnOrderUseCase service = mock(ReturnOrderUseCase.class);
     private final WebTestClient client =
             WebTestClient.bindToController(new ReturnOrderController(service))
                     .controllerAdvice(new GlobalExceptionHandler())

@@ -17,9 +17,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/item/delete")
 public class DeleteItemController {
 
-    private final DeleteItemService deleteItemService;
+    private final DeleteItemUseCase deleteItemService;
 
-    public DeleteItemController(DeleteItemService deleteItemService) {
+    public DeleteItemController(DeleteItemUseCase deleteItemService) {
         this.deleteItemService = deleteItemService;
     }
 

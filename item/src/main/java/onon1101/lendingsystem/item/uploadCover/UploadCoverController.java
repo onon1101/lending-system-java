@@ -23,10 +23,10 @@ import reactor.core.publisher.Mono;
 @ConditionalOnProperty(prefix = "lending.rustfs", name = "enabled", havingValue = "true")
 public class UploadCoverController {
 
-    private final UploadCoverService service;
+    private final UploadCoverUseCase service;
     private final ImageReader reader;
 
-    public UploadCoverController(UploadCoverService service, ImageReader reader) {
+    public UploadCoverController(UploadCoverUseCase service, ImageReader reader) {
         this.service = service;
         this.reader = reader;
     }

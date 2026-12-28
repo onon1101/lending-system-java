@@ -15,7 +15,7 @@ public class R2dbcLookupUserReader implements LookupUserReader {
             SELECT
                 id,
                 username
-            FROM users
+            FROM app_user.users
             WHERE id = :userId
             """;
 

@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 @Service
-public class RefreshTokenService {
+public class RefreshTokenService implements RefreshTokenUseCase {
 
     private final RefreshTokenIssuer refreshTokenIssuer;
     private final AccessTokenService accessTokenService;
@@ -20,6 +20,7 @@ public class RefreshTokenService {
         this.accessTokenService = accessTokenService;
     }
 
+    @Override
     public Mono<Result<RefreshTokenResult>> refresh(RefreshTokenCommand command) {
         return refreshTokenIssuer
                 .consume(command.refreshToken())

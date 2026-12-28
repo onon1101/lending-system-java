@@ -17,9 +17,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/orders")
 public class RejectOrderController {
 
-    private final RejectOrderService rejectOrderService;
+    private final RejectOrderUseCase rejectOrderService;
 
-    public RejectOrderController(RejectOrderService rejectOrderService) {
+    public RejectOrderController(RejectOrderUseCase rejectOrderService) {
         this.rejectOrderService = rejectOrderService;
     }
 

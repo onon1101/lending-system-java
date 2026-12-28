@@ -5,7 +5,7 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 @Service
-public class LogoutService {
+public class LogoutService implements LogoutUseCase {
 
     private final RefreshTokenIssuer refreshTokenIssuer;
 
@@ -13,6 +13,7 @@ public class LogoutService {
         this.refreshTokenIssuer = refreshTokenIssuer;
     }
 
+    @Override
     public Mono<Void> logout(LogoutCommand command) {
         return refreshTokenIssuer.revoke(command.refreshToken());
     }

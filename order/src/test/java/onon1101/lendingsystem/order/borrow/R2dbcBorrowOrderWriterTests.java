@@ -28,18 +28,20 @@ class R2dbcBorrowOrderWriterTests {
                 new SingleConnectionFactory("r2dbc:h2:mem:///" + UUID.randomUUID(), true);
         database = DatabaseClient.create(connectionFactory);
         writer = new R2dbcBorrowOrderWriter(database);
+        database.sql("CREATE SCHEMA app_borrower").then().block();
+        database.sql("CREATE SCHEMA app_order").then().block();
         database.sql("""
-                CREATE TABLE borrowers (
+                CREATE TABLE app_borrower.borrowers (
                     id BIGINT PRIMARY KEY, owner_id BIGINT, user_id BIGINT, display_name VARCHAR(100),
                     UNIQUE(owner_id, id), UNIQUE(owner_id, id, user_id))
                 """).then().block();
         database.sql("""
-                INSERT INTO borrowers VALUES
+                INSERT INTO app_borrower.borrowers VALUES
                     (101,10,11,'大衛'),(102,10,12,'小明'),(103,99,11,'其他名單')
                 """).then().block();
         database.sql(
                         """
-                CREATE TABLE loan_records (
+                CREATE TABLE app_order.loan_records (
                     id BIGINT PRIMARY KEY, item_id BIGINT, lender_id BIGINT, borrower_id BIGINT,
                     status VARCHAR(20) CHECK (status IN ('pending','approved','borrowed','returned','rejected','cancelled')),
                     closed_at TIMESTAMP WITH TIME ZONE, borrowed_at TIMESTAMP WITH TIME ZONE,
@@ -47,15 +49,15 @@ class R2dbcBorrowOrderWriterTests {
                     source VARCHAR(20) DEFAULT 'request',
                     borrower_ref_id BIGINT, borrower_name_snapshot VARCHAR(100),
                     version BIGINT,
-                    FOREIGN KEY(lender_id, borrower_ref_id) REFERENCES borrowers(owner_id, id),
-                    FOREIGN KEY(lender_id, borrower_ref_id, borrower_id) REFERENCES borrowers(owner_id, id, user_id)
+                    FOREIGN KEY(lender_id, borrower_ref_id) REFERENCES app_borrower.borrowers(owner_id, id),
+                    FOREIGN KEY(lender_id, borrower_ref_id, borrower_id) REFERENCES app_borrower.borrowers(owner_id, id, user_id)
                 )
                 """)
                 .fetch()
                 .rowsUpdated()
                 .block();
         database.sql(
-                        "INSERT INTO loan_records (id,item_id,lender_id,borrower_id,status,version) VALUES (30,20,10,11,'approved',0)")
+                        "INSERT INTO app_order.loan_records (id,item_id,lender_id,borrower_id,status,version) VALUES (30,20,10,11,'approved',0)")
                 .fetch()
                 .rowsUpdated()
                 .block();
@@ -69,7 +71,7 @@ class R2dbcBorrowOrderWriterTests {
     @Test
     void writesExpectedStatusTimeAndVersion() {
         assertTrue(writer.borrow(transition(10, 101)).block());
-        database.sql("SELECT status, borrowed_at, borrower_ref_id, borrower_name_snapshot, version FROM loan_records WHERE id=30")
+        database.sql("SELECT status, borrowed_at, borrower_ref_id, borrower_name_snapshot, version FROM app_order.loan_records WHERE id=30")
                 .map(
                         (row, metadata) -> {
                             assertEquals("borrowed", row.get("status", String.class));
@@ -109,15 +111,15 @@ class R2dbcBorrowOrderWriterTests {
 
     @Test
     void rejectsPending() {
-        database.sql("UPDATE loan_records SET status='pending'").then().block();
+        database.sql("UPDATE app_order.loan_records SET status='pending'").then().block();
         assertFalse(writer.borrow(transition(10, 101)).block());
     }
 
     @Test
     void renameDoesNotChangeSnapshot() {
         assertTrue(writer.borrow(transition(10, 101)).block());
-        database.sql("UPDATE borrowers SET display_name='新名稱'").then().block();
-        assertEquals("大衛", database.sql("SELECT borrower_name_snapshot FROM loan_records")
+        database.sql("UPDATE app_borrower.borrowers SET display_name='新名稱'").then().block();
+        assertEquals("大衛", database.sql("SELECT borrower_name_snapshot FROM app_order.loan_records")
                 .map((row, metadata) -> row.get(0, String.class)).one().block());
     }
 }

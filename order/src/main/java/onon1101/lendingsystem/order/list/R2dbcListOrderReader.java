@@ -4,9 +4,12 @@ import io.r2dbc.spi.Row;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.Map;
 import java.util.Objects;
-import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
+import java.util.stream.Stream;
 import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
+import onon1101.lendingsystem.order.port.ParticipantNames;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Flux;
@@ -20,20 +23,15 @@ public class R2dbcListOrderReader implements ListOrderReader {
             """
             SELECT
                 loan.id AS order_id,
-                item.id AS item_id,
+                loan.item_id,
                 loan.item_name_snapshot,
-                borrower.id AS borrower_id,
-                borrower.username AS borrower_username,
-                lender.id AS lender_id,
-                lender.username AS lender_username,
+                loan.borrower_id,
+                loan.lender_id,
                 loan.status,
                 loan.planned_borrow_date,
                 loan.planned_return_date,
                 loan.requested_at
-            FROM loan_records AS loan
-            INNER JOIN items AS item ON item.id = loan.item_id
-            INNER JOIN users AS borrower ON borrower.id = loan.borrower_id
-            INNER JOIN users AS lender ON lender.id = loan.lender_id
+            FROM app_order.loan_records AS loan
             """;
 
     private static final String ORDER_AND_PAGINATION =
@@ -45,7 +43,11 @@ public class R2dbcListOrderReader implements ListOrderReader {
 
     private final DatabaseClient databaseClient;
 
-    public R2dbcListOrderReader(DatabaseClient databaseClient, ExternalIdCodec externalIds) {
+    private final ParticipantNames participants;
+
+    public R2dbcListOrderReader(DatabaseClient databaseClient, ExternalIdCodec externalIds,
+                                ParticipantNames participants) {
+        this.participants = participants;
         this.externalIds = externalIds;
         this.databaseClient = databaseClient;
     }
@@ -60,7 +62,7 @@ public class R2dbcListOrderReader implements ListOrderReader {
 
         String statusCondition = query.status() == null ? "" : " AND loan.status = :status";
 
-        String sql = SELECT_ORDERS + participantCondition + statusCondition + "\n" + ORDER_AND_PAGINATION;
+        String sql = SELECT_ORDERS + participantCondition + " AND loan.borrower_id IS NOT NULL" + statusCondition + "\n" + ORDER_AND_PAGINATION;
 
         DatabaseClient.GenericExecuteSpec statement =
                 databaseClient
@@ -73,22 +75,32 @@ public class R2dbcListOrderReader implements ListOrderReader {
             statement = statement.bind("status", query.status());
         }
 
-        return statement.map((row, metadata) -> mapOrder(row)).all();
+        return statement.map((row, metadata) -> readLoan(row)).all().collectList()
+                .flatMapMany(loans -> {
+                    if (loans.isEmpty()) return Flux.empty();
+                    var ids = loans.stream().flatMap(l -> Stream.of(l.borrower(), l.lender())).distinct().toList();
+                    return participants.findNames(ids)
+                            .flatMapMany(names -> Flux.fromIterable(loans).map(l -> render(l, names)));
+                });
     }
 
-    private ListedOrder mapOrder(Row row) {
-        return new ListedOrder(
-                externalIds.encode(Resource.LOAN, required(row, "order_id", Long.class)),
-                externalIds.encode(Resource.ITEM, required(row, "item_id", Long.class)),
-                required(row, "item_name_snapshot", String.class),
-                externalIds.encode(Resource.USER, required(row, "borrower_id", Long.class)),
-                required(row, "borrower_username", String.class),
-                externalIds.encode(Resource.USER, required(row, "lender_id", Long.class)),
-                required(row, "lender_username", String.class),
-                required(row, "status", String.class),
-                row.get("planned_borrow_date", LocalDate.class),
-                row.get("planned_return_date", LocalDate.class),
+    private record Loan(long id, long item, String name, long borrower, long lender,
+                        String status, LocalDate start, LocalDate end, Instant requested) {}
+
+    private Loan readLoan(Row row) {
+        return new Loan(required(row, "order_id", Long.class), required(row, "item_id", Long.class),
+                required(row, "item_name_snapshot", String.class), required(row, "borrower_id", Long.class),
+                required(row, "lender_id", Long.class), required(row, "status", String.class),
+                row.get("planned_borrow_date", LocalDate.class), row.get("planned_return_date", LocalDate.class),
                 requiredInstant(row, "requested_at"));
+    }
+
+    private ListedOrder render(Loan loan, Map<Long, String> names) {
+        return new ListedOrder(externalIds.encode(Resource.LOAN, loan.id()),
+                externalIds.encode(Resource.ITEM, loan.item()), loan.name(),
+                externalIds.encode(Resource.USER, loan.borrower()), Objects.requireNonNull(names.get(loan.borrower())),
+                externalIds.encode(Resource.USER, loan.lender()), Objects.requireNonNull(names.get(loan.lender())),
+                loan.status(), loan.start(), loan.end(), loan.requested());
     }
 
     private static Instant requiredInstant(Row row, String column) {

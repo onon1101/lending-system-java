@@ -22,9 +22,9 @@ import reactor.core.publisher.Mono;
 @RestController
 @RequestMapping("/api/v1/items/list/public")
 public class PublicListItemController {
-    private final PublicListItemService publicListItemService;
+    private final PublicListItemUseCase publicListItemService;
 
-    public PublicListItemController(PublicListItemService publicListItemService) {
+    public PublicListItemController(PublicListItemUseCase publicListItemService) {
         this.publicListItemService = publicListItemService;
     }
 

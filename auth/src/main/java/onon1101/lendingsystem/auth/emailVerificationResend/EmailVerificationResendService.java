@@ -11,7 +11,7 @@ import org.springframework.transaction.reactive.TransactionalEventPublisher;
 import reactor.core.publisher.Mono;
 
 @Service
-public class EmailVerificationResendService {
+public class EmailVerificationResendService implements EmailVerificationResendUseCase {
 
     private final EmailVerificationAccountReader accountReader;
     private final EmailVerificationResendThrottle throttle;
@@ -30,6 +30,7 @@ public class EmailVerificationResendService {
     }
 
     @Transactional(readOnly = true)
+    @Override
     public Mono<Result<ResendEmailVerificationResult>> resend(
             ResendEmailVerificationCommand command) {
         if (EmailUtil.validateEmail(command.email())) {

@@ -22,9 +22,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/auth")
 public class ResetPasswordController {
 
-    private final ResetPasswordService service;
+    private final ResetPasswordUseCase service;
 
-    public ResetPasswordController(ResetPasswordService service) {
+    public ResetPasswordController(ResetPasswordUseCase service) {
         this.service = service;
     }
 

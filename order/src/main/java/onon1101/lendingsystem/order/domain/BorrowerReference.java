@@ -18,4 +18,8 @@ public record BorrowerReference (
                 "Borrower name snapshot must not be null."
         );
     }
+
+    public BorrowerNameSnapshot nameSnapshot() {
+        return borrowerNameSnapshot;
+    }
 }

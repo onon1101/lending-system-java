@@ -24,10 +24,10 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/items")
 public class ItemLoanHistoryController {
 
-    private final ItemLoanHistoryService historyService;
+    private final ItemLoanHistoryUseCase historyService;
 
     public ItemLoanHistoryController(
-            ItemLoanHistoryService historyService
+            ItemLoanHistoryUseCase historyService
     ) {
         this.historyService = historyService;
     }

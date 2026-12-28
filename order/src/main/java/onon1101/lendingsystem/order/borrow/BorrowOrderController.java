@@ -17,9 +17,9 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/v1/orders")
 public class BorrowOrderController {
 
-    private final BorrowOrderService borrowOrderService;
+    private final BorrowOrderUseCase borrowOrderService;
 
-    public BorrowOrderController(BorrowOrderService borrowOrderService) {
+    public BorrowOrderController(BorrowOrderUseCase borrowOrderService) {
         this.borrowOrderService = borrowOrderService;
     }
 

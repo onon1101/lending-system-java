@@ -13,6 +13,7 @@ import java.util.Objects;
  * 將 Order Module 的借閱者查詢需求，
  * 轉接至 Borrower Module 的查詢接口。
  */
+@org.springframework.modulith.NamedInterface("adapters")
 public class BorrowerReferenceReaderAdapter implements BorrowerReferenceReader {
 
     private final LookupBorrowerUseCase lookupBorrower;

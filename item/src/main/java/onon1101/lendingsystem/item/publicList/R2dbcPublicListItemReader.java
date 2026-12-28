@@ -1,12 +1,15 @@
 package onon1101.lendingsystem.item.publicList;
 
 import io.r2dbc.spi.Row;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Locale;
-import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
 import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
 import onon1101.lendingsystem.infrastructure.security.InvalidExternalIdException;
 import onon1101.lendingsystem.item.domain.ItemAvailability;
+import onon1101.lendingsystem.item.query.ItemOwnerReader;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Flux;
@@ -20,46 +23,69 @@ public class R2dbcPublicListItemReader implements PublicListItemReader {
             """
             SELECT
                 item.id AS item_id,
-                owner.id AS owner_id,
-                owner.username AS owner_username,
+                item.owner_id,
                 item.name,
                 item.description,
                 item.status,
                 item.created_at,
                 item.updated_at,
                 cover.object_key AS cover_object_key
-            FROM items AS item
-            INNER JOIN users AS owner
-                ON owner.id = item.owner_id
-            LEFT JOIN item_media AS cover
+            FROM app_item.items AS item
+            LEFT JOIN app_item.item_media AS cover
                 ON cover.item_id = item.id
                 AND cover.sort_order = 0
                 AND cover.media_type = 'image'
             WHERE item.status = 'available'
-                AND owner.status = 'active'
             """;
 
-    private static final String FIND_ALL_PUBLIC_ITEMS = SELECT_PUBLIC_ITEMS + """
+    private static final String PAGE_ORDER = """
             ORDER BY item.created_at DESC, item.id DESC
             LIMIT :limit
-            OFFSET :offset
             """;
 
+    private final ItemOwnerReader owners;
     private final DatabaseClient databaseClient;
 
-    public R2dbcPublicListItemReader(DatabaseClient databaseClient, ExternalIdCodec externalIds) {
+    public R2dbcPublicListItemReader(DatabaseClient databaseClient, ExternalIdCodec externalIds,
+            ItemOwnerReader owners) {
+        this.owners = owners;
         this.externalIds = externalIds;
         this.databaseClient = databaseClient;
     }
 
     @Override
     public Flux<PublicListedItem> findAllPublicItems(PublicListItemsQuery query) {
-        return databaseClient
-                .sql(FIND_ALL_PUBLIC_ITEMS)
-                .bind("limit", query.pagination().fetchLimit())
-                .bind("offset", query.pagination().offset())
-                .map((row, metadata) -> mapItem(row))
-                .all();
+        // Apply offset to eligible items only. Fetch bounded batches until the page is full.
+        var page = query.pagination();
+        return batch(null).expand(rows -> rows.size() == BATCH_SIZE
+                        ? batch(rows.getLast()) : Mono.empty(), 1)
+                .concatMap(this::activeItems, 0)
+                .skip(page.offset())
+                .take(page.fetchLimit());
+    }
+
+    private static final int BATCH_SIZE = 128;
+
+    private Mono<List<Candidate>> batch(Candidate cursor) {
+        String after = cursor == null ? "" : """
+                AND (item.created_at < :created OR (item.created_at = :created AND item.id < :id))
+                """;
+        var query = databaseClient.sql(SELECT_PUBLIC_ITEMS + after + PAGE_ORDER).bind("limit", BATCH_SIZE);
+        if (cursor != null) {
+            query = query.bind("created", cursor.created()).bind("id", cursor.id());
+        }
+        return query.map((row, meta) -> mapItem(row)).all().collectList();
+    }
+
+    private Flux<PublicListedItem> activeItems(List<Candidate> rows) {
+        if (rows.isEmpty()) return Flux.empty();
+        return owners.findOwners(rows.stream().map(Candidate::ownerId).distinct().toList())
+                .flatMapMany(profiles -> Flux.fromIterable(rows).handle((row, sink) -> {
+                    var owner = profiles.get(row.ownerId());
+                    if (owner != null && owner.active()) {
+                        sink.next(render(row, owner.username()));
+                    }
+                }));
     }
 
     @Override
@@ -75,22 +101,26 @@ public class R2dbcPublicListItemReader implements PublicListItemReader {
                 .sql(SELECT_PUBLIC_ITEMS + " AND item.id = :itemId")
                 .bind("itemId", id)
                 .map((row, metadata) -> mapItem(row))
-                .one();
+                .all().collectList().flatMapMany(this::activeItems).singleOrEmpty();
     }
 
-    private PublicListedItem mapItem(Row row) {
-        var status = requiredColumn(row, "status", String.class);
-        var availability = ItemAvailability.valueOf(status.toUpperCase(Locale.ROOT));
-        return new PublicListedItem(
-                externalIds.encode(Resource.ITEM, requiredColumn(row, "item_id", Long.class)),
-                externalIds.encode(Resource.USER, requiredColumn(row, "owner_id", Long.class)),
-                requiredColumn(row, "owner_username", String.class),
-                requiredColumn(row, "name", String.class),
+    private record Candidate(long id, long ownerId, String name, String description, ItemAvailability availability,
+                             OffsetDateTime created, Instant updated, String cover) {}
+
+    private Candidate mapItem(Row row) {
+        return new Candidate(requiredColumn(row, "item_id", Long.class),
+                requiredColumn(row, "owner_id", Long.class), requiredColumn(row, "name", String.class),
                 row.get("description", String.class),
-                availability,
-                requiredColumn(row, "created_at", OffsetDateTime.class).toInstant(),
+                ItemAvailability.valueOf(requiredColumn(row, "status", String.class).toUpperCase(Locale.ROOT)),
+                requiredColumn(row, "created_at", OffsetDateTime.class),
                 requiredColumn(row, "updated_at", OffsetDateTime.class).toInstant(),
                 row.get("cover_object_key", String.class));
+    }
+
+    private PublicListedItem render(Candidate row, String username) {
+        return new PublicListedItem(externalIds.encode(Resource.ITEM, row.id()),
+                externalIds.encode(Resource.USER, row.ownerId()), username, row.name(), row.description(),
+                row.availability(), row.created().toInstant(), row.updated(), row.cover());
     }
 
     private static <T> T requiredColumn(Row row, String column, Class<T> type) {

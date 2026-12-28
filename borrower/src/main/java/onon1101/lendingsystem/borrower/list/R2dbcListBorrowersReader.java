@@ -27,7 +27,7 @@ public class R2dbcListBorrowersReader
                 user_id IS NOT NULL AS linked,
                 created_at,
                 updated_at
-            FROM borrowers
+            FROM app_borrower.borrowers
             WHERE owner_id = :ownerId
             ORDER BY created_at DESC, id DESC
             LIMIT :limit OFFSET :offset

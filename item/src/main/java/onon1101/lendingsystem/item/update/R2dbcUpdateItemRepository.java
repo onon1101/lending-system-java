@@ -39,7 +39,7 @@ public class R2dbcUpdateItemRepository implements UpdateItemReader, UpdateItemWr
                             status,
                             created_at,
                             updated_at
-                        FROM items
+                        FROM app_item.items
                         WHERE id = :itemId
                             AND owner_id = :ownerId
                             AND status <> 'archived';
@@ -68,7 +68,7 @@ public class R2dbcUpdateItemRepository implements UpdateItemReader, UpdateItemWr
         return databaseClient
                 .sql(
                         """
-                                UPDATE items
+                                UPDATE app_item.items
                                 SET name = :name,
                                     description = :description,
                                     updated_at = :updatedAt

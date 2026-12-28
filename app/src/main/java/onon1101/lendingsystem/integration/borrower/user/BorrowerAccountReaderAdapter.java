@@ -6,6 +6,7 @@ import onon1101.lendingsystem.user.lookup.LookupUserUseCase;
 
 import reactor.core.publisher.Mono;
 
+@org.springframework.modulith.NamedInterface("adapters")
 public final class BorrowerAccountReaderAdapter implements BorrowerAccountReader {
 
     private final LookupUserUseCase lookupUser;
