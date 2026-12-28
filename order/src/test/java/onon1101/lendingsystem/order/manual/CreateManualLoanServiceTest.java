@@ -5,6 +5,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.time.Instant;
+import java.util.function.Supplier;
+import onon1101.lendingsystem.order.manual.idempotency.*;
+import onon1101.lendingsystem.order.manual.error.ManualLoanRejectedException;
+import onon1101.lendingsystem.application.idempotency.*;
+import org.springframework.security.access.AccessDeniedException;
 import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.application.currentuser.CurrentUserContext;
 import onon1101.lendingsystem.order.domain.*;
@@ -22,6 +27,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 class CreateManualLoanServiceTest {
+    private static final String KEY = "manual-loan-test-key";
     private static final String PERMISSION = "order:manual:owned-item";
     private static final Instant NOW = Instant.parse("2026-12-20T10:00:00Z");
     private static final Instant START = Instant.parse("2026-12-15T10:00:00Z");
@@ -38,8 +44,11 @@ class CreateManualLoanServiceTest {
     private final ReactiveTransaction status = mock(ReactiveTransaction.class);
     private final ManualLoanItem item = new ManualLoanItem(ITEM, OWNER, ItemNameSnapshot.of("相機"), true);
     private final BorrowerReference borrower = new BorrowerReference(REF, BorrowerNameSnapshot.of("王小明"));
+    private static final String OPERATION = "order.manual.create";
+    private final IdempotencyUseCase idempotency = mock(IdempotencyUseCase.class);
+    private Throwable transactionError;
     private final CreateManualLoanService service =
-            new CreateManualLoanService(reader, writer, borrowers, permissions, clock, tx);
+            new CreateManualLoanService(reader, writer, borrowers, permissions, clock, tx, idempotency);
 
     @BeforeEach
     void setUp() {
@@ -47,7 +56,14 @@ class CreateManualLoanServiceTest {
                 new CurrentUserContext(1L, "public-user-id", "owner", "owner@example.com", "active")));
         when(tx.execute(any())).thenAnswer(invocation -> {
             TransactionCallback<?> callback = invocation.getArgument(0);
-            return Flux.defer(() -> Flux.from(callback.doInTransaction(status)));
+            return Flux.defer(() -> Flux.from(callback.doInTransaction(status)))
+                    .doOnError(error -> transactionError = error);
+        });
+        when(idempotency.execute(eq(OWNER.value()), eq(OPERATION), eq(KEY),
+                any(CreateManualLoanPayload.class), eq(CreateManualLoanReceipt.class), any()))
+                .thenAnswer(invocation -> {
+            Supplier<Mono<CreateManualLoanReceipt>> action = invocation.getArgument(5);
+            return Mono.defer(action);
         });
         when(clock.now()).thenReturn(NOW);
         when(reader.lockOwnedItem(ITEM, OWNER)).thenReturn(Mono.just(item));
@@ -65,7 +81,7 @@ class CreateManualLoanServiceTest {
     }
 
     private Result<CreateManualLoanResult> run(Instant start, String note) {
-        return service.execute(new CreateManualLoanCommand(ITEM, REF, start, note)).block();
+        return service.execute(new CreateManualLoanCommand(KEY, ITEM, REF, start, note)).block();
     }
 
     private CreateManualLoanResult success(Result<CreateManualLoanResult> result) {
@@ -248,17 +264,17 @@ class CreateManualLoanServiceTest {
     }
 
     @Test
-    void missingBorrowerMarksRollback() {
+    void missingBorrowerEmitsTransactionalError() {
         when(borrowers.findByLenderAndId(OWNER, REF)).thenReturn(Mono.empty());
         execute();
-        verify(status).setRollbackOnly();
+        assertEquals(BORROWER_NOT_FOUND, assertInstanceOf(ManualLoanRejectedException.class, transactionError).error().code());
     }
 
     @Test
-    void activeLoanMarksRollback() {
+    void activeLoanEmitsTransactionalError() {
         conflict(ManualLoanConflict.ACTIVE_LOAN);
         execute();
-        verify(status).setRollbackOnly();
+        assertEquals(ACTIVE_LOAN_EXISTS, assertInstanceOf(ManualLoanRejectedException.class, transactionError).error().code());
     }
 
     @Test
@@ -304,5 +320,49 @@ class CreateManualLoanServiceTest {
         when(reader.findConflict(eq(ITEM), any())).thenReturn(Mono.empty());
         assertThrows(IllegalStateException.class, this::execute);
         verifyNoInteractions(borrowers, writer);
+    }
+
+    @Test
+    void usesActorOperationAndPayload() {
+        success(execute());
+        verify(idempotency).execute(eq(OWNER.value()), eq(OPERATION), eq(KEY),
+                eq(new CreateManualLoanPayload(100, 200, START, "含電池及充電器")),
+                eq(CreateManualLoanReceipt.class), any());
+    }
+
+    private void stubReplay(Mono<CreateManualLoanReceipt> response) {
+        doReturn(response).when(idempotency).execute(eq(OWNER.value()), eq(OPERATION), eq(KEY),
+                any(CreateManualLoanPayload.class), eq(CreateManualLoanReceipt.class), any());
+    }
+
+    @Test
+    void replayRequiresPermissionAndSkipsWrites() {
+        var receipt = new CreateManualLoanReceipt(900, 100, 200, "王小明", "相機",
+                "manual", "borrowed", START, NOW);
+        stubReplay(Mono.just(receipt));
+        assertEquals(receipt.toResult(), success(execute()));
+        verify(permissions).require(PERMISSION);
+        verifyNoInteractions(reader, borrowers, writer, clock);
+    }
+
+    @Test
+    void conflictStopsCreation() {
+        stubReplay(Mono.error(new IdempotencyConflictException()));
+        assertThrows(IdempotencyConflictException.class, this::execute);
+        verifyNoInteractions(reader, borrowers, writer);
+    }
+
+    @Test
+    void inProgressStopsCreation() {
+        stubReplay(Mono.error(new IdempotencyInProgressException()));
+        assertThrows(IdempotencyInProgressException.class, this::execute);
+        verifyNoInteractions(reader, borrowers, writer);
+    }
+
+    @Test
+    void deniedPermissionDoesNotAcquireKey() {
+        when(permissions.require(PERMISSION)).thenReturn(Mono.error(new AccessDeniedException("Denied")));
+        assertThrows(AccessDeniedException.class, this::execute);
+        verifyNoInteractions(idempotency, reader, borrowers, writer);
     }
 }

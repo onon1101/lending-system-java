@@ -112,8 +112,9 @@ class UploadCoverRepositoryTests {
         var pagination =
                 new onon1101.lendingsystem.item.list.ListItemsQuery(
                         new onon1101.lendingsystem.shared.pagination.PageSpec(0, 1));
-        assertNull(detailReader.findVisibleItem(id, 8).block().coverObjectKey());
-        var withoutCover = listReader.findVisibleItems(8, pagination).collectList().block();
+        assertNull(detailReader.findVisibleItem(id, 8).block());
+        assertNull(detailReader.findVisibleItem(id, 7).block().coverObjectKey());
+        var withoutCover = listReader.findVisibleItems(7, pagination).collectList().block();
         assertEquals(1, withoutCover.size());
         assertNull(withoutCover.getFirst().coverObjectKey());
         org.junit.jupiter.api.Assertions.assertThrows(
@@ -136,8 +137,8 @@ class UploadCoverRepositoryTests {
         assertFalse(writer.replace(id, 7, null, "stale", now).block());
         assertEquals("first", reader.findOwnedItem(id, 7).block().objectKey());
         assertTrue(writer.replace(id, 7, "first", "second", now).block());
-        assertEquals("second", detailReader.findVisibleItem(id, 8).block().coverObjectKey());
-        var listed = listReader.findVisibleItems(8, pagination).collectList().block();
+        assertEquals("second", detailReader.findVisibleItem(id, 7).block().coverObjectKey());
+        var listed = listReader.findVisibleItems(7, pagination).collectList().block();
         assertEquals(1, listed.size());
         assertEquals("second", listed.getFirst().coverObjectKey());
         assertEquals(

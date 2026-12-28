@@ -14,7 +14,14 @@ export const API_ROUTES = {
     register: "/api/v1/user/register",
     currentUser: "/api/v1/user/whoami",
   },
+  borrowers: {
+    list: "/api/v1/borrowers",
+    create: "/api/v1/borrowers/create",
+    update: "/api/v1/borrowers/update",
+    linkAccount: (id: string) => `/api/v1/borrowers/${encodeURIComponent(id)}/account`,
+  },
   orders: {
+    manual: "/api/v1/orders/manual",
     create: "/api/v1/orders/create",
     list: "/api/v1/orders",
     action: (orderId: string, action: string) =>

@@ -9,5 +9,6 @@ public interface LoanItemLocker {
     Mono<Item> lock(ItemId id);
     Mono<Item> lockOwned(ItemId id, LenderId owner);
 
+    @org.springframework.modulith.NamedInterface("output")
     record Item(ItemId id, LenderId owner, String name, String status) {}
 }

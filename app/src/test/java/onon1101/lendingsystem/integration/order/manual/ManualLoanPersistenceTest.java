@@ -5,6 +5,12 @@ import onon1101.lendingsystem.item.lock.R2dbcLockItem;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.Instant;
+import java.util.Map;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec;
+import onon1101.lendingsystem.infrastructure.security.ExternalIdConfiguration;
+import onon1101.lendingsystem.order.list.*;
+import onon1101.lendingsystem.order.returnOrder.*;
+import onon1101.lendingsystem.shared.pagination.PageSpec;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.UUID;
@@ -37,13 +43,15 @@ class ManualLoanPersistenceTest {
     private static final LenderId OWNER = LenderId.of(1);
 
     private SingleConnectionFactory factory;
+    private ExternalIdCodec ids;
     private DatabaseClient db;
     private ManualLoanReader reader;
     private ManualLoanWriter writer;
     private TransactionalOperator tx;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
+        ids = new ExternalIdConfiguration().externalIdCodec(java.util.Base64.getEncoder().encodeToString(new byte[64]));
         factory = new SingleConnectionFactory("r2dbc:h2:mem:///manual_"
                 + UUID.randomUUID().toString().replace("-", "")
                 + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE", true);
@@ -264,5 +272,78 @@ class ManualLoanPersistenceTest {
         StepVerifier.create(request("pending").then(
                         db.sql("UPDATE app_order.loan_records SET manual_note = 'invalid' WHERE source = 'request'").then()))
                 .expectError(DataIntegrityViolationException.class).verify();
+    }
+
+    private java.util.List<ListedOrder> orders(long actor, ListOrderQuery.Role role, String status) {
+        var query = new ListOrderQuery(role, status, new PageSpec(0, 10));
+        return new R2dbcListOrderReader(db, ids, keys -> Mono.just(Map.of(1L, "owner", 2L, "user2")))
+                .findForUser(actor, query).collectList().block();
+    }
+
+    @Test
+    void lenderSeesManualSnapshotsAfterRename() {
+        insert().then(db.sql("UPDATE app_borrower.borrowers SET display_name = '新名稱'").then())
+                .then(db.sql("UPDATE app_item.items SET name = '新物品'").then()).block();
+        var order = orders(1, ListOrderQuery.Role.LENDER, "borrowed").getFirst();
+        assertEquals("manual", order.source());
+        assertEquals("王小明", order.borrowerDisplayName());
+        assertEquals("相機", order.itemName());
+        assertNull(order.borrowerId());
+        assertNull(order.borrowerUsername());
+        assertNull(order.requestedAt());
+        assertEquals(START, order.borrowedAt());
+        assertEquals(NOW, order.createdAt());
+        assertEquals(ids.encode(ExternalIdCodec.Resource.BORROWER, 200), order.borrowerRefId());
+        assertTrue(orders(1, ListOrderQuery.Role.LENDER, "returned").isEmpty());
+        assertTrue(orders(2, ListOrderQuery.Role.LENDER, null).isEmpty());
+    }
+
+    @Test
+    void linkingDoesNotMakeManualLoanAnApplication() {
+        insert().block();
+        assertTrue(orders(2, ListOrderQuery.Role.BORROWER, null).isEmpty());
+        db.sql("UPDATE app_borrower.borrowers SET user_id = 2 WHERE id = 200").then().block();
+        assertTrue(orders(2, ListOrderQuery.Role.BORROWER, null).isEmpty());
+        request("pending").block();
+        var rows = orders(2, ListOrderQuery.Role.BORROWER, null);
+        assertEquals(1, rows.size());
+        assertEquals("request", rows.getFirst().source());
+        assertEquals("user2", rows.getFirst().borrowerDisplayName());
+        assertNotNull(rows.getFirst().requestedAt());
+        assertNull(rows.getFirst().borrowerRefId());
+    }
+
+    @Test
+    void locksManualLoanForReturnWithoutRequestTime() {
+        var returns = new R2dbcReturnOrderReader(db, ids, new LoanItemLockerAdapter(new R2dbcLockItem(db)));
+        var token = ids.encode(ExternalIdCodec.Resource.LOAN, insert().block());
+        StepVerifier.create(returns.lockItemForOrder(token, 1)
+                        .flatMap(item -> returns.findOrderForUpdate(token, 1, item.id())).as(tx::transactional))
+                .assertNext(order -> {
+                    assertEquals("borrowed", order.status());
+                    assertEquals(START, order.borrowedAt());
+                    assertEquals(NOW, order.updatedAt());
+                }).verifyComplete();
+    }
+
+    @Test
+    void onlyOwnerReturnsOnceAndReleasesAtExactBoundary() {
+        var returns = new R2dbcReturnOrderWriter(db);
+        var id = insert().block();
+        var end = NOW.plusSeconds(60);
+        assertFalse(returns.returnOrder(id, 2, 100, end).block());
+        assertTrue(returns.returnOrder(id, 1, 100, end).block());
+        assertFalse(returns.returnOrder(id, 1, 100, end.plusSeconds(1)).block());
+        var row = orders(1, ListOrderQuery.Role.LENDER, "returned").getFirst();
+        assertEquals("王小明", row.borrowerDisplayName());
+        assertEquals(end, row.returnedAt());
+        assertEquals(START, row.borrowedAt());
+        assertEquals(1L, db.sql("""
+                SELECT version FROM app_order.loan_records
+                WHERE closed_at = returned_at AND borrower_id IS NULL AND requested_at IS NULL
+                """).map((r, m) -> r.get(0, Long.class)).one().block());
+        assertEquals(ManualLoanConflict.NONE, reader.lockOwnedItem(ITEM, OWNER)
+                .flatMap(item -> reader.findConflict(item.itemId(), BorrowedAt.now(end)))
+                .as(tx::transactional).block());
     }
 }

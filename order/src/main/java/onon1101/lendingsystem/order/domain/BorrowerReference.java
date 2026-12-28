@@ -2,6 +2,7 @@ package onon1101.lendingsystem.order.domain;
 
 import java.util.Objects;
 
+@org.springframework.modulith.NamedInterface("contracts")
 public record BorrowerReference (
     BorrowerRefId borrowerRefId,
     BorrowerNameSnapshot borrowerNameSnapshot

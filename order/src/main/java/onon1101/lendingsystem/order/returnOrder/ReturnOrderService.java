@@ -1,6 +1,7 @@
 package onon1101.lendingsystem.order.returnOrder;
 
 import java.time.Instant;
+import onon1101.lendingsystem.order.domain.LoanStatus;
 import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.order.returnOrder.error.ReturnOrderDomainError;
 import onon1101.lendingsystem.shared.domain.Result;
@@ -59,7 +60,7 @@ public class ReturnOrderService implements ReturnOrderUseCase {
             long actorId,
             ReturnOrderReader.OrderItem item,
             ReturnOrderReader.LockedOrder order) {
-        if (!"borrowed".equals(order.status())) {
+        if (!LoanStatus.fromValue(order.status()).canReturn()) {
             return failure(ReturnOrderDomainError.invalidStatus());
         }
         Instant occurredAt = transitionTimeFor(order);
@@ -74,14 +75,15 @@ public class ReturnOrderService implements ReturnOrderUseCase {
                             }
                             return Result.success(
                                     new ReturnOrderResult(
-                                            command.orderId(), "returned", occurredAt));
+                                            command.orderId(), LoanStatus.RETURNED.value(), occurredAt));
                         });
     }
 
     private Instant transitionTimeFor(ReturnOrderReader.LockedOrder order) {
+        java.util.Objects.requireNonNull(order.borrowedAt(), "Missing borrowing time.");
         Instant occurredAt = clock.now();
-        if (occurredAt.isBefore(order.requestedAt())) {
-            occurredAt = order.requestedAt();
+        if (occurredAt.isBefore(order.borrowedAt())) {
+            occurredAt = order.borrowedAt();
         }
         if (occurredAt.isBefore(order.updatedAt())) {
             occurredAt = order.updatedAt();

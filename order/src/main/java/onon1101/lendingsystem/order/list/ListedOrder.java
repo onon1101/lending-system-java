@@ -8,10 +8,16 @@ public record ListedOrder(
         String itemId,
         String itemName,
         String borrowerId,
+        String borrowerRefId,
         String borrowerUsername,
+        String borrowerDisplayName,
         String lenderId,
         String lenderUsername,
+        String source,
         String status,
         LocalDate plannedBorrowDate,
         LocalDate plannedReturnDate,
-        Instant requestedAt) {}
+        Instant requestedAt,
+        Instant borrowedAt,
+        Instant returnedAt,
+        Instant createdAt) {}

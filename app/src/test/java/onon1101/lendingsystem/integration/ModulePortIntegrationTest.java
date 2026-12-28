@@ -85,9 +85,17 @@ class ModulePortIntegrationTest {
                     VALUES (801, 701, 901, 'Guest', 'third', 'manual', 'borrowed', NULL, CURRENT_TIMESTAMP)
                     """).then())
                     .then(orders.findForUser(701, new ListOrderQuery(ListOrderQuery.Role.LENDER, null, page))
-                            .single().doOnNext(order -> {
+                            .collectList().doOnNext(rows -> {
+                                assertEquals(2, rows.size());
+                                var manual = rows.stream().filter(o -> o.source().equals("manual")).findFirst().orElseThrow();
+                                assertEquals("Guest", manual.borrowerDisplayName());
+                                assertNull(manual.borrowerId());
+                                assertNull(manual.requestedAt());
+                                assertEquals(ids.encode(ExternalIdCodec.Resource.BORROWER, 901L), manual.borrowerRefId());
+                                var order = rows.stream().filter(o -> o.source().equals("request")).findFirst().orElseThrow();
                                 assertEquals("membera", order.lenderUsername());
                                 assertEquals("memberb", order.borrowerUsername());
+                                assertEquals("memberb", order.borrowerDisplayName());
                             }))
                     .then(history.findForOwner(item, 702, page).hasElement())
                     .doOnNext(found -> assertFalse(found))

@@ -40,3 +40,9 @@ npm run build
 You can preview the production build with `npm run preview`.
 
 > To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+
+### 借閱者管理瀏覽器測試
+
+在 frontend 目錄執行 `npm ci` 和 `npm test`。測試會先建置前端，再啟動本機預覽，
+使用 Playwright Core 操作已安裝的 Google Chrome。也可透過環境變數
+`CHROME_PATH` 指定 Chromium 執行檔。測試攔截 API 請求並回傳模擬資料，無須啟動後端。

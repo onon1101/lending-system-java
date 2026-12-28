@@ -8,5 +8,6 @@ public interface LockItemUseCase {
     /** Caller holds the transaction until the loan transition completes. */
     Mono<LockedItem> lock(ItemId id, Long requiredOwnerId);
 
+    @org.springframework.modulith.NamedInterface("input")
     record LockedItem(ItemId id, long ownerId, String name, String status) {}
 }

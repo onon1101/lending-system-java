@@ -3,6 +3,7 @@ package onon1101.lendingsystem.borrower.domain;
 /**
  * 借閱者顯示名稱。
  */
+@org.springframework.modulith.NamedInterface("contracts")
 public record BorrowerDisplayName(String value) {
 
     private static final int MAX_LENGTH = 100;

@@ -7,7 +7,9 @@ import reactor.core.publisher.Mono;
 
 @org.springframework.modulith.NamedInterface("input")
 public interface UserDirectoryUseCase {
+    @org.springframework.modulith.NamedInterface("input")
     record Account(UserId id, String username, String email, String status) {}
+    @org.springframework.modulith.NamedInterface("input")
     record Profile(String username, boolean active) {}
 
     Mono<Account> byId(UserId id);

@@ -3,6 +3,7 @@ package onon1101.lendingsystem.order.domain;
 /**
  * 借閱紀錄所引用的物品識別碼。
  */
+@org.springframework.modulith.NamedInterface("contracts")
 public record ItemId(long value) {
 
     public ItemId {

@@ -24,26 +24,38 @@ public record ListOrderResponse(List<OrderResponse> orders, PaginationResponse p
             String itemId,
             String itemName,
             String borrowerId,
+            String borrowerRefId,
             String borrowerUsername,
+            String borrowerDisplayName,
             String lenderId,
             String lenderUsername,
+            String source,
             String status,
             LocalDate plannedBorrowDate,
             LocalDate plannedReturnDate,
-            Instant requestedAt) {
+            Instant requestedAt,
+            Instant borrowedAt,
+            Instant returnedAt,
+            Instant createdAt) {
         public static OrderResponse from(ListedOrder order) {
             return new OrderResponse(
                     order.orderId(),
                     order.itemId(),
                     order.itemName(),
                     order.borrowerId(),
+                    order.borrowerRefId(),
                     order.borrowerUsername(),
+                    order.borrowerDisplayName(),
                     order.lenderId(),
                     order.lenderUsername(),
+                    order.source(),
                     order.status(),
                     order.plannedBorrowDate(),
                     order.plannedReturnDate(),
-                    order.requestedAt());
+                    order.requestedAt(),
+                    order.borrowedAt(),
+                    order.returnedAt(),
+                    order.createdAt());
         }
     }
 }

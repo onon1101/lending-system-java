@@ -42,8 +42,8 @@
 
         <dl class="mt-3 grid gap-3 border-t border-slate-700 pt-3 text-sm text-slate-100 sm:grid-cols-2">
           <div><dt class="text-slate-300">訂單編號</dt><dd class="break-all">{order.orderId}</dd></div>
-          <div><dt class="text-slate-300">申請時間</dt><dd>{formatDate(order.requestedAt)}</dd></div>
-          <div><dt class="text-slate-300">借用人</dt><dd class="break-words">{order.borrowerUsername}</dd></div>
+          <div><dt class="text-slate-300">{order.source === 'manual' ? '手動借閱時間' : '申請時間'}</dt><dd>{formatDate(order.requestedAt ?? order.borrowedAt ?? order.createdAt)}</dd></div>
+          <div><dt class="text-slate-300">借用人</dt><dd class="break-words">{order.borrowerDisplayName ?? order.borrowerUsername}</dd></div>
           <div><dt class="text-slate-300">出借人</dt><dd class="break-words">{order.lenderUsername}</dd></div>
         </dl>
       </details>

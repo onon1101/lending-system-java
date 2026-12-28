@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ManualLoanLink from "$lib/features/orders/components/ManualLoanLink.svelte";
   import type { ItemDetail } from "../../types/item.types";
   import {
     getAvailabilityClass,
@@ -60,6 +61,7 @@
           申請借閱
         </a>
       {:else}
+        <ManualLoanLink {item} />
         <ItemDetailShare itemId={item.itemId} />
       {/if}
     {/if}

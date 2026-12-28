@@ -32,15 +32,28 @@ class ApiEndpointCoverageTests extends AbstractApiIntegrationTest {
                     "POST /api/v1/borrowers/create",
                     "GET /api/v1/borrowers",
                     "POST /api/v1/borrowers/update",
+                    "PUT /api/v1/borrowers/{borrowerId}/account",
+                    "GET /api/v1/orders",
+                    "POST /api/v1/orders/create",
+                    "POST /api/v1/orders/manual",
+                    "POST /api/v1/orders/{orderId}/approve",
+                    "POST /api/v1/orders/{orderId}/borrow",
+                    "POST /api/v1/orders/{orderId}/cancel",
+                    "POST /api/v1/orders/{orderId}/reject",
+                    "POST /api/v1/orders/{orderId}/return",
+                    "GET /api/v1/items/{itemId}/loan-history",
+                    "GET /api/v1/items/list/public",
+                    "GET /api/v1/items/list/public/{itemId}",
                     "POST /api/v1/item/delete",
                     "GET /api/v1/item/retrieve/{itemId}",
                     "GET /api/v1/items",
-                    "POST /api/v1/items/{itemId}/cover",
-                    "POST /api/v1/items/{itemId}/images",
                     "POST /api/v1/items/create",
                     "POST /api/v1/items/update",
                     "POST /api/v1/user/register",
                     "GET /api/v1/user/whoami");
+
+    @org.springframework.beans.factory.annotation.Value("${lending.rustfs.enabled:false}")
+    private boolean uploadsEnabled;
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping") private RequestMappingHandlerMapping mappings;
@@ -53,9 +66,14 @@ class ApiEndpointCoverageTests extends AbstractApiIntegrationTest {
                         .flatMap(entry -> endpoints(entry.getKey()).stream())
                         .collect(Collectors.toSet());
 
+        var expected = new java.util.HashSet<>(BUSINESS_API_INVENTORY);
+        if (uploadsEnabled) {
+            expected.add("POST /api/v1/items/{itemId}/cover");
+            expected.add("POST /api/v1/items/{itemId}/images");
+        }
         assertThat(actual)
                 .as("Review the API change and update the business endpoint inventory")
-                .containsExactlyInAnyOrderElementsOf(BUSINESS_API_INVENTORY);
+                .containsExactlyInAnyOrderElementsOf(expected);
     }
 
     private static boolean isBusinessController(HandlerMethod handler) {

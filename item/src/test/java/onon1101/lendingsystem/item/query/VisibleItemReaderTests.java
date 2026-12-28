@@ -50,18 +50,20 @@ class VisibleItemReaderTests {
                 .rowsUpdated()
                 .block();
         execute(db, "INSERT INTO app_item.item_media VALUES (1, 'gallery', 1, 'image')");
-        var shared = new R2dbcVisibleItemReader(db, codec,
-                ids -> Mono.just(ids.contains(7L)
+        ItemOwnerReader owners = ids -> Mono.just(ids.contains(7L)
                         ? Map.of(7L, new ItemOwnerReader.Owner("owner", "active".equals(ownerStatus)))
-                        : Map.of()));
+                        : Map.of());
+        var shared = new R2dbcVisibleItemReader(db, codec, owners);
+        var catalog = new onon1101.lendingsystem.item.publicList.R2dbcPublicListItemReader(db, codec, owners);
+        var query = new onon1101.lendingsystem.item.publicList.PublicListItemsQuery(new PageSpec(0, 20));
+        boolean published = itemStatus.equals("available") && ownerStatus.equals("active");
+        assertThat(catalog.findAllPublicItems(query).collectList().block()).hasSize(published ? 1 : 0);
+        assertThat(catalog.findPublicItem(id).hasElement().block()).isEqualTo(published);
         var listReader = new R2dbcListItemsReader(shared);
         var detailReader = new R2dbcRetrieveItemReader(shared);
         for (long viewerId : new long[] {7, 8}) {
             boolean expected =
-                    !itemStatus.equals("archived")
-                            && (viewerId == 7
-                                    || (itemStatus.equals("available")
-                                            && ownerStatus.equals("active")));
+                    viewerId == 7 && !itemStatus.equals("archived");
             var items =
                     listReader
                             .findVisibleItems(viewerId, new ListItemsQuery(new PageSpec(0, 20)))

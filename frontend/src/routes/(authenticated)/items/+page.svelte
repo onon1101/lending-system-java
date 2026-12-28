@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ManualLoanLink from "$lib/features/orders/components/ManualLoanLink.svelte";
   import { onMount } from "svelte";
   import { listItems } from "$lib/features/items";
   import type { ItemDetail } from "$lib/features/items/types/item.types";
@@ -93,7 +94,10 @@
     {:else}
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {#each items as item (item.itemId)}
-          <ItemCard {item} />
+          <div class="flex min-w-0 flex-col items-start gap-2">
+            <div class="w-full"><ItemCard {item} /></div>
+            <ManualLoanLink {item} />
+          </div>
         {/each}
       </div>
     {/if}

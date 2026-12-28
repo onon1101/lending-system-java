@@ -3,6 +3,7 @@ package onon1101.lendingsystem.user.domain;
 /**
  * 系統使用者識別碼。
  */
+@org.springframework.modulith.NamedInterface("contracts")
 public record UserId(long value) {
 
     public UserId {

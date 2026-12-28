@@ -61,7 +61,7 @@ export function getOrderPresentation(order: Order, role: OrderRole) {
       ? statusTones[status]
       : 'bg-slate-800 text-slate-200',
     counterpartyLabel: isBorrower ? '出借人' : '借用人',
-    counterparty: isBorrower ? order.lenderUsername : order.borrowerUsername,
+    counterparty: isBorrower ? order.lenderUsername : order.borrowerDisplayName ?? order.borrowerUsername,
     pendingMessage:
       status === 'pending'
         ? (isBorrower ? '等待出借人審核' : '申請待審核')
@@ -69,8 +69,8 @@ export function getOrderPresentation(order: Order, role: OrderRole) {
   };
 }
 
-export function createOrdersPage() {
-  let role = $state<OrderRole>('borrower');
+export function createOrdersPage(initialRole: OrderRole = 'borrower') {
+  let role = $state<OrderRole>(initialRole);
   let status = $state<StatusFilter>('');
   let pageIndex = $state(0);
   let reloadCount = $state(0);

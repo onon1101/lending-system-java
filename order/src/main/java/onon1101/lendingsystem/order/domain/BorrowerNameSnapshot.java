@@ -6,6 +6,7 @@ package onon1101.lendingsystem.order.domain;
  * <p>建立借閱紀錄後，借閱者顯示名稱的變更
  * 不應影響已保存的歷史名稱。</p>
  */
+@org.springframework.modulith.NamedInterface("contracts")
 public record BorrowerNameSnapshot(String value) {
 
     private static final int MAX_LENGTH = 100;

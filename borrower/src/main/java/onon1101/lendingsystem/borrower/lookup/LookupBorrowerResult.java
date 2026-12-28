@@ -11,6 +11,7 @@ import java.util.Objects;
  * @param borrowerId 借閱者識別碼
  * @param displayName 借閱者目前的顯示名稱
  */
+@org.springframework.modulith.NamedInterface("contracts")
 public record LookupBorrowerResult(
         BorrowerId borrowerId,
         BorrowerDisplayName displayName

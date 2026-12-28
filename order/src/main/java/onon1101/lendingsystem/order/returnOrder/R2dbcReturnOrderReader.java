@@ -43,7 +43,7 @@ public class R2dbcReturnOrderReader implements ReturnOrderReader {
         return databaseClient
                 .sql(
                         """
-                        SELECT id, status, requested_at, updated_at
+                        SELECT id, status, borrowed_at, updated_at
                         FROM app_order.loan_records
                         WHERE id = :orderId
                           AND lender_id = :lenderId
@@ -58,11 +58,8 @@ public class R2dbcReturnOrderReader implements ReturnOrderReader {
                                 new LockedOrder(
                                         Objects.requireNonNull(row.get("id", Long.class)),
                                         Objects.requireNonNull(row.get("status", String.class)),
-                                        Objects.requireNonNull(
-                                                        row.get(
-                                                                "requested_at",
-                                                                OffsetDateTime.class))
-                                                .toInstant(),
+                                        java.util.Optional.ofNullable(row.get("borrowed_at", OffsetDateTime.class))
+                                                .map(OffsetDateTime::toInstant).orElse(null),
                                         Objects.requireNonNull(
                                                         row.get("updated_at", OffsetDateTime.class))
                                                 .toInstant()))

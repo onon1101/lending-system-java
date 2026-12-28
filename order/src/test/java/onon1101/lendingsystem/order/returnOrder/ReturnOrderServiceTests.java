@@ -115,4 +115,48 @@ class ReturnOrderServiceTests {
         order("borrowed");
         assertTrue(execute().isSuccess());
     }
+
+    private void locked(String status, Instant borrowed, Instant updated) {
+        when(reader.findOrderForUpdate(orderId, 10L, 20L)).thenReturn(Mono.just(
+                new ReturnOrderReader.LockedOrder(30L, status, borrowed, updated)));
+    }
+
+    @Test
+    void returnsManualWithoutRequestTime() {
+        locked("borrowed", now.minusSeconds(3600), now.minusSeconds(10));
+        assertTrue(execute().isSuccess());
+        verify(writer).returnOrder(30L, 10L, 20L, now);
+    }
+
+    @Test
+    void respectsBorrowingTime() {
+        var start = now.plusSeconds(60);
+        locked("borrowed", start, now);
+        when(writer.returnOrder(30L, 10L, 20L, start)).thenReturn(Mono.just(true));
+        assertTrue(execute().isSuccess());
+        verify(writer).returnOrder(30L, 10L, 20L, start);
+    }
+
+    @Test
+    void respectsUpdateTime() {
+        var update = now.plusSeconds(60);
+        locked("borrowed", now, update);
+        when(writer.returnOrder(30L, 10L, 20L, update)).thenReturn(Mono.just(true));
+        assertTrue(execute().isSuccess());
+        verify(writer).returnOrder(30L, 10L, 20L, update);
+    }
+
+    @Test
+    void pendingDoesNotRequireBorrowedAt() {
+        locked("pending", null, now);
+        assertEquals("Order.InvalidStatus", execute().match(value -> "success", code -> code));
+        verifyNoInteractions(writer);
+    }
+
+    @Test
+    void rejectsCorruptBorrowedRecord() {
+        locked("borrowed", null, now);
+        assertThrows(NullPointerException.class, this::execute);
+        verifyNoInteractions(writer);
+    }
 }

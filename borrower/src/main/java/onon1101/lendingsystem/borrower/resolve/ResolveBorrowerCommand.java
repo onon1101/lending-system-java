@@ -6,6 +6,7 @@ import onon1101.lendingsystem.shared.command.Command;
 
 import java.util.Objects;
 
+@org.springframework.modulith.NamedInterface("contracts")
 public record ResolveBorrowerCommand(
         OwnerId ownerId,
         LinkedUserId linkedUserId

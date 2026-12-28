@@ -3,6 +3,7 @@ package onon1101.lendingsystem.borrower.domain;
 /**
  * 借閱者所關聯的系統帳號識別碼。
  */
+@org.springframework.modulith.NamedInterface("contracts")
 public record LinkedUserId(long value) {
 
     public LinkedUserId {

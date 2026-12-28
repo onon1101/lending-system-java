@@ -11,6 +11,7 @@ import java.util.Objects;
  * @param ownerId 借閱者名單擁有者
  * @param borrowerId 借閱者識別碼
  */
+@org.springframework.modulith.NamedInterface("contracts")
 public record LookupBorrowerQuery(
         OwnerId ownerId,
         BorrowerId borrowerId

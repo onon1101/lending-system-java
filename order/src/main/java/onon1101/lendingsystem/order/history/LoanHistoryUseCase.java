@@ -9,6 +9,7 @@ import reactor.core.publisher.Mono;
 
 @org.springframework.modulith.NamedInterface("input")
 public interface LoanHistoryUseCase {
+    @org.springframework.modulith.NamedInterface("input")
     record Entry(long loanId, String borrowerName, String status, Instant borrowedAt, Instant returnedAt) {}
     Mono<List<Entry>> forLender(ItemId item, LenderId lender, PageSpec page);
 }

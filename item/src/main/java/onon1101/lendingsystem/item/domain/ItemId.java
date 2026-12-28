@@ -1,5 +1,6 @@
 package onon1101.lendingsystem.item.domain;
 
+@org.springframework.modulith.NamedInterface("contracts")
 public record ItemId(long value) {
 
     public ItemId {

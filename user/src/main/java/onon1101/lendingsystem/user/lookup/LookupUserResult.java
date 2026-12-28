@@ -4,6 +4,7 @@ import onon1101.lendingsystem.user.domain.UserId;
 
 import java.util.Objects;
 
+@org.springframework.modulith.NamedInterface("contracts")
 public record LookupUserResult(
         UserId userId,
         String username

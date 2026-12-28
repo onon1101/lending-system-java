@@ -3,6 +3,7 @@ package onon1101.lendingsystem.borrower.domain;
 /**
  * 借閱者名單擁有者識別碼。
  */
+@org.springframework.modulith.NamedInterface("contracts")
 public record OwnerId(long value) {
 
     public OwnerId {
