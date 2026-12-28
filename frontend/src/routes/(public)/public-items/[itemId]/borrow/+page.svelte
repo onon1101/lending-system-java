@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BackLink from "$lib/shared/components/navigation/BackLink.svelte";
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
@@ -73,6 +74,7 @@
 
 {#if ready}
   <section class="mx-auto max-w-lg space-y-6">
+    <BackLink href={`/public-items/${page.params.itemId}`} label="返回物品詳細頁" />
     <h1 class="text-2xl font-bold">申請借閱</h1>
 
     {#if submitted}

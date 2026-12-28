@@ -30,6 +30,7 @@ public record ListOrderQuery(
     }
 
     public enum Role {
+        ALL,
         BORROWER,
         LENDER
     }

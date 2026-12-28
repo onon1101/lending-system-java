@@ -13,6 +13,7 @@ public record CreateManualLoanCommand(
         ItemId itemId,
         BorrowerRefId borrowerRefId,
         Instant borrowedAt,
+        Instant returnedAt,
         String note
 ) implements Command {
 

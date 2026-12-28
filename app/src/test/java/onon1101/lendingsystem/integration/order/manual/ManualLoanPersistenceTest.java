@@ -117,7 +117,23 @@ class ManualLoanPersistenceTest {
         return ManualLoan.create(ITEM, OWNER, OWNER,
                 new BorrowerReference(BorrowerRefId.of(ref), BorrowerNameSnapshot.of("王小明")),
                 ItemNameSnapshot.of("相機"), LoanNote.of("含電池及充電器"),
-                BorrowedAt.of(START, NOW), NOW);
+                BorrowedAt.of(START, NOW), null, NOW);
+    }
+
+    @Test
+    void historicalLoanCanEndExactlyWhenTheNextLoanStarts() {
+        var before = START.minusSeconds(60);
+        var start = BorrowedAt.of(before, NOW);
+        var adjacent = ReturnedAt.of(START, before, NOW);
+        var overlap = ReturnedAt.of(START.plusSeconds(1), before, NOW);
+        StepVerifier.create(reader.lockOwnedItem(ITEM, OWNER)
+                        .flatMap(item -> insert())
+                        .thenMany(reactor.core.publisher.Flux.concat(
+                                reader.findConflict(ITEM, start, adjacent),
+                                reader.findConflict(ITEM, start, overlap)))
+                        .as(tx::transactional))
+                .expectNext(ManualLoanConflict.NONE, ManualLoanConflict.HISTORY_OVERLAP)
+                .verifyComplete();
     }
 
     private Mono<Long> insert() {
@@ -150,7 +166,7 @@ class ManualLoanPersistenceTest {
 
     private void checkConflict(Mono<?> setup, ManualLoanConflict expected) {
         StepVerifier.create(setup.then(reader.lockOwnedItem(ITEM, OWNER))
-                        .flatMap(item -> reader.findConflict(item.itemId(), BorrowedAt.of(START, NOW)))
+                        .flatMap(item -> reader.findConflict(item.itemId(), BorrowedAt.of(START, NOW), null))
                         .as(tx::transactional))
                 .expectNext(expected).verifyComplete();
     }
@@ -343,7 +359,7 @@ class ManualLoanPersistenceTest {
                 WHERE closed_at = returned_at AND borrower_id IS NULL AND requested_at IS NULL
                 """).map((r, m) -> r.get(0, Long.class)).one().block());
         assertEquals(ManualLoanConflict.NONE, reader.lockOwnedItem(ITEM, OWNER)
-                .flatMap(item -> reader.findConflict(item.itemId(), BorrowedAt.now(end)))
+                .flatMap(item -> reader.findConflict(item.itemId(), BorrowedAt.now(end), null))
                 .as(tx::transactional).block());
     }
 }

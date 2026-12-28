@@ -33,6 +33,9 @@ public final class CreateManualLoanErrorMapper {
                     HttpStatus.CONFLICT;
 
             case CreateManualLoanDomainError.BORROWED_AT_IN_FUTURE,
+                 CreateManualLoanDomainError.BORROWED_AT_REQUIRED,
+                 CreateManualLoanDomainError.RETURNED_AT_IN_FUTURE,
+                 CreateManualLoanDomainError.RETURNED_AT_BEFORE_BORROWED_AT,
                  CreateManualLoanDomainError.NOTE_TOO_LONG ->
 
                     HttpStatus.BAD_REQUEST;

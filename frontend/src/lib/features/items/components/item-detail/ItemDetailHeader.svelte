@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AppIcon from "$lib/features/dashboard/components/AppIcon.svelte";
   import ManualLoanLink from "$lib/features/orders/components/ManualLoanLink.svelte";
   import type { ItemDetail } from "../../types/item.types";
   import {
@@ -12,14 +13,19 @@
     publicView = false,
     editing = false,
     onedit,
+    oneditcover,
   }: {
     item: ItemDetail;
     publicView?: boolean;
     editing?: boolean;
     onedit: () => void;
+    oneditcover: () => void;
   } = $props();
 
   const canEdit = $derived(!publicView && item.ownedByCurrentUser);
+  const coverLabel = $derived(item.imageUrl ? "更換圖片" : "新增圖片");
+  const actionClass =
+    "inline-flex size-11 items-center justify-center rounded-lg border border-white/15 text-slate-200 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-sky-400";
 </script>
 
 <header class="space-y-4">
@@ -35,16 +41,6 @@
     {#if item.ownedByCurrentUser}
       <span class="text-xs text-slate-400">你的物品</span>
     {/if}
-
-    {#if canEdit && !editing}
-      <button
-        type="button"
-        onclick={onedit}
-        class="ml-auto rounded-lg px-2 py-2 text-sm font-medium text-sky-300 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-sky-400"
-      >
-        編輯物品
-      </button>
-    {/if}
   </div>
 
   {#if !editing}
@@ -52,18 +48,39 @@
       {item.name}
     </h1>
 
-    {#if item.availability === "AVAILABLE"}
-      {#if publicView}
+    <nav aria-label="物品操作" class="flex flex-wrap items-center gap-2.5">
+      {#if canEdit}
+        <button type="button" class={actionClass} aria-label="編輯物品" title="編輯物品" onclick={onedit}>
+          <AppIcon name="edit" />
+        </button>
+        <ManualLoanLink {item} iconOnly fromDetail />
+        <button
+          type="button"
+          class={actionClass}
+          aria-label={coverLabel}
+          title={coverLabel}
+          onclick={oneditcover}
+        >
+          <AppIcon name={item.imageUrl ? "image" : "plus"} />
+        </button>
+      {:else if publicView && item.availability === "AVAILABLE"}
         <a
           href={`/public-items/${encodeURIComponent(item.itemId)}/borrow`}
           class="inline-block rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-sky-400"
         >
           申請借閱
         </a>
-      {:else}
-        <ManualLoanLink {item} />
-        <ItemDetailShare itemId={item.itemId} />
       {/if}
-    {/if}
+
+      <ItemDetailShare itemId={item.itemId} />
+      <a
+        href={`/items/${encodeURIComponent(item.itemId)}/history${publicView ? "?from=public" : ""}`}
+        class={actionClass}
+        aria-label="借閱歷史"
+        title="借閱歷史"
+      >
+        <AppIcon name="history" />
+      </a>
+    </nav>
   {/if}
 </header>

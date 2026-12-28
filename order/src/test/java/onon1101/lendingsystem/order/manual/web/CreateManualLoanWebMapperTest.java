@@ -19,10 +19,10 @@ class CreateManualLoanWebMapperTest {
     private final ExternalIdCodec ids = mock(ExternalIdCodec.class);
     private final CreateManualLoanWebMapper mapper = new CreateManualLoanWebMapper(ids);
     private final CreateManualLoanRequest request =
-            new CreateManualLoanRequest("item-token", "borrower-token", START, "含電池及充電器");
+            new CreateManualLoanRequest("item-token", "borrower-token", START, null, "含電池及充電器");
     private final CreateManualLoanResult result = new CreateManualLoanResult(
             900L, ItemId.of(100), BorrowerRefId.of(200), BorrowerNameSnapshot.of("王小明"),
-            ItemNameSnapshot.of("相機"), LoanSource.MANUAL, LoanStatus.BORROWED, START, NOW);
+            ItemNameSnapshot.of("相機"), LoanSource.MANUAL, LoanStatus.BORROWED, START, null, NOW);
 
     @BeforeEach
     void setUp() {
@@ -35,7 +35,7 @@ class CreateManualLoanWebMapperTest {
 
     @Test
     void mapsRequestToCommand() {
-        assertEquals(new CreateManualLoanCommand(KEY, ItemId.of(100), BorrowerRefId.of(200), START,
+        assertEquals(new CreateManualLoanCommand(KEY, ItemId.of(100), BorrowerRefId.of(200), START, null,
                 "含電池及充電器"), mapper.toCommand(KEY, request));
     }
 
@@ -54,14 +54,14 @@ class CreateManualLoanWebMapperTest {
 
     @Test
     void preservesOptionalFields() {
-        var command = mapper.toCommand(KEY, new CreateManualLoanRequest("item-token", "borrower-token", null, null));
+        var command = mapper.toCommand(KEY, new CreateManualLoanRequest("item-token", "borrower-token", null, null, null));
         assertNull(command.borrowedAt());
         assertNull(command.note());
     }
 
     @Test
     void leavesNormalizationToDomain() {
-        var input = new CreateManualLoanRequest("item-token", "borrower-token", null, "  測試  ");
+        var input = new CreateManualLoanRequest("item-token", "borrower-token", null, null, "  測試  ");
         assertEquals("  測試  ", mapper.toCommand(KEY, input).note());
     }
 
@@ -83,7 +83,7 @@ class CreateManualLoanWebMapperTest {
     @Test
     void mapsResponse() {
         assertEquals(new CreateManualLoanResponse("order-token", "item-token", "borrower-token",
-                "王小明", "相機", "manual", "borrowed", START, NOW), mapper.toResponse(result));
+                "王小明", "相機", "manual", "borrowed", START, null, NOW), mapper.toResponse(result));
     }
 
     @Test

@@ -20,6 +20,7 @@ import onon1101.lendingsystem.infrastructure.security.ExternalIdConfiguration;
 import onon1101.lendingsystem.infrastructure.security.ExternalIdCodec.Resource;
 import onon1101.lendingsystem.order.history.R2dbcLoanHistory;
 import onon1101.lendingsystem.order.list.*;
+import onon1101.lendingsystem.order.manual.idempotency.CreateManualLoanPayload;
 import onon1101.lendingsystem.order.manual.audit.CreateManualLoanAuditPolicy;
 import onon1101.lendingsystem.order.manual.web.*;
 import onon1101.lendingsystem.order.returnOrder.*;
@@ -102,7 +103,7 @@ class ManualLoanPostgresTest {
     }
 
     private CreateManualLoanCommand command(String key, String note) {
-        return new CreateManualLoanCommand(key, ItemId.of(100), BorrowerRefId.of(200), null, note);
+        return new CreateManualLoanCommand(key, ItemId.of(100), BorrowerRefId.of(200), null, null, note);
     }
 
     private void assertSingleWrite() {
@@ -155,7 +156,7 @@ class ManualLoanPostgresTest {
                 new CreateManualLoanController(audited, new CreateManualLoanWebMapper(ids)))
                 .controllerAdvice(new GlobalExceptionHandler()).build();
         var request = new CreateManualLoanRequest(ids.encode(Resource.ITEM, 100),
-                ids.encode(Resource.BORROWER, 200), Instant.parse("2025-01-01T00:00:00Z"), "private");
+                ids.encode(Resource.BORROWER, 200), Instant.parse("2025-01-01T00:00:00Z"), null, "private");
         for (int i = 0; i < 2; i++) {
             http.post().uri("/api/v1/orders/manual").header("Idempotency-Key", "http")
                     .bodyValue(request).exchange().expectStatus().isCreated().expectBody()
@@ -242,5 +243,68 @@ class ManualLoanPostgresTest {
         assertEquals("私人稱呼", history.forLender(ItemId.of(100), LenderId.of(1), page)
                 .block().getLast().borrowerName());
         assertTrue(history.forLender(ItemId.of(100), LenderId.of(2), page).block().isEmpty());
+    }
+
+    @Test
+    void httpBackfillReplaysWithActualReturnAndClosesOnce() {
+        var http = WebTestClient.bindToController(
+                new CreateManualLoanController(service, new CreateManualLoanWebMapper(ids)))
+                .controllerAdvice(new GlobalExceptionHandler()).build();
+        var start = Instant.parse("2025-01-01T00:00:00Z");
+        var end = start.plusSeconds(3600);
+        var request = new CreateManualLoanRequest(ids.encode(Resource.ITEM, 100),
+                ids.encode(Resource.BORROWER, 200), start, end, null);
+        for (int i = 0; i < 2; i++) {
+            http.post().uri("/api/v1/orders/manual").header("Idempotency-Key", "history")
+                    .bodyValue(request).exchange().expectStatus().isCreated().expectBody()
+                    .jsonPath("$.data.status").isEqualTo("returned")
+                    .jsonPath("$.data.returnedAt").isEqualTo(end.toString());
+        }
+        assertThrows(IdempotencyConflictException.class, () -> service.execute(new CreateManualLoanCommand(
+                "history", ItemId.of(100), BorrowerRefId.of(200), start, end.plusSeconds(1), null)).block());
+        assertSingleWrite();
+        assertEquals(end, list(1, ListOrderQuery.Role.LENDER, "returned").getFirst().returnedAt());
+        assertTrue(db.sql("SELECT closed_at = returned_at AND created_at > returned_at FROM app_order.loan_records")
+                .map((row, meta) -> row.get(0, Boolean.class)).one().block());
+        http.post().uri("/api/v1/orders/manual").header("Idempotency-Key", "missing")
+                .bodyValue(new CreateManualLoanRequest(request.itemId(), request.borrowerId(), null, end, null))
+                .exchange().expectStatus().isBadRequest();
+    }
+
+    private CreateManualLoanCommand interval(String key, int start, Integer end) {
+        return new CreateManualLoanCommand(key, ItemId.of(100), BorrowerRefId.of(200),
+                Instant.ofEpochSecond(start), end == null ? null : Instant.ofEpochSecond(end), null);
+    }
+
+    @Test
+    void historicalIntervalsCanTouchButCannotCrossActiveOrReturnedLoans() {
+        assertTrue(service.execute(interval("active", 100, null)).block().isSuccess());
+        assertTrue(service.execute(interval("later", 60, 100)).block().isSuccess());
+        assertTrue(service.execute(interval("earlier", 20, 60)).block().isSuccess());
+        for (var command : List.of(interval("activeOverlap", 101, 120),
+                interval("inside", 30, 40), interval("enclosing", 10, 70),
+                interval("partial", 10, 30), interval("open", 10, null))) {
+            var result = service.execute(command).block();
+            assertEquals(command.returnedAt() == null ? CreateManualLoanDomainError.ACTIVE_LOAN_EXISTS
+                    : CreateManualLoanDomainError.HISTORY_OVERLAP, result.match(v -> "", code -> code));
+        }
+        assertEquals(1, list(1, ListOrderQuery.Role.LENDER, "borrowed").size());
+        assertEquals(2, list(1, ListOrderQuery.Role.LENDER, "returned").size());
+    }
+
+    @Test
+    void replaysReceiptWrittenBeforeReturnedAtWasAdded() {
+        record LegacyPayload(long itemId, long borrowerResult, Instant borrowedAt, String note) {}
+        var json = JsonMapper.builder().build();
+        var original = command("legacy", "note");
+        assertArrayEquals(json.writeValueAsBytes(new LegacyPayload(100, 200, null, "note")),
+                json.writeValueAsBytes(CreateManualLoanPayload.from(original)));
+
+        var first = service.execute(original).block();
+        assertTrue(first.isSuccess());
+        db.sql("UPDATE app_platform.idempotency_records SET response_body = response_body - 'returnedAt'")
+                .then().block();
+        assertEquals(first, service.execute(original).block());
+        assertSingleWrite();
     }
 }

@@ -40,7 +40,7 @@
       initial ? "rounded-full bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-200"
         : "rounded-control bg-brand-soft text-link",
     ]}>
-      {#if initial}{initial}{:else}<AppIcon name={children ? "user" : "package"} size={18} />{/if}
+      {#if initial}{initial}{:else}<AppIcon name={id === "loan-borrower" ? "user" : "package"} size={18} />{/if}
     </span>
     {#if value}
       <span class={[
@@ -62,7 +62,7 @@
       class="mt-2 text-sm text-link hover:underline disabled:opacity-50">載入更多{label}</button>
   {:else if !options.length}
     <p class="mt-2 text-sm text-content-muted">
-      {children ? "尚無借閱者，請先新增借閱者。" : "目前沒有可出借的物品。"}
+      {id === "loan-borrower" ? "尚無借閱者，請先新增借閱者。" : "目前沒有可出借的物品。"}
     </p>
   {/if}
 </div>

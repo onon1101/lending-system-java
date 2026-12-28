@@ -42,13 +42,21 @@
   --danger-soft: light-dark(#fef2f2, #351e28);
 
   /* 尺寸與效果 */
---app-radius-control: 0.5625rem;
---app-radius-panel: 1.125rem;
---app-shadow-panel:
-  0 16px 48px light-dark(rgb(35 75 132 / 6%), rgb(0 0 0 / 16%));
+  --app-radius-control: 0.5625rem;
+  --app-radius-panel: 1.125rem;
+  --app-shadow-panel:
+    0 16px 48px light-dark(rgb(35 75 132 / 6%), rgb(0 0 0 / 16%));
 
   --shadow-panel:
     0 16px 48px light-dark(rgb(35 75 132 / 6%), rgb(0 0 0 / 16%));
+}
+
+:root.scheme-light {
+  color-scheme: light;
+}
+
+:root.scheme-dark {
+  color-scheme: dark;
 }
 
 /* 讓 Tailwind 工具類別使用相同變數 */
@@ -77,13 +85,14 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
 
---radius-control: var(--app-radius-control);
---radius-panel: var(--app-radius-panel);
---shadow-panel: var(--app-shadow-panel);
+  --radius-control: var(--app-radius-control);
+  --radius-panel: var(--app-radius-panel);
+  --shadow-panel: var(--app-shadow-panel);
 }
 
 /* 基礎設定 */
 @layer base {
+
   *,
   *::before,
   *::after {
@@ -228,8 +237,8 @@
     padding: clamp(1.25rem, 3vw, 2rem);
     border: 1px solid var(--border);
     background: var(--surface);
-border-radius: var(--app-radius-panel);
-box-shadow: var(--app-shadow-panel);
+    border-radius: var(--app-radius-panel);
+    box-shadow: var(--app-shadow-panel);
   }
 
   .form-label {
@@ -245,7 +254,7 @@ box-shadow: var(--app-shadow-panel);
     min-height: 3rem;
     padding: 0.75rem 0.875rem;
     border: 1px solid var(--border);
-border-radius: var(--app-radius-control);
+    border-radius: var(--app-radius-control);
     background: var(--field);
     color: var(--text);
     font-size: 1rem;
@@ -289,7 +298,7 @@ border-radius: var(--app-radius-control);
     min-height: 2.75rem;
     padding: 0.625rem 1rem;
     border: 1px solid transparent;
-border-radius: var(--app-radius-control);
+    border-radius: var(--app-radius-control);
     font-size: 0.875rem;
     font-weight: 500;
     line-height: 1.5;
@@ -343,6 +352,7 @@ border-radius: var(--app-radius-control);
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -350,5 +360,41 @@ border-radius: var(--app-radius-control);
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@layer components {
+  .form-message-inline {
+    @apply mt-1 flex min-h-6 items-start gap-2 text-sm text-danger;
+  }
+
+  .form-message-icon {
+    @apply mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-danger text-xs font-semibold text-surface;
+  }
+
+  .alert {
+    @apply mb-5 rounded-xl border p-4 text-sm;
+  }
+
+  .alert-error {
+    @apply border-danger/30 bg-danger-soft text-danger;
+  }
+
+  .alert-success {
+    @apply border-success/30 bg-success-soft text-success;
+  }
+
+  .alert-info {
+    @apply border-brand/30 bg-brand-soft text-link;
+  }
+
+  .toast-panel {
+    @apply flex items-start gap-3 rounded-panel border p-4 shadow-panel;
+  }
+
+  .toast-dismiss {
+    @apply rounded-control px-2 py-1 text-lg leading-none text-content-muted;
+    @apply hover:bg-surface-hover hover:text-content;
+    @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link;
   }
 }

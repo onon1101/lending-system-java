@@ -19,6 +19,9 @@ class CreateManualLoanErrorMapperTest {
                 Arguments.of(CreateManualLoanDomainError.activeLoanExists().code(), HttpStatus.CONFLICT),
                 Arguments.of(CreateManualLoanDomainError.historyOverlap().code(), HttpStatus.CONFLICT),
                 Arguments.of(CreateManualLoanDomainError.borrowedAtInFuture().code(), HttpStatus.BAD_REQUEST),
+                Arguments.of(CreateManualLoanDomainError.BORROWED_AT_REQUIRED, HttpStatus.BAD_REQUEST),
+                Arguments.of(CreateManualLoanDomainError.RETURNED_AT_IN_FUTURE, HttpStatus.BAD_REQUEST),
+                Arguments.of(CreateManualLoanDomainError.RETURNED_AT_BEFORE_BORROWED_AT, HttpStatus.BAD_REQUEST),
                 Arguments.of(CreateManualLoanDomainError.noteTooLong().code(), HttpStatus.BAD_REQUEST));
     }
 

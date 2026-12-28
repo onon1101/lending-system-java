@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { goto } from "$app/navigation";
   import { FormInput, FormLabel, LoadingIndicator, SubmitButton } from "$lib/shared/components";
   import FormMessage from "$lib/shared/components/feedback/FormMessage.svelte";
   import AppIcon from "$lib/features/dashboard/components/AppIcon.svelte";
@@ -7,7 +8,11 @@
   import { ManualLoanPage } from "../manual-loan-page.svelte";
   import LoanSelect from "./LoanSelect.svelte";
 
-  let { initialId }: { initialId: string | null } = $props();
+  let { initialId, returnHref, returnLabel }: {
+    initialId: string | null;
+    returnHref: string;
+    returnLabel: string;
+  } = $props();
   const page = new ManualLoanPage();
   const disabled = $derived(page.submitting || page.completed);
   const items = $derived(page.items.map(i => ({ id: i.itemId, name: i.name })));
@@ -35,12 +40,17 @@
   {:else}
     <form aria-busy={page.submitting} onsubmit={(event) => {
       event.preventDefault();
-      void page.submit();
+      void page.submit(returnHref);
     }}>
       <div class="space-y-5 p-4 sm:p-7">
         <LoanSelect id="loan-item" label="出借物品" options={items} bind:value={page.itemId}
           {disabled} badge="可出借" positive more={page.moreItems}
-          fetching={page.fetching} onMore={() => page.more("item")} />
+          fetching={page.fetching} onMore={() => page.more("item")}>
+          <button type="button" {disabled} onclick={() => goto("/items/create?from=manual-loan")}
+            class="inline-flex items-center gap-1 text-sm font-medium text-link hover:underline">
+            <AppIcon name="plus" size={16} />新增物品
+          </button>
+        </LoanSelect>
 
         <LoanSelect id="loan-borrower" label="借閱者" options={borrowers} bind:value={page.borrowerId}
           {disabled} badge={page.selectedBorrower?.linked ? "已關聯" : "未關聯"}
@@ -70,6 +80,17 @@
 
         <div>
           <div class="mb-2 flex items-center justify-between">
+            <FormLabel for="loan-return-time" class="mb-0">歸還時間</FormLabel>
+            <span class="text-xs text-content-muted">選填</span>
+          </div>
+          <FormInput id="loan-return-time" type="datetime-local" bind:value={page.returnedAt}
+            min={page.borrowedAt || undefined} max={page.maxTime} {disabled}
+            onfocus={() => page.refreshMax()} class="min-w-0" />
+          <p class="mt-2 text-xs text-content-muted">留空表示尚未歸還；填寫時須指定借閱時間。</p>
+        </div>
+
+        <div>
+          <div class="mb-2 flex items-center justify-between">
             <FormLabel for="loan-note" class="mb-0">備註</FormLabel>
             <span class="text-xs text-content-muted">選填</span>
           </div>
@@ -87,7 +108,9 @@
             fill="none" stroke="currentColor" stroke-width="1.8">
             <circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7v2" />
           </svg>
-          建立後，物品會直接標示為「借閱中」，無需借閱者確認。
+          {page.returnedAt
+            ? "建立後，借閱紀錄會標示為「已歸還」，無需借閱者確認。"
+            : "建立後，物品會直接標示為「借閱中」，無需借閱者確認。"}
         </p>
         {#if page.completed}
           <p role="status" class="text-success">{page.error || "借閱紀錄已建立。"}</p>
@@ -97,8 +120,8 @@
       </div>
       <footer class="flex justify-end gap-3 border-t border-border p-4 sm:px-7">
         {#if !page.submitting}
-          <a href="/orders?role=lender" class="button button-secondary flex-1 sm:flex-none">
-            {page.completed ? "返回借閱管理" : "取消"}
+          <a href={returnHref} class="button button-secondary flex-1 sm:flex-none">
+            {page.completed ? returnLabel : "取消"}
           </a>
         {/if}
         {#if !page.completed}

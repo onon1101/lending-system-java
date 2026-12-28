@@ -13,6 +13,9 @@ const messages: Record<string, string> = {
   "Order.Manual.ActiveLoanExists": "此物品已有進行中的借閱紀錄。",
   "Order.Manual.HistoryOverlap": "借閱時間與既有紀錄重疊，請重新選擇時間。",
   "Order.Manual.BorrowedAtInFuture": "借閱時間不能晚於現在。",
+  "Order.Manual.BorrowedAtRequired": "填寫歸還時間時，請同時指定借閱時間。",
+  "Order.Manual.ReturnedAtInFuture": "歸還時間不能晚於現在。",
+  "Order.Manual.ReturnedAtBeforeBorrowedAt": "歸還時間不能早於借閱時間。",
   "Order.Manual.NoteTooLong": "備註不能超過 2,000 個字元。",
   "Borrower.InvalidDisplayName": "請輸入有效的借閱者名稱。",
   "Idempotency.InvalidKey": "操作識別碼無效，請重新整理頁面。",
@@ -50,6 +53,7 @@ export class ManualLoanPage {
   itemId = $state("");
   borrowerId = $state("");
   borrowedAt = $state("");
+  returnedAt = $state("");
   maxTime = $state("");
   note = $state("");
   loading = $state(true);
@@ -169,16 +173,31 @@ export class ManualLoanPage {
     }
   }
 
-  async submit() {
+  async submit(returnHref: string) {
     if (!this.ready) return;
     const time = this.borrowedAt ? new Date(this.borrowedAt) : null;
     if (time && (!Number.isFinite(time.getTime()) || time.getTime() > Date.now())) {
       this.error = "請輸入不晚於現在的有效借閱時間。";
       return;
     }
+    const returnedTime = this.returnedAt ? new Date(this.returnedAt) : null;
+    if (returnedTime && !time) {
+      this.error = "填寫歸還時間時，請同時指定借閱時間。";
+      return;
+    }
+    if (returnedTime && (!Number.isFinite(returnedTime.getTime()) || returnedTime.getTime() > Date.now())) {
+      this.error = "請輸入不晚於現在的有效歸還時間。";
+      return;
+    }
+    if (returnedTime && time && returnedTime.getTime() < time.getTime()) {
+      this.error = "歸還時間不能早於借閱時間。";
+      return;
+    }
     const body = {
       itemId: this.itemId, borrowerId: this.borrowerId,
-      borrowedAt: time?.toISOString() ?? null, note: this.note.trim(),
+      borrowedAt: time?.toISOString() ?? null,
+      returnedAt: returnedTime?.toISOString() ?? null,
+      note: this.note.trim(),
     };
     this.error = "";
     this.submitting = true;
@@ -192,8 +211,8 @@ export class ManualLoanPage {
       this.submitting = false;
     }
     if (!this.controller.signal.aborted) {
-      await goto("/orders?role=lender").catch(() => {
-        this.error = "借閱已建立，請返回借閱管理查看。";
+      await goto(returnHref).catch(() => {
+        this.error = "借閱已建立，請使用下方按鈕返回。";
       });
     }
   }

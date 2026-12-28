@@ -1,56 +1,84 @@
 <script lang="ts">
-  import { Alert, LoadingIndicator } from '$lib/shared/components';
-  import { formatDate } from '$lib/shared/utils/format-date';
-  import { getItemLoanHistory, type ItemLoanHistoryResponse } from '../api/get-item-loan-history';
+  import { onMount } from "svelte";
+  import { Alert, LoadingIndicator } from "$lib/shared/components";
+  import { formatDate } from "$lib/shared/utils/format-date";
+  import { getItemLoanHistory, type ItemLoanHistoryResponse } from "../api/get-item-loan-history";
 
   let { itemId }: { itemId: string } = $props();
-  let page = $state(0);
-  let history = $state<ItemLoanHistoryResponse | null>(null);
-  let errorMessage = $state('');
+  let entries = $state<ItemLoanHistoryResponse["entries"]>([]);
+  let page = 0;
+  let hasNext = $state(true);
+  let loading = $state(false);
+  let errorMessage = $state("");
+  let sentinel: HTMLDivElement;
+  const controller = new AbortController();
+
+  async function loadNext() {
+    if (loading || !hasNext || controller.signal.aborted) return;
+    loading = true;
+    errorMessage = "";
+    try {
+      const result = await getItemLoanHistory(itemId, page, controller.signal);
+      if (controller.signal.aborted) return;
+      const known = new Set(entries.map((entry) => entry.orderId));
+      entries = [...entries, ...result.entries.filter((entry) => !known.has(entry.orderId))];
+      hasNext = result.pagination.hasNext;
+      page += 1;
+    } catch {
+      if (!controller.signal.aborted) errorMessage = "無法取得借閱紀錄。";
+    } finally {
+      loading = false;
+    }
+  }
+
+  onMount(() => {
+    void loadNext();
+    return () => controller.abort();
+  });
 
   $effect(() => {
-    const controller = new AbortController();
-    history = null;
-    errorMessage = '';
-
-    void getItemLoanHistory(itemId, page, controller.signal)
-      .then((result) => {
-        if (!controller.signal.aborted) history = result;
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) errorMessage = '無法取得借閱紀錄。';
-      });
-
-    return () => controller.abort();
+    if (loading || errorMessage || !hasNext || !sentinel) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) void loadNext();
+    }, { rootMargin: "200px" });
+    observer.observe(sentinel);
+    return () => observer.disconnect();
   });
 </script>
 
-<section aria-labelledby="loan-history-heading" class="space-y-4 border-t border-white/10 pt-6">
-  <h2 id="loan-history-heading" class="text-lg font-semibold">借閱紀錄</h2>
-  {#if errorMessage}
-    <Alert message={errorMessage} />
-    <button type="button" class="text-sm text-sky-400" onclick={() => (page = Math.max(0, page - 1))} disabled={page === 0}>上一頁</button>
-  {:else if !history}
-    <LoadingIndicator />
-  {:else}
-    {#if history.entries.length === 0}
-      <p class="text-sm text-slate-400">目前沒有借閱紀錄。</p>
-    {:else}
-      <ul class="space-y-3">
-        {#each history.entries as entry (entry.orderId)}
-          <li class="space-y-1 rounded-xl border border-white/10 p-3 text-sm">
-            <p class="break-words">借閱者：{entry.borrowerUsername}</p>
-            <p class="text-slate-300">狀態：{entry.status}</p>
-            <p class="text-slate-400">借出時間：{entry.borrowedAt ? formatDate(entry.borrowedAt) : '尚未借出'}</p>
-            <p class="text-slate-400">歸還時間：{entry.returnedAt ? formatDate(entry.returnedAt) : '尚未歸還'}</p>
+<section aria-labelledby="loan-history-heading" class="mx-auto max-w-3xl space-y-6">
+  <h1 id="loan-history-heading" class="text-2xl font-bold">借閱歷史</h1>
+  {#if entries.length}
+    <ol class="ml-2 space-y-5 border-l-2 border-white/15 pl-6">
+      {#each entries as entry (entry.orderId)}
+        {#if entry.returnedAt}
+          <li class="relative rounded-xl border border-white/10 bg-white/5 p-4">
+            <span class="absolute -left-[33px] top-5 size-4 rounded-full bg-emerald-400"></span>
+            <time datetime={entry.returnedAt} class="text-sm text-slate-300">{formatDate(entry.returnedAt)}</time>
+            <p class="mt-1 break-words text-emerald-300">{entry.borrowerUsername} 已歸還</p>
           </li>
-        {/each}
-      </ul>
-    {/if}
-    <nav aria-label="借閱紀錄分頁" class="flex items-center justify-between text-sm">
-      <button type="button" class="text-sky-400 disabled:text-slate-600" disabled={page === 0} onclick={() => (page -= 1)}>上一頁</button>
-      <span class="text-slate-400">第 {page + 1} 頁</span>
-      <button type="button" class="text-sky-400 disabled:text-slate-600" disabled={!history.pagination.hasNext} onclick={() => (page += 1)}>下一頁</button>
-    </nav>
+        {/if}
+        {#if entry.borrowedAt}
+          <li class="relative rounded-xl border border-white/10 bg-white/5 p-4">
+            <span class="absolute -left-[33px] top-5 size-4 rounded-full bg-sky-400"></span>
+            <time datetime={entry.borrowedAt} class="text-sm text-slate-300">{formatDate(entry.borrowedAt)}</time>
+            <p class="mt-1 break-words text-sky-300">出借給 {entry.borrowerUsername}</p>
+          </li>
+        {/if}
+      {/each}
+    </ol>
+  {:else if !hasNext}
+    <p class="text-slate-400">目前沒有借閱紀錄。</p>
   {/if}
+
+  <div bind:this={sentinel} aria-live="polite">
+    {#if errorMessage}
+      <Alert message={errorMessage} />
+      <button type="button" class="mt-2 text-sky-300" onclick={loadNext}>重新載入</button>
+    {:else if loading}
+      <LoadingIndicator />
+    {:else if !hasNext && entries.length}
+      <p class="text-center text-sm text-slate-400">已顯示全部紀錄</p>
+    {/if}
+  </div>
 </section>

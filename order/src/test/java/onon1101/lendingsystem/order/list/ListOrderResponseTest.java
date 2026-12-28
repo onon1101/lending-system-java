@@ -8,13 +8,14 @@ import onon1101.lendingsystem.web.pagination.PaginationResponse;
 import org.junit.jupiter.api.Test;
 
 class ListOrderResponseTest {
-    private final ListedOrder manual = new ListedOrder("order", "item", "相機", null, "ref",
+    private final ListedOrder manual = new ListedOrder("lender", "order", "item", "相機", null, "ref",
             null, "王小明", "owner", "owner-name", "manual", "borrowed",
             null, null, null, Instant.EPOCH, null, Instant.EPOCH.plusSeconds(10));
 
     @Test
     void manualFields() {
         var response = ListOrderResponse.OrderResponse.from(manual);
+        assertEquals("lender", response.direction());
         assertEquals("manual", response.source());
         assertEquals("borrowed", response.status());
         assertEquals("王小明", response.borrowerDisplayName());

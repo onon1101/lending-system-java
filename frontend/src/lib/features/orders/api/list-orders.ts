@@ -6,6 +6,7 @@ export type OrderStatus = 'pending' | 'approved' | 'borrowed' | 'returned' | 're
 
 export type ListOrdersResponse = {
   orders: {
+    direction: OrderRole;
     orderId: string;
     itemId: string;
     itemName: string;
@@ -28,12 +29,13 @@ export type ListOrdersResponse = {
 };
 
 export function listOrders(
-  role: OrderRole,
+  role: OrderRole | 'all',
   status: OrderStatus | '',
   page = 0,
   signal?: AbortSignal,
 ): Promise<ListOrdersResponse> {
-  const query = new URLSearchParams({ role, page: String(page), size: '20' });
+  const query = new URLSearchParams({ page: String(page), size: '20' });
+  if (role !== 'all') query.set('role', role);
   if (status) query.set('status', status);
   return authenticatedRequest<ListOrdersResponse>(`${API_ROUTES.orders.list}?${query}`, { signal });
 }

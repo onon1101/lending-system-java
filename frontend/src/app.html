@@ -1,7 +1,14 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" class="scheme-dark">
 
 <head>
+	<script>
+		try {
+			if (localStorage.getItem('theme') === 'light') {
+				document.documentElement.classList.replace('scheme-dark', 'scheme-light');
+			}
+		} catch {}
+	</script>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<meta name="text-scale" content="scale" />

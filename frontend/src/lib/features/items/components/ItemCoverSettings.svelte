@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BackLink from "$lib/shared/components/navigation/BackLink.svelte";
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import { Alert, LoadingIndicator } from "$lib/shared/components";
@@ -50,7 +51,7 @@
 </script>
 
 <div class="mx-auto w-full max-w-4xl space-y-6 px-4 py-8 sm:px-6">
-  <a href={detailUrl} class="text-sm text-sky-400 hover:underline">← 返回物品詳細頁</a>
+  <BackLink href={detailUrl} label="返回物品詳細頁" />
   {#if loadError}
     <Alert message={loadError} />
   {:else if !item}

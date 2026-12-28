@@ -22,8 +22,8 @@ export function getOrderActions(role: OrderRole, rawStatus: string): OrderAction
 
 export function actionTone(action: OrderAction) {
   return actions[action].primary
-    ? 'border-blue-300 bg-blue-300 text-slate-950 hover:bg-blue-200'
-    : 'border-rose-400/60 text-rose-200 hover:bg-rose-950';
+    ? 'button button-primary'
+    : 'border-danger text-danger hover:bg-danger-soft';
 }
 
 type Context = {

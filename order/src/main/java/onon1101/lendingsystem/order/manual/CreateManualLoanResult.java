@@ -20,6 +20,7 @@ public record CreateManualLoanResult(
         LoanSource source,
         LoanStatus status,
         Instant borrowedAt,
+        Instant returnedAt,
         Instant createdAt
 ) {
 
@@ -68,6 +69,7 @@ public record CreateManualLoanResult(
                 loan.source(),
                 loan.status(),
                 loan.borrowedAt().value(),
+                loan.returnedAt(),
                 loan.createdAt()
         );
     }

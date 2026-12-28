@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BackLink from "$lib/shared/components/navigation/BackLink.svelte";
   import { resendEmailVerification } from "$lib/features/auth/api/resend-email-verification";
   import { ApiError } from "$lib/infrastructure/http";
   import Toast from "$lib/shared/components/feedback/Toast.svelte";
@@ -68,6 +69,7 @@
 
 {#if errorMessage}
   <Toast
+    title="驗證信寄送失敗"
     message={errorMessage}
     type="error"
     duration={5000}
@@ -77,6 +79,7 @@
 
 {#if message}
   <Toast
+    title="寄送請求已完成"
     {message}
     type="success"
     duration={3000}
@@ -85,6 +88,7 @@
 {/if}
 
 <AuthCard title="重新寄送驗證信" description="輸入註冊時使用的 Email">
+  <BackLink href="/login" label="返回登入" class="mb-4" />
   <form class="space-y-5" onsubmit={submit} novalidate>
     <div>
       <FormLabel for="email">Email</FormLabel>
@@ -108,9 +112,5 @@
     />
   </form>
 
-  <a
-    href="/login"
-    class="mt-6 block text-center text-sm text-sky-400 hover:text-sky-300"
-    >返回登入
-  </a>
+
 </AuthCard>

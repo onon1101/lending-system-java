@@ -21,11 +21,15 @@ public class R2dbcItemHistoryReader implements ItemLoanHistoryReader {
     }
 
     @Override
-    public Mono<List<ItemLoanHistoryEntry>> findForOwner(String itemId, long ownerId, PageSpec page) {
+    public Mono<List<ItemLoanHistoryEntry>> findVisible(String itemId, long viewerId, PageSpec page) {
         long id = ids.decode(ExternalIdCodec.Resource.ITEM, itemId);
-        return db.sql("SELECT id FROM app_item.items WHERE id = :id AND owner_id = :owner")
-                .bind("id", id).bind("owner", ownerId)
-                .map((row, meta) -> ItemId.of(row.get("id", Long.class))).one()
-                .flatMap(item -> loans.forOwner(item, ownerId, page));
+        return db.sql("""
+                SELECT owner_id FROM app_item.items
+                WHERE id = :id AND status <> 'archived'
+                    AND (owner_id = :viewer OR status = 'available')
+                """)
+                .bind("id", id).bind("viewer", viewerId)
+                .map((row, meta) -> row.get("owner_id", Long.class)).one()
+                .flatMap(owner -> loans.forOwner(ItemId.of(id), owner, page));
     }
 }

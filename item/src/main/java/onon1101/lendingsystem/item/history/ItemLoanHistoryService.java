@@ -24,8 +24,8 @@ public class ItemLoanHistoryService implements ItemLoanHistoryUseCase {
     @Override
     public Mono<Result<ItemLoanHistoryResult>> list(String itemId, PageSpec page) {
         return permissionChecker
-                .require("item:history:read:own")
-                .flatMap(user -> historyReader.findForOwner(itemId, user.privateUserId(), page))
+                .require("item:read")
+                .flatMap(user -> historyReader.findVisible(itemId, user.privateUserId(), page))
                 .map(entries -> Result.success(ItemLoanHistoryResult.from(entries, page)))
                 .switchIfEmpty(
                         Mono.fromSupplier(

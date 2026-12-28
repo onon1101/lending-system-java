@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AppIcon from "$lib/features/dashboard/components/AppIcon.svelte";
   import { onDestroy } from "svelte";
   import { shareItem } from "../../utils/share-item";
 
@@ -38,19 +39,21 @@
   type="button"
   onclick={share}
   disabled={sharing}
-  class="rounded-lg border border-white/15 px-4 py-2 text-sm hover:bg-white/5 disabled:opacity-50"
+  aria-label="分享物品"
+  title="分享物品"
+  class="inline-flex size-11 items-center justify-center rounded-lg border border-white/15 hover:bg-white/5 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-sky-400"
 >
-  分享物品
+  <AppIcon name="share" />
 </button>
 
-<div role="status" class="text-sm text-slate-300">
+<div role="status" class="order-last basis-full text-sm text-slate-300 empty:hidden">
   {status}
 </div>
 
 {#if manualUrl}
   <input
     aria-label="分享連結"
-    class="w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-sm"
+    class="order-last w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-sm"
     readonly
     value={manualUrl}
     onfocus={(event) => event.currentTarget.select()}

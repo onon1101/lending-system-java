@@ -67,7 +67,7 @@ class ModulePortIntegrationTest {
     }
 
     @Test
-    void joinsParticipantNamesAndRestrictsHistoryToOwner(
+    void joinsParticipantNamesAndRestrictsHistoryToVisibleItems(
             @Autowired ItemLoanHistoryReader history, @Autowired ListOrderReader orders) {
         var page = new PageSpec(0, 10);
         var item = ids.encode(ExternalIdCodec.Resource.ITEM, 801L);
@@ -97,9 +97,12 @@ class ModulePortIntegrationTest {
                                 assertEquals("memberb", order.borrowerUsername());
                                 assertEquals("memberb", order.borrowerDisplayName());
                             }))
-                    .then(history.findForOwner(item, 702, page).hasElement())
+                    .then(history.findVisible(item, 702, page).single())
+                    .doOnNext(entries -> assertEquals("Guest", entries.getFirst().borrowerUsername()))
+                    .then(db.sql("UPDATE app_item.items SET status = 'unavailable' WHERE id = 801").then())
+                    .then(history.findVisible(item, 702, page).hasElement())
                     .doOnNext(found -> assertFalse(found))
-                    .then(history.findForOwner(item, 701, page).single())
+                    .then(history.findVisible(item, 701, page).single())
                     .doOnNext(entries -> assertEquals("Guest", entries.getFirst().borrowerUsername()));
         }).single().block();
     }

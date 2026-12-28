@@ -1,7 +1,6 @@
 <script lang="ts">
   import { ApiError } from "$lib/infrastructure/http/api-error";
   import {
-    Alert,
     FormInput,
     FormLabel,
     SubmitButton,
@@ -11,6 +10,7 @@
   import { getRegisterErrorMessage } from "../utils/register-error-message";
   import { onDestroy } from "svelte";
   import { goto } from "$app/navigation";
+  import PasswordInput from "$lib/shared/components/forms/PasswordInput.svelte";
 
   let username = $state("");
   let email = $state("");
@@ -103,16 +103,13 @@
       errorMessage = "";
     }}
   />
-{/if}
-
-{#if message}
+{:else if message}
   <Toast
+    title="註冊成功"
     {message}
     type="success"
     duration={3000}
-    onDismiss={() => {
-      errorMessage = "";
-    }}
+    onDismiss={() => (message = "")}
   />
 {/if}
 
@@ -138,24 +135,14 @@
     />
   </div>
   <div>
-    <FormLabel for="password">密碼</FormLabel><FormInput
+    <FormLabel for="password">密碼</FormLabel>
+    <PasswordInput
       id="password"
-      type="password"
       bind:value={password}
       autocomplete="new-password"
       aria-required="true"
+      disabled={isSubmitting}
     />
   </div>
   <SubmitButton {isSubmitting} label="建立帳號" />
 </form>
-
-{#if message}
-  <Toast
-    {message}
-    type="success"
-    duration={3000}
-    onDismiss={() => {
-      message = "";
-    }}
-  />
-{/if}

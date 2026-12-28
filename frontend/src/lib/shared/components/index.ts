@@ -8,3 +8,4 @@ export { default as PasswordVisibilityIcon } from './forms/PasswordVisibilityIco
 export { default as SubmitButton } from './forms/SubmitButton.svelte';
 export { default as AuthCard } from './layout/AuthCard.svelte';
 export { default as PageContainer } from './layout/PageContainer.svelte';
+export { default as BackLink } from "./navigation/BackLink.svelte";

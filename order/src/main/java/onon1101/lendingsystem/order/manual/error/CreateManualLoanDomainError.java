@@ -27,6 +27,10 @@ public final class CreateManualLoanDomainError
     public static final String NOTE_TOO_LONG =
             "Order.Manual.NoteTooLong";
 
+    public static final String BORROWED_AT_REQUIRED = "Order.Manual.BorrowedAtRequired";
+    public static final String RETURNED_AT_IN_FUTURE = "Order.Manual.ReturnedAtInFuture";
+    public static final String RETURNED_AT_BEFORE_BORROWED_AT = "Order.Manual.ReturnedAtBeforeBorrowedAt";
+
     private CreateManualLoanDomainError(
             String code,
             String message
@@ -90,6 +94,12 @@ public final class CreateManualLoanDomainError
             case BORROWED_AT_IN_FUTURE ->
                     borrowedAtInFuture();
 
+            case BORROWED_AT_REQUIRED ->
+                    new CreateManualLoanDomainError(BORROWED_AT_REQUIRED, exception.getMessage());
+            case RETURNED_AT_IN_FUTURE ->
+                    new CreateManualLoanDomainError(RETURNED_AT_IN_FUTURE, exception.getMessage());
+            case RETURNED_AT_BEFORE_BORROWED_AT ->
+                    new CreateManualLoanDomainError(RETURNED_AT_BEFORE_BORROWED_AT, exception.getMessage());
             case NOTE_TOO_LONG ->
                     noteTooLong();
 

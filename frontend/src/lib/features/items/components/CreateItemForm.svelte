@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
+  import { page } from "$app/state";
   import {
     ApiContractError,
     ApiError,
@@ -17,6 +18,7 @@
   import type { CreateItemRequest } from "../types/item.types";
 
   const draft = getItemDraftState();
+  const fromManualLoan = $derived(page.url.searchParams.get("from") === "manual-loan");
 
   let selectedFile = $state<File | null>(null);
   let uploadedFile = $state<File | null>(null);
@@ -77,12 +79,16 @@
           uploadedFile = fileToUpload;
         } catch {
           errorMessage =
-            "物品已建立，但封面上傳失敗。請重試，或取消選圖後前往物品頁面。";
+            "物品已建立，但封面上傳失敗。請重試，或取消選圖後繼續。";
           return;
         }
       }
 
-      await goto(`/items/${createdItemId}`);
+      await goto(
+        fromManualLoan
+          ? `/orders/manual?itemId=${encodeURIComponent(createdItemId!)}`
+          : `/items/${createdItemId}`
+      );
       draft.clear();
     } catch (error) {
       if (createdItemId) {
@@ -149,8 +155,12 @@
     {isSubmitting}
     label={createdItemId
       ? selectedFile && selectedFile !== uploadedFile
-        ? "上傳封面並前往物品頁面"
-        : "前往物品頁面"
+        ? fromManualLoan
+          ? "上傳封面並返回建立借閱"
+          : "上傳封面並前往物品頁面"
+        : fromManualLoan
+          ? "返回建立借閱"
+          : "前往物品頁面"
       : selectedFile
         ? "建立物品並上傳封面"
         : "建立物品"}

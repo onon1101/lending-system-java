@@ -16,10 +16,10 @@ import org.springframework.security.access.AccessDeniedException;
 class CreateManualLoanAuditPolicyTest {
     private final CreateManualLoanAuditPolicy policy = new CreateManualLoanAuditPolicy();
     private final CreateManualLoanCommand command = new CreateManualLoanCommand(
-            "private-key", ItemId.of(100), BorrowerRefId.of(200), null, "私人備註");
+            "private-key", ItemId.of(100), BorrowerRefId.of(200), null, null, "私人備註");
     private final CreateManualLoanResult result = new CreateManualLoanResult(
             900, command.itemId(), command.borrowerRefId(), BorrowerNameSnapshot.of("王小明"),
-            ItemNameSnapshot.of("相機"), LoanSource.MANUAL, LoanStatus.BORROWED, Instant.EPOCH, Instant.EPOCH);
+            ItemNameSnapshot.of("相機"), LoanSource.MANUAL, LoanStatus.BORROWED, Instant.EPOCH, null, Instant.EPOCH);
 
     @Test
     void success() {

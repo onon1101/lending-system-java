@@ -21,6 +21,7 @@ public record CreateManualLoanReceipt(
         String source,
         String status,
         Instant borrowedAt,
+        Instant returnedAt,
         Instant createdAt
 ) implements IdempotencyResult {
 
@@ -36,6 +37,7 @@ public record CreateManualLoanReceipt(
                 result.source().value(),
                 result.status().value(),
                 result.borrowedAt(),
+                result.returnedAt(),
                 result.createdAt()
         );
     }
@@ -54,6 +56,7 @@ public record CreateManualLoanReceipt(
                 LoanSource.fromValue(source),
                 LoanStatus.fromValue(status),
                 borrowedAt,
+                returnedAt,
                 createdAt
         );
     }

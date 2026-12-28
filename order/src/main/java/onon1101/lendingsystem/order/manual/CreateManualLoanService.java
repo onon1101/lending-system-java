@@ -9,6 +9,7 @@ import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.application.idempotency.IdempotencyUseCase;
 
 import onon1101.lendingsystem.order.domain.BorrowedAt;
+import onon1101.lendingsystem.order.domain.ReturnedAt;
 import onon1101.lendingsystem.order.domain.BorrowerReference;
 import onon1101.lendingsystem.order.domain.LenderId;
 import onon1101.lendingsystem.order.domain.LoanNote;
@@ -203,7 +204,7 @@ public class CreateManualLoanService
             );
         }
 
-        if (!item.canBeBorrowed()) {
+        if (command.returnedAt() == null && !item.canBeBorrowed()) {
             return reject(
                     CreateManualLoanDomainError.itemUnavailable()
             );
@@ -216,6 +217,9 @@ public class CreateManualLoanService
                 now
         );
 
+        ReturnedAt returnedAt = command.returnedAt() == null ? null
+                : ReturnedAt.of(command.returnedAt(), command.borrowedAt(), now);
+
         LoanNote note = LoanNote.of(
                 command.note()
         );
@@ -223,7 +227,8 @@ public class CreateManualLoanService
         return loanReader
                 .findConflict(
                         item.itemId(),
-                        borrowedAt
+                        borrowedAt,
+                        returnedAt
                 )
                 .switchIfEmpty(
                         Mono.error(
@@ -253,6 +258,7 @@ public class CreateManualLoanService
                                             lenderId,
                                             item,
                                             borrowedAt,
+                                            returnedAt,
                                             note,
                                             now
                                     );
@@ -269,6 +275,7 @@ public class CreateManualLoanService
             LenderId lenderId,
             ManualLoanItem item,
             BorrowedAt borrowedAt,
+            ReturnedAt returnedAt,
             LoanNote note,
             Instant now
     ) {
@@ -289,6 +296,7 @@ public class CreateManualLoanService
                                 item,
                                 borrower,
                                 borrowedAt,
+                                returnedAt,
                                 note,
                                 now
                         )
@@ -304,6 +312,7 @@ public class CreateManualLoanService
             ManualLoanItem item,
             BorrowerReference borrower,
             BorrowedAt borrowedAt,
+            ReturnedAt returnedAt,
             LoanNote note,
             Instant now
     ) {
@@ -315,6 +324,7 @@ public class CreateManualLoanService
                 item.nameSnapshot(),
                 note,
                 borrowedAt,
+                returnedAt,
                 now
         );
 

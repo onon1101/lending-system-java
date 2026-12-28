@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class CreateManualLoanPayloadTest {
     private CreateManualLoanPayload payload(String key, Instant time, String note) {
         return CreateManualLoanPayload.from(new CreateManualLoanCommand(
-                key, ItemId.of(100), BorrowerRefId.of(200), time, note));
+                key, ItemId.of(100), BorrowerRefId.of(200), time, null, note));
     }
 
     @Test
@@ -45,6 +45,6 @@ class CreateManualLoanPayloadTest {
 
     @Test
     void preservesIds() {
-        assertEquals(new CreateManualLoanPayload(100, 200, null, ""), payload("a", null, null));
+        assertEquals(new CreateManualLoanPayload(100, 200, null, "", null), payload("a", null, null));
     }
 }

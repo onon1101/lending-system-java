@@ -1,53 +1,69 @@
 <script lang="ts">
   import OrderActions from "./OrderActions.svelte";
   import { formatDate } from '$lib/shared/utils/format-date';
-  import type { OrderRole } from '../api/list-orders';
-  import { getOrderPresentation, type Order } from '../orders-page.svelte';
+  import { getOrderPresentation, type OrderRow } from '../orders-page.svelte';
 
-  let { orders, role, onUpdated }: { orders: Order[]; role: OrderRole; onUpdated: (message: string) => void } = $props();
+  let { orders, view, onUpdated }: {
+    orders: OrderRow[];
+    view: 'list' | 'grid';
+    onUpdated: (message: string) => void;
+  } = $props();
+
+  const columns = 'md:grid-cols-[2fr_1fr_1.5fr_2.3fr_1fr] md:px-[23px]';
+  const tones: Record<string, string> = {
+    borrowed: 'bg-brand-soft text-link',
+    pending: 'bg-warning-soft text-warning',
+    approved: 'bg-success-soft text-success',
+  };
+
+  function date(value: string | null) {
+    return value?.replaceAll('-', '/') ?? '未指定';
+  }
 </script>
 
-<ul class="divide-y divide-slate-700 rounded-xl border border-slate-700 bg-slate-900">
-  {#each orders as order (order.orderId)}
-    {@const display = getOrderPresentation(order, role)}
-    <li class="p-4 sm:p-5">
-      <div class="flex flex-wrap items-center gap-3">
-        <h2 class="min-w-0 break-words font-semibold text-slate-100">{order.itemName}</h2>
-        <span class="rounded-md px-2 py-0.5 text-xs font-medium {display.statusTone}">
+<div class={view === 'grid'
+  ? 'grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3'
+  : 'overflow-hidden rounded-[15px] border border-border bg-surface'}>
+  {#if view === 'list'}
+    <div class="hidden gap-2.5 bg-surface-muted py-3 text-[13px] text-content-muted md:grid {columns}">
+      <span>物品名稱</span><span>方向</span><span>借閱對象</span>
+      <span>預計借用 → 歸還</span><span>狀態</span>
+    </div>
+  {/if}
+  {#each orders as order (order.direction + order.orderId)}
+    {@const display = getOrderPresentation(order, order.direction)}
+    {@const outgoing = order.direction === 'lender'}
+    <details class={view === 'grid'
+      ? 'overflow-hidden rounded-[15px] border border-border bg-surface'
+      : 'border-t border-border'}>
+      <summary class="grid cursor-pointer items-center gap-2.5 px-4 py-4 text-sm wrap-anywhere
+        hover:bg-surface-hover {view === 'list' ? columns : ''}">
+        <strong class="text-base">{order.itemName}</strong>
+        <span class="justify-self-start rounded-lg px-2.5 py-1 text-[13px] font-semibold
+          {outgoing ? 'bg-brand-soft text-link' : 'bg-brand-soft text-link'}">
+          {outgoing ? '↗ 借出' : '↙ 借入'}
+        </span>
+        <span><small class="text-content-muted" class:md:hidden={view === 'list'}>{display.counterpartyLabel} </small>{display.counterparty}</span>
+        <span class="tabular-nums">
+          <small class="text-content-muted" class:md:hidden={view === 'list'}>預計 </small>
+          {date(order.plannedBorrowDate)} → {date(order.plannedReturnDate)}
+        </span>
+        <span class="justify-self-start rounded-full px-2.5 py-1 text-[13px] font-semibold
+          {tones[order.status.toLowerCase()] ?? 'bg-surface-muted text-content-muted'}">
           {display.statusLabel}
         </span>
-      </div>
-
-      <p class="mt-2 break-words text-sm text-slate-300">
-        {display.counterpartyLabel}：{display.counterparty}
-      </p>
-      <p class="mt-1 text-sm text-slate-300">
-        預計借閱期間：
-        <span class="tabular-nums">{order.plannedBorrowDate ?? '未指定'}</span>
-        至
-        <span class="tabular-nums">{order.plannedReturnDate ?? '未指定'}</span>
-      </p>
-
-      {#if display.pendingMessage}
-        <p class="mt-2 text-sm text-amber-200">{display.pendingMessage}</p>
-      {/if}
-
-      <details class="group mt-3">
-        <summary class="min-h-11 w-fit cursor-pointer rounded-lg border border-slate-600
-          px-3 py-2.5 text-sm text-slate-100 hover:bg-slate-800
-          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300">
-          <span class="group-open:hidden">查看詳情</span>
-          <span class="hidden group-open:inline">收合詳情</span>
-        </summary>
-
-        <dl class="mt-3 grid gap-3 border-t border-slate-700 pt-3 text-sm text-slate-100 sm:grid-cols-2">
-          <div><dt class="text-slate-300">訂單編號</dt><dd class="break-all">{order.orderId}</dd></div>
-          <div><dt class="text-slate-300">{order.source === 'manual' ? '手動借閱時間' : '申請時間'}</dt><dd>{formatDate(order.requestedAt ?? order.borrowedAt ?? order.createdAt)}</dd></div>
-          <div><dt class="text-slate-300">借用人</dt><dd class="break-words">{order.borrowerDisplayName ?? order.borrowerUsername}</dd></div>
-          <div><dt class="text-slate-300">出借人</dt><dd class="break-words">{order.lenderUsername}</dd></div>
+      </summary>
+      <div class="px-5 py-4 text-sm">
+        {#if display.pendingMessage}<p>{display.pendingMessage}</p>{/if}
+        <dl class="mt-3 grid gap-3 border-t border-border pt-3 text-sm text-content sm:grid-cols-2">
+          <div><dt class="text-content-muted">訂單編號</dt><dd class="break-all">{order.orderId}</dd></div>
+          <div><dt class="text-content-muted">{order.source === 'manual' ? '手動借閱時間' : '申請時間'}</dt><dd>{formatDate(order.requestedAt ?? order.borrowedAt ?? order.createdAt)}</dd></div>
+          <div><dt class="text-content-muted">借用人</dt><dd class="break-words">{order.borrowerDisplayName ?? order.borrowerUsername}</dd></div>
+          <div><dt class="text-content-muted">出借人</dt><dd class="break-words">{order.lenderUsername}</dd></div>
         </dl>
-      </details>
-      <OrderActions orderId={order.orderId} itemName={order.itemName} {role} status={order.status} {onUpdated} />
-    </li>
+
+      <OrderActions orderId={order.orderId} itemName={order.itemName} role={order.direction} status={order.status} {onUpdated} />
+      </div>
+    </details>
   {/each}
-</ul>
+</div>

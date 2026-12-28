@@ -14,7 +14,7 @@
   const controller = createOrderActions(() => ({ orderId, role, status, onUpdated }));
   const confirmationId = $props.id();
   const available = $derived(getOrderActions(role, status));
-  const actionClass = 'inline-flex min-h-11 items-center rounded-lg border px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 disabled:opacity-60';
+  const actionClass = 'inline-flex min-h-11 items-center rounded-lg border px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60';
 </script>
 
 {#if available.length}
@@ -39,16 +39,16 @@
         aria-labelledby="{confirmationId}-title"
         aria-describedby="{confirmationId}-description"
         aria-busy={controller.busy}
-        class="order-notice-slide fixed inset-x-0 top-4 bottom-auto mx-auto w-[calc(100%_-_2rem)]
-          max-w-lg rounded-xl border border-slate-600 bg-slate-900 p-5 text-slate-100 shadow-xl
+        class="fixed inset-x-0 top-4 bottom-auto mx-auto w-[calc(100%_-_2rem)]
+          max-w-lg rounded-xl border border-border bg-surface p-5 text-content shadow-xl
           backdrop:bg-slate-950/65"
       >
-        <h3 id="{confirmationId}-title" class="break-words font-semibold text-slate-100">
+        <h3 id="{confirmationId}-title" class="break-words font-semibold text-content">
           {actions[action].label}「{itemName}」
         </h3>
-        <p id="{confirmationId}-description" class="mt-1 text-sm text-slate-300">{actions[action].description}</p>
+        <p id="{confirmationId}-description" class="mt-1 text-sm text-content-muted">{actions[action].description}</p>
         {#if controller.error}
-          <p role="alert" class="mt-3 text-sm text-rose-200">{controller.error}</p>
+          <p role="alert" class="mt-3 text-sm text-danger">{controller.error}</p>
         {/if}
         <div class="mt-4 flex flex-wrap justify-end gap-2">
           <button type="button" class={buttonClass} disabled={controller.busy}

@@ -26,16 +26,27 @@ public record CreateManualLoanRequest(
 
         @Schema(
                 description = "實際借閱時間，未提供時使用目前時間",
-                example = "2026-12-20T10:00:00Z",
-                requiredMode = Schema.RequiredMode.REQUIRED
+                example = "2026-12-01T10:00:00Z",
+                requiredMode = Schema.RequiredMode.NOT_REQUIRED
         )
         Instant borrowedAt,
+
+        @Schema(
+                description = """
+                        實際歸還時間。
+                        未提供時建立借閱中紀錄。
+                        提供時必須同時指定借閱時間，並建立已歸還紀錄。
+                        """,
+                example = "2026-12-15T10:00:00Z",
+                requiredMode = Schema.RequiredMode.NOT_REQUIRED
+        )
+        Instant returnedAt,
 
         @Schema(
                 description = "出借者的手動借閱備注",
                 example = "含電池及充電器",
                 maxLength = 2000,
-                requiredMode = Schema.RequiredMode.REQUIRED
+                requiredMode = Schema.RequiredMode.NOT_REQUIRED
         )
         String note
 ) {

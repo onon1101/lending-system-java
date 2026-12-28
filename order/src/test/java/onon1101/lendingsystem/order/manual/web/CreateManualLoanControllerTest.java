@@ -31,10 +31,10 @@ class CreateManualLoanControllerTest {
     private final ExternalIdCodec ids = mock(ExternalIdCodec.class);
     private final CreateManualLoanWebMapper mapper = new CreateManualLoanWebMapper(ids);
     private final CreateManualLoanRequest request =
-            new CreateManualLoanRequest("item-token", "borrower-token", START, "含電池及充電器");
+            new CreateManualLoanRequest("item-token", "borrower-token", START, null, "含電池及充電器");
     private final CreateManualLoanResult result = new CreateManualLoanResult(
             900L, ItemId.of(100), BorrowerRefId.of(200), BorrowerNameSnapshot.of("王小明"),
-            ItemNameSnapshot.of("相機"), LoanSource.MANUAL, LoanStatus.BORROWED, START, NOW);
+            ItemNameSnapshot.of("相機"), LoanSource.MANUAL, LoanStatus.BORROWED, START, null, NOW);
 
     @BeforeEach
     void setUp() {
@@ -114,7 +114,7 @@ class CreateManualLoanControllerTest {
         mockSuccess();
         post(request).expectStatus().isCreated();
         verify(useCase).execute(new CreateManualLoanCommand(KEY,
-                ItemId.of(100), BorrowerRefId.of(200), START, "含電池及充電器"));
+                ItemId.of(100), BorrowerRefId.of(200), START, null, "含電池及充電器"));
     }
 
     @Test
@@ -123,7 +123,7 @@ class CreateManualLoanControllerTest {
         post("""
                 {"itemId":"item-token","borrowerId":"borrower-token"}
                 """).expectStatus().isCreated();
-        verify(useCase).execute(new CreateManualLoanCommand(KEY, ItemId.of(100), BorrowerRefId.of(200), null, null));
+        verify(useCase).execute(new CreateManualLoanCommand(KEY, ItemId.of(100), BorrowerRefId.of(200), null, null, null));
     }
 
     @Test
@@ -144,14 +144,14 @@ class CreateManualLoanControllerTest {
 
     @Test
     void rejectsBlankItem() {
-        failure(post(new CreateManualLoanRequest("   ", "borrower-token", null, null)),
+        failure(post(new CreateManualLoanRequest("   ", "borrower-token", null, null, null)),
                 400, "Validation.InvalidRequest");
         verifyNoInteractions(useCase);
     }
 
     @Test
     void rejectsOversizedItem() {
-        failure(post(new CreateManualLoanRequest("a".repeat(65), "borrower-token", null, null)),
+        failure(post(new CreateManualLoanRequest("a".repeat(65), "borrower-token", null, null, null)),
                 400, "Validation.InvalidRequest");
         verifyNoInteractions(useCase);
     }
@@ -165,14 +165,14 @@ class CreateManualLoanControllerTest {
 
     @Test
     void rejectsBlankBorrower() {
-        failure(post(new CreateManualLoanRequest("item-token", "   ", null, null)),
+        failure(post(new CreateManualLoanRequest("item-token", "   ", null, null, null)),
                 400, "Validation.InvalidRequest");
         verifyNoInteractions(useCase);
     }
 
     @Test
     void rejectsOversizedBorrower() {
-        failure(post(new CreateManualLoanRequest("item-token", "a".repeat(65), null, null)),
+        failure(post(new CreateManualLoanRequest("item-token", "a".repeat(65), null, null, null)),
                 400, "Validation.InvalidRequest");
         verifyNoInteractions(useCase);
     }

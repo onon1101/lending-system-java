@@ -2,7 +2,6 @@
   import { untrack } from "svelte";
   import type { ItemDetail } from "../../types/item.types";
   import UpdateItemForm from "../UpdateItemForm.svelte";
-  import ItemLoanHistory from "../ItemLoanHistory.svelte";
   import ItemDetailHeader from "./ItemDetailHeader.svelte";
   import ItemDetailInformation from "./ItemDetailInformation.svelte";
 
@@ -10,10 +9,12 @@
     item = $bindable(),
     publicView = false,
     startEditing = false,
+    oneditcover,
   }: {
     item: ItemDetail;
     publicView?: boolean;
     startEditing?: boolean;
+    oneditcover: () => void;
   } = $props();
 
   let editing = $state(untrack(() => startEditing && !publicView));
@@ -50,6 +51,7 @@
     {publicView}
     editing={showEditor}
     onedit={startEdit}
+    {oneditcover}
   />
 
   {#if showEditor}
@@ -77,8 +79,4 @@
   </p>
 
   <ItemDetailInformation {item} />
-
-  {#if canEdit}
-    <ItemLoanHistory itemId={item.itemId} />
-  {/if}
 </div>

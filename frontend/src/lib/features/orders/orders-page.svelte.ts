@@ -3,7 +3,11 @@ import { listOrders, type ListOrdersResponse, type OrderRole, type OrderStatus }
 export type Order = ListOrdersResponse['orders'][number];
 type StatusFilter = OrderStatus | '';
 
+export type RoleFilter = OrderRole | 'all';
+export type OrderRow = Order;
+
 export const roleOptions = [
+    {value: 'all', label: '全部'},
     {value: 'borrower', label: '我的借入'},
     {value: 'lender', label: '我的借出'},
 ] as const
@@ -28,9 +32,9 @@ const statusTones: Partial<Record<OrderStatus, string>> = {
 };
 
 export const buttonClass =
-  'inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-600 ' +
-  'px-4 py-2 text-sm font-medium text-slate-100 hover:bg-slate-800 disabled:opacity-40 ' +
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300';
+  'inline-flex min-h-11 items-center justify-center rounded-lg border border-border ' +
+  'px-4 py-2 text-sm font-medium text-content hover:bg-surface-hover disabled:opacity-40 ' +
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
 export const emptyOrders = {
   borrower: {
@@ -69,8 +73,9 @@ export function getOrderPresentation(order: Order, role: OrderRole) {
   };
 }
 
-export function createOrdersPage(initialRole: OrderRole = 'borrower') {
-  let role = $state<OrderRole>(initialRole);
+export function createOrdersPage(initialRole: RoleFilter = 'all') {
+  let role = $state<RoleFilter>(initialRole);
+  let view = $state<'list' | 'grid'>('list');
   let status = $state<StatusFilter>('');
   let pageIndex = $state(0);
   let reloadCount = $state(0);
@@ -98,7 +103,7 @@ export function createOrdersPage(initialRole: OrderRole = 'borrower') {
     return () => controller.abort();
   });
 
-  function selectRole(nextRole: OrderRole) {
+  function selectRole(nextRole: RoleFilter) {
     if (nextRole === role) return;
 
     actionNotice = '';
@@ -116,7 +121,7 @@ export function createOrdersPage(initialRole: OrderRole = 'borrower') {
 
   function onRoleChange(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
     const value = event.currentTarget.value;
-    if (value === 'borrower' || value === 'lender') selectRole(value);
+    if (value === 'all' || value === 'borrower' || value === 'lender') selectRole(value);
   }
 
   function onStatusChange(event: Event & { currentTarget: HTMLSelectElement }) {
@@ -149,6 +154,8 @@ export function createOrdersPage(initialRole: OrderRole = 'borrower') {
   }
 
   return {
+    get view() { return view; },
+    setView(next: 'list' | 'grid') { view = next; },
     get role() { return role; },
     get status() { return status; },
     get pageIndex() { return pageIndex; },

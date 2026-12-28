@@ -12,6 +12,12 @@ public final class ManualLoanDomainException
 
         BORROWED_AT_IN_FUTURE,
 
+        BORROWED_AT_REQUIRED,
+
+        RETURNED_AT_IN_FUTURE,
+
+        RETURNED_AT_BEFORE_BORROWED_AT,
+
         NOTE_TOO_LONG,
 
         LENDER_NOT_ITEM_OWNER
@@ -57,6 +63,27 @@ public final class ManualLoanDomainException
         return new ManualLoanDomainException(
                 Reason.LENDER_NOT_ITEM_OWNER,
                 "Lender must be the owner of the item."
+        );
+    }
+
+    public static ManualLoanDomainException borrowedAtRequired() {
+        return new ManualLoanDomainException(
+                Reason.BORROWED_AT_REQUIRED,
+                "Borrowed time is required when returned time is provided."
+        );
+    }
+
+    public static ManualLoanDomainException returnedAtInFuture() {
+        return new ManualLoanDomainException(
+                Reason.RETURNED_AT_IN_FUTURE,
+                "Returned time must not be in the future."
+        );
+    }
+
+    public static ManualLoanDomainException returnedAtBeforeBorrowedAt() {
+        return new ManualLoanDomainException(
+                Reason.RETURNED_AT_BEFORE_BORROWED_AT,
+                "Returned time must not be before borrowed time."
         );
     }
 }

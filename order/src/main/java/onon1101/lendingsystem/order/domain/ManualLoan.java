@@ -23,6 +23,8 @@ public final class ManualLoan {
 
     private final BorrowedAt borrowedAt;
 
+    private final ReturnedAt returnedAt;
+
     private final Instant createdAt;
 
     private ManualLoan(
@@ -32,45 +34,37 @@ public final class ManualLoan {
             ItemNameSnapshot itemNameSnapshot,
             LoanNote note,
             BorrowedAt borrowedAt,
+            ReturnedAt returnedAt,
             Instant createdAt
     ) {
-        this.itemId = Objects.requireNonNull(
-                itemId,
-                "Item ID must not be null."
-        );
-
-        this.lenderId = Objects.requireNonNull(
-                lenderId,
-                "Lender ID must not be null."
-        );
-
-        this.borrower = Objects.requireNonNull(
-                borrower,
-                "Borrower reference must not be null."
-        );
+        this.itemId = Objects.requireNonNull(itemId);
+        this.lenderId = Objects.requireNonNull(lenderId);
+        this.borrower = Objects.requireNonNull(borrower);
 
         this.itemNameSnapshot = Objects.requireNonNull(
-                itemNameSnapshot,
-                "Item name snapshot must not be null."
+                itemNameSnapshot
         );
 
-        this.note = Objects.requireNonNull(
-                note,
-                "Loan note must not be null."
-        );
-
-        this.borrowedAt = Objects.requireNonNull(
-                borrowedAt,
-                "Borrowed time must not be null."
-        );
-
-        this.createdAt = Objects.requireNonNull(
-                createdAt,
-                "Created time must not be null."
-        );
+        this.note = Objects.requireNonNull(note);
+        this.borrowedAt = Objects.requireNonNull(borrowedAt);
+        this.returnedAt = returnedAt;
+        this.createdAt = Objects.requireNonNull(createdAt);
 
         if (borrowedAt.value().isAfter(createdAt)) {
-            throw ManualLoanDomainException.borrowedAtInFuture();
+            throw ManualLoanDomainException
+                    .borrowedAtInFuture();
+        }
+
+        if (returnedAt != null) {
+            if (returnedAt.value().isBefore(borrowedAt.value())) {
+                throw ManualLoanDomainException
+                        .returnedAtBeforeBorrowedAt();
+            }
+
+            if (returnedAt.value().isAfter(createdAt)) {
+                throw ManualLoanDomainException
+                        .returnedAtInFuture();
+            }
         }
     }
 
@@ -84,6 +78,7 @@ public final class ManualLoan {
      * @param itemNameSnapshot 物品名稱快照
      * @param note 借閱備註
      * @param borrowedAt 實際借出時間
+     * @param returnedAt 實際歸還時間，未歸還時為 null
      * @param now 系統建立時間
      */
     public static ManualLoan create(
@@ -94,6 +89,7 @@ public final class ManualLoan {
             ItemNameSnapshot itemNameSnapshot,
             LoanNote note,
             BorrowedAt borrowedAt,
+            ReturnedAt returnedAt,
             Instant now
     ) {
         Objects.requireNonNull(
@@ -117,6 +113,7 @@ public final class ManualLoan {
                 itemNameSnapshot,
                 note,
                 borrowedAt,
+                returnedAt,
                 now
         );
     }
@@ -129,10 +126,14 @@ public final class ManualLoan {
     }
 
     /**
-     * 手動借閱建立時固定為借出中。
+     * 依實際歸還時間決定借閱狀態。
      */
     public LoanStatus status() {
-        return LoanStatus.BORROWED;
+        return returnedAt == null ? LoanStatus.BORROWED : LoanStatus.RETURNED;
+    }
+
+    public Instant returnedAt() {
+        return returnedAt == null ? null : returnedAt.value();
     }
 
     public ItemId itemId() {

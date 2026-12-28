@@ -4,41 +4,34 @@
   let { page }: { page: OrdersPage } = $props();
 </script>
 
-<div role="group" aria-label="訂單類型" class="mb-5 flex gap-2 border-b border-slate-700">
+<nav aria-label="訂單類型" class="flex gap-2 border-b border-border">
   {#each roleOptions as option (option.value)}
-    <button
-      type="button"
-      value={option.value}
+    <button type="button" value={option.value} onclick={page.onRoleChange}
       aria-pressed={page.role === option.value}
-      onclick={page.onRoleChange}
-      class="min-h-11 border-b-2 px-4 text-sm font-semibold focus-visible:outline-2
-        focus-visible:-outline-offset-2 focus-visible:outline-blue-300
-        {page.role === option.value
-          ? 'border-blue-300 text-blue-200'
-          : 'border-transparent text-slate-300 hover:bg-slate-800'}"
-    >
+      class="h-11 cursor-pointer px-3 font-semibold text-content-muted aria-pressed:text-link
+        aria-pressed:shadow-[0_3px_var(--brand)]">
       {option.label}
     </button>
   {/each}
-</div>
+</nav>
 
-<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-  <label class="flex items-center gap-3 text-sm text-slate-300">
-    訂單狀態
-    <select
-      value={page.status}
-      onchange={page.onStatusChange}
-      class="min-h-11 rounded-lg border border-slate-600 bg-slate-900 px-3 text-base
-        text-slate-100 [color-scheme:dark] focus-visible:outline-2 focus-visible:outline-blue-300"
-    >
-      <option value="">全部狀態</option>
-      {#each statusOptions as [value, label] (value)}
-        <option {value}>{label}</option>
-      {/each}
-    </select>
-  </label>
-
-  <p role="status" class="text-sm text-slate-300">
-    {#if page.result}本頁 {page.result.orders.length} 筆訂單{/if}
-  </p>
+<div class="mt-5 mb-3.5 flex flex-wrap items-center justify-between gap-2">
+  <select aria-label="訂單狀態" value={page.status} onchange={page.onStatusChange}
+    class="h-11 rounded-[9px] border border-border bg-surface px-3 text-sm text-content-muted">
+    <option value="">全部狀態</option>
+    {#each statusOptions as [value, label] (value)}
+      <option {value}>{label}</option>
+    {/each}
+  </select>
+  <div role="group" aria-label="檢視方式"
+    class="flex rounded-xl border border-border bg-surface p-1 text-sm text-content-muted">
+    {#each ['list', 'grid'] as view}
+      <button type="button" aria-pressed={page.view === view}
+        onclick={() => page.setView(view === 'list' ? 'list' : 'grid')}
+        class="h-[38px] cursor-pointer rounded-lg px-3 hover:bg-surface-hover aria-pressed:bg-brand-soft
+          aria-pressed:font-semibold aria-pressed:text-link">
+        {view === 'list' ? '☷ 緊湊條列' : '⊞ 方格'}
+      </button>
+    {/each}
+  </div>
 </div>

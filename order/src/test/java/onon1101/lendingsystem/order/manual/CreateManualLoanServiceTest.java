@@ -73,7 +73,7 @@ class CreateManualLoanServiceTest {
     }
 
     private void conflict(ManualLoanConflict value) {
-        when(reader.findConflict(eq(ITEM), any(BorrowedAt.class))).thenReturn(Mono.just(value));
+        when(reader.findConflict(eq(ITEM), any(BorrowedAt.class), nullable(ReturnedAt.class))).thenReturn(Mono.just(value));
     }
 
     private Result<CreateManualLoanResult> execute() {
@@ -81,7 +81,7 @@ class CreateManualLoanServiceTest {
     }
 
     private Result<CreateManualLoanResult> run(Instant start, String note) {
-        return service.execute(new CreateManualLoanCommand(KEY, ITEM, REF, start, note)).block();
+        return service.execute(new CreateManualLoanCommand(KEY, ITEM, REF, start, null, note)).block();
     }
 
     private CreateManualLoanResult success(Result<CreateManualLoanResult> result) {
@@ -202,7 +202,7 @@ class CreateManualLoanServiceTest {
         when(reader.lockOwnedItem(ITEM, OWNER)).thenReturn(Mono.just(
                 new ManualLoanItem(ITEM, OWNER, item.nameSnapshot(), false)));
         failure(execute(), ITEM_UNAVAILABLE);
-        verify(reader, never()).findConflict(any(), any());
+        verify(reader, never()).findConflict(any(), any(), any());
         verifyNoInteractions(borrowers, writer);
     }
 
@@ -230,7 +230,7 @@ class CreateManualLoanServiceTest {
     @Test
     void checksConflictUsingActualBorrowingTime() {
         execute();
-        verify(reader).findConflict(ITEM, BorrowedAt.of(START, NOW));
+        verify(reader).findConflict(ITEM, BorrowedAt.of(START, NOW), null);
     }
 
     @Test
@@ -289,7 +289,7 @@ class CreateManualLoanServiceTest {
         var order = inOrder(reader, clock, borrowers, writer);
         order.verify(reader).lockOwnedItem(ITEM, OWNER);
         order.verify(clock).now();
-        order.verify(reader).findConflict(eq(ITEM), any(BorrowedAt.class));
+        order.verify(reader).findConflict(eq(ITEM), any(BorrowedAt.class), nullable(ReturnedAt.class));
         order.verify(borrowers).findByLenderAndId(OWNER, REF);
         order.verify(writer).insert(any(ManualLoan.class));
     }
@@ -317,7 +317,7 @@ class CreateManualLoanServiceTest {
 
     @Test
     void rejectsEmptyConflictResult() {
-        when(reader.findConflict(eq(ITEM), any())).thenReturn(Mono.empty());
+        when(reader.findConflict(eq(ITEM), any(), nullable(ReturnedAt.class))).thenReturn(Mono.empty());
         assertThrows(IllegalStateException.class, this::execute);
         verifyNoInteractions(borrowers, writer);
     }
@@ -326,7 +326,7 @@ class CreateManualLoanServiceTest {
     void usesActorOperationAndPayload() {
         success(execute());
         verify(idempotency).execute(eq(OWNER.value()), eq(OPERATION), eq(KEY),
-                eq(new CreateManualLoanPayload(100, 200, START, "含電池及充電器")),
+                eq(new CreateManualLoanPayload(100, 200, START, "含電池及充電器", null)),
                 eq(CreateManualLoanReceipt.class), any());
     }
 
@@ -338,7 +338,7 @@ class CreateManualLoanServiceTest {
     @Test
     void replayRequiresPermissionAndSkipsWrites() {
         var receipt = new CreateManualLoanReceipt(900, 100, 200, "王小明", "相機",
-                "manual", "borrowed", START, NOW);
+                "manual", "borrowed", START, null, NOW);
         stubReplay(Mono.just(receipt));
         assertEquals(receipt.toResult(), success(execute()));
         verify(permissions).require(PERMISSION);
@@ -364,5 +364,28 @@ class CreateManualLoanServiceTest {
         when(permissions.require(PERMISSION)).thenReturn(Mono.error(new AccessDeniedException("Denied")));
         assertThrows(AccessDeniedException.class, this::execute);
         verifyNoInteractions(idempotency, reader, borrowers, writer);
+    }
+
+    @Test
+    void rejectsInvalidReturnsBeforeWriting() {
+        failure(service.execute(new CreateManualLoanCommand(KEY, ITEM, REF, null, NOW, null)).block(),
+                BORROWED_AT_REQUIRED);
+        failure(service.execute(new CreateManualLoanCommand(KEY, ITEM, REF, START, NOW.plusSeconds(1), null)).block(),
+                RETURNED_AT_IN_FUTURE);
+        failure(service.execute(new CreateManualLoanCommand(KEY, ITEM, REF, START, START.minusSeconds(1), null)).block(),
+                RETURNED_AT_BEFORE_BORROWED_AT);
+        verifyNoInteractions(writer);
+    }
+
+    @Test
+    void recordsPastLoanEvenWhenItemIsCurrentlyUnavailable() {
+        when(reader.lockOwnedItem(ITEM, OWNER)).thenReturn(Mono.just(
+                new ManualLoanItem(ITEM, OWNER, item.nameSnapshot(), false)));
+        var end = NOW.minusSeconds(60);
+        var result = success(service.execute(new CreateManualLoanCommand(KEY, ITEM, REF, START, end, null)).block());
+        assertEquals(LoanStatus.RETURNED, result.status());
+        assertEquals(end, result.returnedAt());
+        assertEquals(NOW, result.createdAt());
+        verify(reader).findConflict(ITEM, BorrowedAt.of(START, NOW), ReturnedAt.of(end, START, NOW));
     }
 }

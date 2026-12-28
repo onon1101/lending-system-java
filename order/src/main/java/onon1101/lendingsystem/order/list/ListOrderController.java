@@ -36,8 +36,8 @@ public class ListOrderController {
     @Operation(summary = "查詢我的借入或借出訂單")
     @GetMapping
     public Mono<ResponseEntity<ApiResponse<ListOrderResponse>>> list(
-            @RequestParam(name = "role", defaultValue = "borrower")
-            @Pattern(regexp = "borrower|lender")
+            @RequestParam(name = "role", defaultValue = "all")
+            @Pattern(regexp = "all|borrower|lender")
             String role,
 
             @RequestParam(name = "status", required = false)

@@ -109,27 +109,7 @@
         aria-invalid={credentialsInvalid ? "true" : undefined}
       />
 
-      <div
-        id="login-error"
-        class="mt-1 flex min-h-6 items-start gap-2 text-sm text-danger"
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        {#if errorMessage}
-          <span
-            aria-hidden="true"
-            class="mt-0.5 inline-flex size-4 shrink-0 items-center
-        justify-center rounded-full bg-danger text-xs
-        font-semibold text-surface"
-          >
-            !
-          </span>
-
-          <span class="min-w-0 wrap-break-word">
-            {errorMessage}
-          </span>
-        {/if}
-      </div>
+      <FormMessage id="login-error" message={errorMessage} variant="inline" />
 
       <a
         href="/forgot-password"

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BackLink from "$lib/shared/components/navigation/BackLink.svelte";
   import { PageContainer, LoadingIndicator, EmptyState } from "$lib/shared/components";
   import FormMessage from "$lib/shared/components/feedback/FormMessage.svelte";
   import Toast from "$lib/shared/components/feedback/Toast.svelte";
@@ -14,6 +15,7 @@
 <svelte:head><title>借閱者管理 | Lending System</title></svelte:head>
 
 <PageContainer>
+  <BackLink href="/dashboard" label="返回總覽" class="mb-4" />
   <header class="mb-6 grid grid-cols-[1fr_auto] items-center gap-y-2">
     <h1 class="text-2xl font-bold sm:text-3xl">借閱者管理</h1>
     <button type="button" class="button button-primary sm:row-span-2"

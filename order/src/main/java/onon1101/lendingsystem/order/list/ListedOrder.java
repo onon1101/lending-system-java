@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 public record ListedOrder(
+        String direction,
         String orderId,
         String itemId,
         String itemName,

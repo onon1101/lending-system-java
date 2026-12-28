@@ -7,9 +7,5 @@ import java.util.List;
 
 public interface ItemLoanHistoryReader {
 
-    Mono<List<ItemLoanHistoryEntry>> findForOwner(
-            String itemId,
-            long ownerId,
-            PageSpec page
-    );
+    Mono<List<ItemLoanHistoryEntry>> findVisible(String itemId, long viewerId, PageSpec page);
 }

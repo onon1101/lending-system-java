@@ -20,6 +20,7 @@ public record ListOrderResponse(List<OrderResponse> orders, PaginationResponse p
     }
 
     public record OrderResponse(
+            String direction,
             String orderId,
             String itemId,
             String itemName,
@@ -39,6 +40,7 @@ public record ListOrderResponse(List<OrderResponse> orders, PaginationResponse p
             Instant createdAt) {
         public static OrderResponse from(ListedOrder order) {
             return new OrderResponse(
+                    order.direction(),
                     order.orderId(),
                     order.itemId(),
                     order.itemName(),

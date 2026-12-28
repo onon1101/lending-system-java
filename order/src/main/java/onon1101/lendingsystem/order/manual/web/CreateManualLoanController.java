@@ -30,10 +30,20 @@ public class CreateManualLoanController {
         this.mapper = mapper;
     }
 
-    @Operation(summary = "建立手動借閱紀錄", description = """
-            由物品擁有者指定名單中的借閱者並建立借閱紀錄。
-            支援尚未註冊的借閱者及補登過去的借閱時間。建立成功後直接進入 borrowed 狀態。
-            """)
+    @Operation(
+            summary = "手動建立借閱紀錄",
+            description = """
+                由物品擁有者手動建立借閱紀錄。
+                支援尚未註冊的借閱者及補登歷史借閱紀錄。
+
+                未提供 returnedAt 時，建立 borrowed 狀態。
+                提供 returnedAt 時，建立 returned 狀態。
+
+                指定 returnedAt 時必須同時提供 borrowedAt。
+                借閱時間及歸還時間不得晚於現在。
+                歸還時間不得早於借閱時間。
+                """
+    )
     @PostMapping(value = "/manual", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public Mono<ResponseEntity<ApiResponse<CreateManualLoanResponse>>> create(

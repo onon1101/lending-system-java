@@ -27,6 +27,25 @@
     page.url.pathname === "/profile" ||
       page.url.pathname.startsWith("/profile/"),
   );
+  let light = $state(false);
+
+  onMount(() => {
+    const root = document.documentElement;
+    const syncTheme = () => { light = root.classList.contains("scheme-light"); };
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  });
+
+  function setTheme(useLight: boolean) {
+    light = useLight;
+    document.documentElement.classList.toggle('scheme-light', light);
+    document.documentElement.classList.toggle('scheme-dark', !light);
+    try {
+      localStorage.setItem('theme', light ? 'light' : 'dark');
+    } catch {}
+  }
 </script>
 
 <div class="space-y-2 border-t border-border pt-4">
@@ -52,5 +71,25 @@
     {username}
   </a>
 
+  <button
+    type="button"
+    role="switch"
+    aria-label="深色模式"
+    aria-checked={!light}
+    onclick={() => setTheme(!light)}
+    class="ml-1.5 flex h-11 w-fit cursor-pointer items-center gap-[9px] rounded-control px-3
+      text-content-muted hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link"
+  >
+    <svg aria-hidden="true" class={light ? "text-link" : ""} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+    </svg>
+    <span aria-hidden="true" class="w-[38px] rounded-full p-0.5 {light ? 'bg-[#a3b3c9]' : 'bg-brand'}">
+      <span class="block size-4 rounded-full bg-white shadow-sm motion-safe:transition-transform motion-safe:duration-[180ms] {light ? '' : 'translate-x-[18px]'}"></span>
+    </span>
+    <svg aria-hidden="true" class={!light ? "text-link" : ""} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round">
+      <path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z" />
+    </svg>
+  </button>
   <SignOutButton />
 </div>

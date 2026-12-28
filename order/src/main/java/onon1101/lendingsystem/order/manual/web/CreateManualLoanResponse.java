@@ -37,15 +37,21 @@ public record CreateManualLoanResponse(
 
         @Schema(
                 description = "借閱狀態",
-                example = "borrowed"
+                example = "returned"
         )
         String status,
 
         @Schema(
                 description = "實際借閱時間",
-                example = "2026-12-20T10:00:00Z"
+                example = "2026-12-01T10:00:00Z"
         )
         Instant borrowedAt,
+
+        @Schema(
+                description = "實際歸還時間，尚未歸還時為 null",
+                example = "2026-12-15T10:00:00Z"
+        )
+        Instant returnedAt,
 
         @Schema(
                 description = "借閱紀錄建立時間",

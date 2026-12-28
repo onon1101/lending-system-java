@@ -7,6 +7,7 @@
     getItemDetailLoadError,
   } from "../utils/load-item-detail";
   import ItemDetailContent from "./item-detail/ItemDetailContent.svelte";
+  import ItemDetailCoverEditor from "./item-detail/ItemDetailCoverEditor.svelte";
   import ItemDetailCover from "./item-detail/ItemDetailCover.svelte";
 
   let {
@@ -20,6 +21,7 @@
   } = $props();
 
   let item = $state<ItemDetail | null>(null);
+  let editingCover = $state(false);
   let loadError = $state("");
 
   $effect(() => {
@@ -27,6 +29,7 @@
     const isPublic = publicView;
     const controller = new AbortController();
 
+    editingCover = false;
     item = null;
     loadError = "";
 
@@ -53,8 +56,17 @@
     <article
       class="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,7fr)]"
     >
-      <ItemDetailContent bind:item {publicView} {startEditing} />
-      <ItemDetailCover bind:item {publicView} />
+      <ItemDetailContent
+        bind:item
+        {publicView}
+        {startEditing}
+        oneditcover={() => (editingCover = true)}
+      />
+      {#if editingCover && !publicView && item.ownedByCurrentUser}
+        <ItemDetailCoverEditor bind:item onclose={() => (editingCover = false)} />
+      {:else}
+        <ItemDetailCover {item} />
+      {/if}
     </article>
   {/key}
 {/if}

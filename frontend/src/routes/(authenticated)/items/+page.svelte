@@ -1,5 +1,5 @@
 <script lang="ts">
-  import ManualLoanLink from "$lib/features/orders/components/ManualLoanLink.svelte";
+  import BackLink from "$lib/shared/components/navigation/BackLink.svelte";
   import { onMount } from "svelte";
   import { listItems } from "$lib/features/items";
   import type { ItemDetail } from "$lib/features/items/types/item.types";
@@ -56,6 +56,7 @@
 </svelte:head>
 
 <PageContainer>
+  <BackLink href="/dashboard" label="返回總覽" class="mb-4" />
   <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
     <h1 class="text-3xl font-bold">物品</h1>
 
@@ -94,10 +95,7 @@
     {:else}
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {#each items as item (item.itemId)}
-          <div class="flex min-w-0 flex-col items-start gap-2">
-            <div class="w-full"><ItemCard {item} /></div>
-            <ManualLoanLink {item} />
-          </div>
+          <ItemCard {item} />
         {/each}
       </div>
     {/if}

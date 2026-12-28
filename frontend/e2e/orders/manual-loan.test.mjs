@@ -48,6 +48,9 @@ async function visit(t, { path = "orders/manual", width = 1280, reply = () => ({
         result = { data: { ...pagination, borrowers: index
           ? [{ ...person, borrowerId: "b2", displayName: "小王" }] : [person] } };
         break;
+      case "/api/v1/items/i2/cover":
+        result = { data: { itemId: "i2", imageUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=" } };
+        break;
       case "/api/v1/items/i2/loan-history":
         result = { data: { entries: [], pagination: { ...pagination, hasNext: false } } };
         break;
@@ -66,6 +69,44 @@ async function visit(t, { path = "orders/manual", width = 1280, reply = () => ({
   return { page, posts, button, submit: button("確認建立借閱"), items: page.locator("#loan-item"),
     people: page.locator("#loan-borrower"), time: page.locator("#loan-time"), note: page.locator("#loan-note") };
 }
+
+test("物品詳情的圖片操作位於左欄，手動出借取消及成功後返回原物品", async t => {
+  const { page, button, people, submit } = await visit(t, {
+    path: "items/i2",
+    reply: () => ({ status: 201, data: { orderId: "o1" } }),
+  });
+  const actions = page.getByRole("navigation", { name: "物品操作" });
+  const lend = actions.getByRole("link", { name: "手動出借 鏡頭" });
+  const edit = actions.getByRole("button", { name: "編輯物品" });
+  assert.equal(await lend.getAttribute("class"), await edit.getAttribute("class"));
+  const imageButton = button("新增圖片");
+  assert.ok((await imageButton.boundingBox()).x < (await page.getByRole("region", { name: "物品封面" }).boundingBox()).x);
+  await imageButton.click();
+  const save = button("儲存圖片");
+  await save.waitFor();
+  assert.ok((await save.boundingBox()).x > (await imageButton.boundingBox()).x);
+  assert.equal(await page.getByRole("region", { name: "物品封面" }).count(), 0);
+  await button("取消").click();
+  await page.getByRole("region", { name: "物品封面" }).waitFor();
+  await imageButton.click();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "cover.png", mimeType: "image/png", buffer: Buffer.from("test"),
+  });
+  await save.click();
+  await button("更換圖片").waitFor();
+  await page.getByRole("img", { name: "鏡頭的封面" }).waitFor();
+
+  await lend.click();
+  const back = page.getByRole("link", { name: "返回物品詳細資料" });
+  assert.equal(await back.getAttribute("href"), "/items/i2");
+  await page.getByRole("link", { name: "取消" }).click();
+  await page.waitForURL("**/items/i2");
+  await lend.click();
+  await people.selectOption("b1");
+  await submit.click();
+  await page.waitForURL("**/items/i2");
+  await lend.waitFor();
+});
 
 test("帶入第二頁物品、快速新增並保留表單，提交 UTC 時間後回到我的借出", async t => {
   const { page, posts, button, items, people, time, note, submit } = await visit(t, {
@@ -91,7 +132,7 @@ test("帶入第二頁物品、快速新增並保留表單，提交 UTC 時間後
   assert.equal(posts[1].headers.authorization, "Bearer test-token");
   assert.notEqual(posts[0].headers["idempotency-key"], posts[1].headers["idempotency-key"]);
   assert.deepEqual(posts[1].body, { itemId: "i2", borrowerId: "new",
-    borrowedAt: "2025-04-03T06:30:00.000Z", note: "含電池" });
+    borrowedAt: "2025-04-03T06:30:00.000Z", returnedAt: null, note: "含電池" });
 });
 
 test("排除非本人及不可借物品，分頁可選，限制未來時間與備註長度", async t => {
@@ -137,11 +178,11 @@ test("失敗重試保留操作識別碼，變更內容換鍵，顯示衝突及�
   assert.notEqual(keys[1], keys[2]);
 });
 
-test("從個人物品與我的借出進入手動建立借閱", async t => {
+test("個人物品列表移除手動出借入口，從我的借出建立借閱", async t => {
   const { page, items, button } = await visit(t, { path: "items" });
-  await page.getByRole("link", { name: "手動出借 相機" }).click();
-  assert.equal(await items.inputValue(), "i1");
-  await page.getByRole("link", { name: "取消" }).click();
+  await page.getByText("相機", { exact: true }).first().waitFor();
+  assert.equal(await page.getByRole("link", { name: /手動出借/ }).count(), 0);
+  await page.goto(server.resolvedUrls.local[0] + "orders");
   await button("我的借入").click();
   const link = page.getByRole("link", { name: "手動建立借閱" });
   assert.equal(await link.count(), 0);

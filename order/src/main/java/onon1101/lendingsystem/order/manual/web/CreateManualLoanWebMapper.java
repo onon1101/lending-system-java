@@ -17,27 +17,63 @@ public final class CreateManualLoanWebMapper {
         this.externalIds = Objects.requireNonNull(externalIds, "ExternalIdCodec must not be null.");
     }
 
-    public CreateManualLoanCommand toCommand(String idempotencyKey, CreateManualLoanRequest request) {
-        Objects.requireNonNull(request, "Request must not be null.");
+    public CreateManualLoanCommand toCommand(
+            String idempotencyKey,
+            CreateManualLoanRequest request
+    ) {
+        Objects.requireNonNull(
+                request,
+                "Request must not be null."
+        );
+
         return new CreateManualLoanCommand(
                 idempotencyKey,
-                ItemId.of(externalIds.decode(Resource.ITEM, request.itemId())),
-                BorrowerRefId.of(externalIds.decode(Resource.BORROWER, request.borrowerId())),
+                ItemId.of(
+                        externalIds.decode(
+                                Resource.ITEM,
+                                request.itemId()
+                        )
+                ),
+                BorrowerRefId.of(
+                        externalIds.decode(
+                                Resource.BORROWER,
+                                request.borrowerId()
+                        )
+                ),
                 request.borrowedAt(),
-                request.note());
+                request.returnedAt(),
+                request.note()
+        );
     }
 
-    public CreateManualLoanResponse toResponse(CreateManualLoanResult result) {
-        Objects.requireNonNull(result, "Result must not be null.");
+    public CreateManualLoanResponse toResponse(
+            CreateManualLoanResult result
+    ) {
+        Objects.requireNonNull(
+                result,
+                "Result must not be null."
+        );
+
         return new CreateManualLoanResponse(
-                externalIds.encode(Resource.LOAN, result.orderId()),
-                externalIds.encode(Resource.ITEM, result.itemId().value()),
-                externalIds.encode(Resource.BORROWER, result.borrowerRefId().value()),
+                externalIds.encode(
+                        Resource.LOAN,
+                        result.orderId()
+                ),
+                externalIds.encode(
+                        Resource.ITEM,
+                        result.itemId().value()
+                ),
+                externalIds.encode(
+                        Resource.BORROWER,
+                        result.borrowerRefId().value()
+                ),
                 result.borrowerNameSnapshot().value(),
                 result.itemNameSnapshot().value(),
                 result.source().value(),
                 result.status().value(),
                 result.borrowedAt(),
-                result.createdAt());
+                result.returnedAt(),
+                result.createdAt()
+        );
     }
 }

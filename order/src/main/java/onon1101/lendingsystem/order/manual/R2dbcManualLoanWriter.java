@@ -52,8 +52,8 @@ public class R2dbcManualLoanWriter
                 NULL,
                 NULL,
                 :borrowedAt,
-                NULL,
-                NULL,
+                :returnedAt,
+                :returnedAt,
                 NULL,
                 NULL,
                 :createdAt,
@@ -86,10 +86,10 @@ public class R2dbcManualLoanWriter
 
         var borrower = loan.borrower();
 
-        return databaseClient
+        var statement = databaseClient
                 .sql(INSERT_MANUAL_LOAN)
-                .filter(statement ->
-                        statement.returnGeneratedValues("id")
+                .filter(sql ->
+                        sql.returnGeneratedValues("id")
                 )
                 .bind(
                         "itemId",
@@ -134,7 +134,14 @@ public class R2dbcManualLoanWriter
                 .bind(
                         "updatedAt",
                         createdAt
-                )
+                );
+
+        // A returned loan closes at the actual return time.
+        statement = loan.returnedAt() == null
+                ? statement.bindNull("returnedAt", java.time.OffsetDateTime.class)
+                : statement.bind("returnedAt", loan.returnedAt().atOffset(ZoneOffset.UTC));
+
+        return statement
                 .map((row, metadata) ->
                         Objects.requireNonNull(
                                 row.get(0, Long.class),

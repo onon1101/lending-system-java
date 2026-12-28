@@ -13,14 +13,14 @@ class CreateManualLoanReceiptTest {
     private final Instant now = start.plusSeconds(1);
     private final CreateManualLoanResult result = new CreateManualLoanResult(
             900, ItemId.of(100), BorrowerRefId.of(200), BorrowerNameSnapshot.of("王小明"),
-            ItemNameSnapshot.of("相機"), LoanSource.MANUAL, LoanStatus.BORROWED, start, now);
+            ItemNameSnapshot.of("相機"), LoanSource.MANUAL, LoanStatus.BORROWED, start, null, now);
     private final CreateManualLoanReceipt receipt = CreateManualLoanReceipt.from(result);
     private final JsonMapper mapper = JsonMapper.builder().build();
 
     @Test
     void mapsStorageValues() {
         assertEquals(new CreateManualLoanReceipt(900, 100, 200, "王小明", "相機",
-                "manual", "borrowed", start, now), receipt);
+                "manual", "borrowed", start, null, now), receipt);
     }
 
     @Test

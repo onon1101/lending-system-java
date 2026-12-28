@@ -10,6 +10,7 @@ export type CreateManualLoanRequest = {
   itemId: string;
   borrowerId: string;
   borrowedAt: string | null;
+  returnedAt: string | null;
   note: string;
 };
 
@@ -20,8 +21,9 @@ export type CreateManualLoanResponse = {
   borrowerNameSnapshot: string;
   itemNameSnapshot: string;
   source: "manual";
-  status: "borrowed";
+  status: "borrowed" | "returned";
   borrowedAt: string;
+  returnedAt: string | null;
   createdAt: string;
 };
 
