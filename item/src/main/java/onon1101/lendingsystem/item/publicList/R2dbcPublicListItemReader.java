@@ -36,7 +36,8 @@ public class R2dbcPublicListItemReader implements PublicListItemReader {
                 ON cover.item_id = item.id
                 AND cover.sort_order = 0
                 AND cover.media_type = 'image'
-            WHERE item.status = 'available'
+            WHERE (item.status = 'available'
+                OR (item.status = 'borrowed' AND item.status_before_borrow = 'available'))
             """;
 
     private static final String PAGE_ORDER = """

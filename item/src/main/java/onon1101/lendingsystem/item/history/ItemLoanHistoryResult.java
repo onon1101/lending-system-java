@@ -7,10 +7,12 @@ import java.util.List;
 
 public record ItemLoanHistoryResult(
         PageSpec page,
-        Slice<ItemLoanHistoryEntry> history) {
+        Slice<ItemLoanHistoryEntry> history,
+        java.time.Instant soldAt,
+        java.time.LocalDate purchaseDate) {
 
     public static ItemLoanHistoryResult from(
             List<ItemLoanHistoryEntry> fetchedEntries, PageSpec page) {
-        return new ItemLoanHistoryResult(page, Slice.from(fetchedEntries, page));
+        return new ItemLoanHistoryResult(page, Slice.from(fetchedEntries, page), null, null);
     }
 }

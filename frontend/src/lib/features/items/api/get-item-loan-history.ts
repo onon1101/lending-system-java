@@ -2,6 +2,8 @@ import { authenticatedRequest } from '$lib/infrastructure/http';
 import { API_ROUTES } from '$lib/shared/constants/api-routes';
 
 export type ItemLoanHistoryResponse = {
+  purchaseDate?: string | null;
+  soldAt?: string | null;
   entries: {
     orderId: string;
     borrowerUsername: string;

@@ -96,7 +96,8 @@ class BorrowerHandoffPostgresTest {
         var reader = new R2dbcBorrowOrderReader(db, ids, new LoanItemLockerAdapter(new R2dbcLockItem(db)));
         var tx = TransactionalOperator.create(new R2dbcTransactionManager(factory));
         var actor = new CurrentUserContext(1, "owner", "user1", "u1@example.com", "active");
-        var service = new BorrowOrderService(reader, new R2dbcBorrowOrderWriter(db),
+        var service = new BorrowOrderService(reader, new R2dbcBorrowOrderWriter(db, new onon1101.lendingsystem.integration.order.item.LoanItemStateWriterAdapter(
+                new onon1101.lendingsystem.item.loanState.R2dbcItemLoanState(db))),
                 resolver, permission -> Mono.just(actor), Instant::now, tx);
         var results = Mono.zip(service.borrow(new BorrowOrderCommand("1")),
                 service.borrow(new BorrowOrderCommand("2"))).block();

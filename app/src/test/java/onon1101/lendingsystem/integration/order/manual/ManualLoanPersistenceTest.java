@@ -57,7 +57,8 @@ class ManualLoanPersistenceTest {
                 + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE", true);
         db = DatabaseClient.create(factory);
         reader = new R2dbcManualLoanReader(db, new LoanItemLockerAdapter(new R2dbcLockItem(db)));
-        writer = new R2dbcManualLoanWriter(db);
+        writer = new R2dbcManualLoanWriter(db, new onon1101.lendingsystem.integration.order.item.LoanItemStateWriterAdapter(
+                new onon1101.lendingsystem.item.loanState.R2dbcItemLoanState(db)));
         tx = TransactionalOperator.create(new R2dbcTransactionManager(factory));
         new ResourceDatabasePopulator(new ClassPathResource("schema.sql"))
                 .populate(factory)
@@ -344,7 +345,8 @@ class ManualLoanPersistenceTest {
 
     @Test
     void onlyOwnerReturnsOnceAndReleasesAtExactBoundary() {
-        var returns = new R2dbcReturnOrderWriter(db);
+        var returns = new R2dbcReturnOrderWriter(db, new onon1101.lendingsystem.integration.order.item.LoanItemStateWriterAdapter(
+                new onon1101.lendingsystem.item.loanState.R2dbcItemLoanState(db)));
         var id = insert().block();
         var end = NOW.plusSeconds(60);
         assertFalse(returns.returnOrder(id, 2, 100, end).block());
@@ -362,4 +364,114 @@ class ManualLoanPersistenceTest {
                 .flatMap(item -> reader.findConflict(item.itemId(), BorrowedAt.now(end), null))
                 .as(tx::transactional).block());
     }
+    @ParameterizedTest
+    @ValueSource(strings = {"available", "unavailable"})
+    void itemStatusTracksLoanAndRestoresItsOriginalSetting(String original) {
+        db.sql("UPDATE app_item.items SET status = :status WHERE id = 100")
+                .bind("status", original).then().block();
+        var id = insert().as(tx::transactional).block();
+        assertEquals("borrowed", itemStatus());
+        assertReadStatuses("BORROWED");
+        assertEquals(original, db.sql("SELECT status_before_borrow FROM app_item.items WHERE id = 100")
+                .map((row, meta) -> row.get(0, String.class)).one().block());
+        var returns = new R2dbcReturnOrderWriter(db,
+                new onon1101.lendingsystem.integration.order.item.LoanItemStateWriterAdapter(
+                        new onon1101.lendingsystem.item.loanState.R2dbcItemLoanState(db)));
+        assertTrue(returns.returnOrder(id, 1, 100, NOW.plusSeconds(1)).as(tx::transactional).block());
+        assertEquals(original, itemStatus());
+        assertReadStatuses(original.toUpperCase(java.util.Locale.ROOT));
+    }
+
+    @Test
+    void completedHistoricalLoanDoesNotChangeTheCurrentItemStatus() {
+        var history = ManualLoan.create(ITEM, OWNER, OWNER,
+                new BorrowerReference(BorrowerRefId.of(200), BorrowerNameSnapshot.of("王小明")),
+                ItemNameSnapshot.of("相機"), LoanNote.of(""), BorrowedAt.of(START, NOW),
+                ReturnedAt.of(START.plusSeconds(10), START, NOW), NOW);
+        writer.insert(history).as(tx::transactional).block();
+        assertEquals("available", itemStatus());
+    }
+
+    @Test
+    void itemUpdateFailureRollsBackTheLoanInsert() {
+        db.sql("UPDATE app_item.items SET status = 'archived' WHERE id = 100").then().block();
+        assertThrows(IllegalStateException.class, () -> insert().as(tx::transactional).block());
+        assertEquals(0L, db.sql("SELECT COUNT(*) FROM app_order.loan_records")
+                .map((row, meta) -> row.get(0, Long.class)).one().block());
+        assertEquals("archived", itemStatus());
+    }
+
+    private String itemStatus() {
+        return db.sql("SELECT status FROM app_item.items WHERE id = 100")
+                .map((row, meta) -> row.get(0, String.class)).one().block();
+    }
+
+    private void assertReadStatuses(String expected) {
+        onon1101.lendingsystem.item.query.ItemOwnerReader owners = values ->
+                Mono.just(java.util.Map.of(1L, new onon1101.lendingsystem.item.query.ItemOwnerReader.Owner("owner", true)));
+        var shared = new onon1101.lendingsystem.item.query.R2dbcVisibleItemReader(db, ids, owners);
+        var visible = shared.findVisibleItem(ids.encode(ExternalIdCodec.Resource.ITEM, 100), 1).block();
+        var detail = onon1101.lendingsystem.item.retrieve.RetrieveItemResponse.from(
+                onon1101.lendingsystem.item.retrieve.RetrieveItemResult.from(
+                        onon1101.lendingsystem.item.retrieve.RetrievedItem.from(visible)));
+        assertEquals(expected, detail.availability().name());
+        var listed = shared.findVisibleItems(1, new PageSpec(0, 20)).blockFirst();
+        assertEquals(expected, onon1101.lendingsystem.item.list.ListItemResponse.ItemResponse.from(
+                onon1101.lendingsystem.item.list.ListedItem.from(listed)).availability().name());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"available", "unavailable"})
+    void migrationReconcilesExistingUnreturnedLoans(String original) throws Exception {
+        insert().as(tx::transactional).block();
+        // Recreate the pre-migration state: loan exists but item still has its original setting.
+        db.sql("UPDATE app_item.items SET status = :status, status_before_borrow = NULL WHERE id = 100")
+                .bind("status", original).then().block();
+        db.sql("ALTER TABLE app_item.items DROP COLUMN status_before_borrow").then().block();
+        db.sql("ALTER TABLE app_item.items DROP CONSTRAINT ck_items_status").then().block();
+        db.sql("ALTER TABLE app_item.items ADD CONSTRAINT ck_items_status CHECK (status IN ('available', 'unavailable', 'archived'))")
+                .then().block();
+        String sql = java.nio.file.Files.readString(java.nio.file.Path.of(
+                "src/main/resources/db/migration/V11__track_borrowed_item_status.sql"));
+        for (String statement : sql.split(";")) {
+            if (!statement.isBlank()) db.sql(statement).then().block();
+        }
+        assertEquals("borrowed", itemStatus());
+        assertEquals(original, db.sql("SELECT status_before_borrow FROM app_item.items WHERE id = 100")
+                .map((row, meta) -> row.get(0, String.class)).one().block());
+    }
+
+    @Test
+    void requestedBorrowAlsoSynchronizesTheItemStatus() {
+        db.sql("UPDATE app_borrower.borrowers SET user_id = 2 WHERE id = 200").then().block();
+        request("approved").block();
+        db.sql("UPDATE app_order.loan_records SET created_at = :created, updated_at = :updated")
+                .bind("created", START.minusSeconds(7200).atOffset(ZoneOffset.UTC))
+                .bind("updated", START.atOffset(ZoneOffset.UTC)).then().block();
+        var id = db.sql("SELECT id FROM app_order.loan_records").map((row, meta) -> row.get(0, Long.class))
+                .one().block();
+        var borrowing = new onon1101.lendingsystem.order.borrow.R2dbcBorrowOrderWriter(db,
+                new onon1101.lendingsystem.integration.order.item.LoanItemStateWriterAdapter(
+                        new onon1101.lendingsystem.item.loanState.R2dbcItemLoanState(db)));
+        var transition = new onon1101.lendingsystem.order.borrow.BorrowOrderWriter.BorrowTransition(
+                id, OWNER, 100, onon1101.lendingsystem.order.domain.BorrowerUserId.of(2),
+                BorrowerRefId.of(200), BorrowerNameSnapshot.of("王小明"), NOW);
+        assertTrue(borrowing.borrow(transition).as(tx::transactional).block());
+        assertEquals("borrowed", itemStatus());
+        assertReadStatuses("BORROWED");
+    }
+
+    @Test
+    void returningSoldItemNeverRestoresAvailability() {
+        var id = insert().as(tx::transactional).block();
+        db.sql("UPDATE app_item.items SET status = 'sold', status_before_borrow = NULL WHERE id = 100")
+                .then().block();
+        var returns = new R2dbcReturnOrderWriter(db,
+                new onon1101.lendingsystem.integration.order.item.LoanItemStateWriterAdapter(
+                        new onon1101.lendingsystem.item.loanState.R2dbcItemLoanState(db)));
+        assertTrue(returns.returnOrder(id, 1, 100, NOW.plusSeconds(1)).as(tx::transactional).block());
+        assertEquals("sold", itemStatus());
+        assertReadStatuses("SOLD");
+    }
+
 }

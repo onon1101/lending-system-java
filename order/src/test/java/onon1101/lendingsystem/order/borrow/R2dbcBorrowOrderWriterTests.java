@@ -27,7 +27,14 @@ class R2dbcBorrowOrderWriterTests {
         connectionFactory =
                 new SingleConnectionFactory("r2dbc:h2:mem:///" + UUID.randomUUID(), true);
         database = DatabaseClient.create(connectionFactory);
-        writer = new R2dbcBorrowOrderWriter(database);
+        writer = new R2dbcBorrowOrderWriter(database, new onon1101.lendingsystem.order.port.LoanItemStateWriter() {
+            public reactor.core.publisher.Mono<Void> markBorrowed(long id, long owner, Instant at) {
+                return reactor.core.publisher.Mono.empty();
+            }
+            public reactor.core.publisher.Mono<Void> restoreAfterReturn(long id, long owner, Instant at) {
+                return reactor.core.publisher.Mono.empty();
+            }
+        });
         database.sql("CREATE SCHEMA app_borrower").then().block();
         database.sql("CREATE SCHEMA app_order").then().block();
         database.sql("""

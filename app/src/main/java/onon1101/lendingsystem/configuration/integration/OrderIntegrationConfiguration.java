@@ -16,11 +16,19 @@ import onon1101.lendingsystem.order.domain.LenderId;
 import onon1101.lendingsystem.order.history.LoanHistoryUseCase;
 import onon1101.lendingsystem.order.manual.port.BorrowerReferenceReader;
 import onon1101.lendingsystem.order.port.LoanItemLocker;
+import onon1101.lendingsystem.item.loanState.ItemLoanStateUseCase;
+import onon1101.lendingsystem.order.port.LoanItemStateWriter;
+import onon1101.lendingsystem.integration.order.item.LoanItemStateWriterAdapter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration(proxyBeanMethods = false)
 public class OrderIntegrationConfiguration {
+
+    @Bean
+    LoanItemStateWriter loanItemStateWriter(ItemLoanStateUseCase items) {
+        return new LoanItemStateWriterAdapter(items);
+    }
 
     @Bean
     LoanItemLocker loanItemLocker(LockItemUseCase items) {

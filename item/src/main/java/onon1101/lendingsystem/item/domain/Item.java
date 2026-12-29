@@ -182,6 +182,7 @@ public final class Item {
      * @param now 現在時間
      */
     public void archive(Instant now) {
+        ensureNotArchived();
         availability = ItemAvailability.ARCHIVED;
         touch(now);
     }
@@ -207,7 +208,7 @@ public final class Item {
 
     /** 確保物品並不是已下架的狀態。 */
     private void ensureNotArchived() {
-        if (availability == ItemAvailability.ARCHIVED) {
+        if (availability == ItemAvailability.ARCHIVED || availability == ItemAvailability.SOLD) {
             throw new ItemDomainException("Archived item cannot be changed");
         }
     }

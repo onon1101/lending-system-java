@@ -24,13 +24,13 @@ const original = {
   material: "壓克力", author: "作者", circle: "社團",
 };
 
-async function visit(t, { path = "items/i1", failCreates = false, width = 1280, images = false } = {}) {
+async function visit(t, { path = "items/i1", failCreates = false, width = 1280, images = false, borrowed = false } = {}) {
   const page = await browser.newPage({ viewport: { width, height: 850 } });
   t.after(() => page.close());
   page.setDefaultTimeout(6000);
   await page.addInitScript(() => sessionStorage.setItem("accessToken", "test-token"));
   const posts = [];
-  let item = { ...original };
+  let item = { ...original, availability: borrowed ? "BORROWED" : original.availability };
   if (images) item.imageUrl = "data:image/svg+xml," + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450"><rect width="600" height="450" fill="navy"/></svg>');
   await page.route("**/api/v1/**", route => protectedRoute(route, (req, url) => {
@@ -301,4 +301,29 @@ test("公開成人卡片和封面編輯預覽同樣受共用確認保護", async
   assert.equal(await page.locator('[data-adult-blocked="true"]').count(), 1);
   await adultButton(page).click();
   assert.equal(await page.locator('[data-adult-blocked="false"]').count(), 1);
+});
+
+test("借閱中的物品在兩種列表與詳細頁同步顯示，且不再提供出借入口", async t => {
+  const { page } = await visit(t, { path: "items", borrowed: true });
+  const link = page.locator('a[href="/items/i1"]');
+  for (const view of ["方格", "緊湊條列"]) {
+    await page.getByRole("button", { name: view, exact: true }).click();
+    await link.waitFor();
+    assert.match(await link.innerText(), /借閱中/);
+  }
+  await link.click();
+  await page.getByRole("heading", { name: "立牌", exact: true }).waitFor();
+  assert.equal(await page.getByText("借閱中", { exact: true }).count(), 1);
+  assert.equal(await page.getByRole("link", { name: "手動出借 立牌", exact: true }).count(), 0);
+});
+
+test("公開物品借閱中時顯示正確狀態，且不提供申請借閱入口", async t => {
+  const { page } = await visit(t, { path: "public-items", borrowed: true });
+  const link = page.locator('a[href="/public-items/i1"]');
+  await link.waitFor();
+  assert.match(await link.innerText(), /借閱中/);
+  await link.click();
+  await page.getByRole("heading", { name: "立牌", exact: true }).waitFor();
+  assert.equal(await page.getByText("借閱中", { exact: true }).count(), 1);
+  assert.equal(await page.getByRole("link", { name: "申請借閱", exact: true }).count(), 0);
 });

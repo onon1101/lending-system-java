@@ -7,6 +7,12 @@ export function getAvailabilityLabel(
   switch (availability) {
     case 'AVAILABLE':
       return compact ? '可用' : '可借閱';
+    case 'SOLD':
+      return '已出售';
+    case 'BORROWED':
+      return '借閱中';
+    case 'ARCHIVED':
+      return '已封存';
     case 'UNAVAILABLE':
       return compact ? '不可用' : '目前不可借閱';
     default:

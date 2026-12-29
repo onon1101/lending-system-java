@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { authenticatedRequestVoid } from "$lib/infrastructure/http/authenticated-fetch";
   import { untrack } from "svelte";
   import type { ItemDetail } from "../../types/item.types";
   import UpdateItemForm from "../UpdateItemForm.svelte";
@@ -19,6 +20,24 @@
 
   let editing = $state(untrack(() => startEditing && !publicView));
   let updateStatus = $state("");
+  let selling = $state(false);
+  let sellError = $state("");
+
+  async function sell() {
+    if (selling) return;
+    selling = true;
+    sellError = "";
+    try {
+      await authenticatedRequestVoid(`/api/v1/items/${encodeURIComponent(item.itemId)}/sell`, { method: "POST" });
+      item = { ...item, availability: "SOLD", canRequestBorrow: false };
+      editing = false;
+      updateStatus = "物品已標記為已出售。";
+    } catch {
+      sellError = "標記出售失敗，請稍後重試。";
+    } finally {
+      selling = false;
+    }
+  }
 
   const canEdit = $derived(!publicView && item.ownedByCurrentUser);
   const showEditor = $derived(editing && canEdit);
@@ -72,4 +91,11 @@
   </p>
 
   <ItemDetailInformation {item} />
+  {#if !publicView && item.ownedByCurrentUser && item.availability !== "SOLD"}
+    <button type="button" class="button w-full bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+      disabled={selling} onclick={sell}>
+      {selling ? "處理中…" : "已賣出"}
+    </button>
+  {/if}
+  {#if sellError}<p role="alert" class="text-danger">{sellError}</p>{/if}
 </div>

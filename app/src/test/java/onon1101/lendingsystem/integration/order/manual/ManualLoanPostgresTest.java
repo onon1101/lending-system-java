@@ -91,7 +91,8 @@ class ManualLoanPostgresTest {
         var repo = new R2dbcIdempotencyRepository(db, json, ids);
         service = new CreateManualLoanService(
                 new R2dbcManualLoanReader(db, new LoanItemLockerAdapter(new R2dbcLockItem(db))),
-                new R2dbcManualLoanWriter(db),
+                new R2dbcManualLoanWriter(db, new onon1101.lendingsystem.integration.order.item.LoanItemStateWriterAdapter(
+                new onon1101.lendingsystem.item.loanState.R2dbcItemLoanState(db))),
                 new BorrowerReferenceReaderAdapter(new LookupBorrowerService(new R2dbcLookupBorrowerReader(db))),
                 permissions, Instant::now, tx,
                 new IdempotencyService(repo, json));
@@ -180,7 +181,8 @@ class ManualLoanPostgresTest {
         assertTrue(list(2, owner, null).isEmpty());
         assertTrue(list(1, owner, "returned").isEmpty());
         var reader = new R2dbcReturnOrderReader(db, ids, new LoanItemLockerAdapter(new R2dbcLockItem(db)));
-        var writer = new R2dbcReturnOrderWriter(db);
+        var writer = new R2dbcReturnOrderWriter(db, new onon1101.lendingsystem.integration.order.item.LoanItemStateWriterAdapter(
+                new onon1101.lendingsystem.item.loanState.R2dbcItemLoanState(db)));
         var returns = new ReturnOrderService(reader, writer, permissions, Instant::now);
         var command = new ReturnOrderCommand(loan.orderId());
         assertFalse(writer.returnOrder(ids.decode(Resource.LOAN, loan.orderId()), 2, 100, Instant.now()).block());

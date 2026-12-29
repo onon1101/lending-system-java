@@ -3,6 +3,7 @@ package onon1101.lendingsystem.order.borrow;
 import java.time.ZoneOffset;
 
 import org.springframework.r2dbc.core.DatabaseClient;
+import onon1101.lendingsystem.order.port.LoanItemStateWriter;
 import org.springframework.stereotype.Repository;
 
 import reactor.core.publisher.Mono;
@@ -29,10 +30,13 @@ public class R2dbcBorrowOrderWriter
             """;
 
     private final DatabaseClient databaseClient;
+    private final LoanItemStateWriter itemStates;
 
     public R2dbcBorrowOrderWriter(
-            DatabaseClient databaseClient
+            DatabaseClient databaseClient,
+            LoanItemStateWriter itemStates
     ) {
+        this.itemStates = itemStates;
         this.databaseClient = databaseClient;
     }
 
@@ -85,6 +89,9 @@ public class R2dbcBorrowOrderWriter
                     throw new IllegalStateException(
                             "Unexpected borrow update count: " + rows
                     );
-                });
+                })
+                .flatMap(updated -> !updated ? Mono.just(false)
+                        : itemStates.markBorrowed(transition.itemId(), transition.lenderId().value(),
+                                transition.borrowedAt()).thenReturn(true));
     }
 }

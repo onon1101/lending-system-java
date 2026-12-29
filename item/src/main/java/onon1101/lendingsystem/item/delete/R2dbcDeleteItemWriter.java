@@ -27,10 +27,11 @@ public class R2dbcDeleteItemWriter implements DeleteItemWriter {
                         """
                                 UPDATE app_item.items
                                 SET status = 'archived',
+                                    status_before_borrow = NULL,
                                     updated_at = :updatedAt
                                 WHERE id = :publicId
                                 AND owner_id = :ownerId
-                                AND status <> 'archived'
+                                AND status NOT IN ('archived', 'sold')
                                 """)
                 .bind("publicId", externalIds.decode(Resource.ITEM, itemId))
                 .bind("ownerId", ownerId)

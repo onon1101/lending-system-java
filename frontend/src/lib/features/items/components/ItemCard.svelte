@@ -18,6 +18,8 @@
   const availabilityLabels: Record<string, string> = {
     AVAILABLE: "開放借用",
     UNAVAILABLE: "暫停借用",
+    BORROWED: "借閱中",
+    SOLD: "已出售",
     ARCHIVED: "已封存",
   };
 </script>

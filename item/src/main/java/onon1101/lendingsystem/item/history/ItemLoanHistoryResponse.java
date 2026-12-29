@@ -8,7 +8,9 @@ import java.util.List;
 
 public record ItemLoanHistoryResponse(
         List<EntryResponse> entries,
-        PaginationResponse pagination) {
+        PaginationResponse pagination,
+        Instant soldAt,
+        java.time.LocalDate purchaseDate) {
 
     public static ItemLoanHistoryResponse from(ItemLoanHistoryResult result) {
         var history = result.history();
@@ -20,7 +22,7 @@ public record ItemLoanHistoryResponse(
 
         return new ItemLoanHistoryResponse(
                 entries,
-                new PaginationResponse(page.page(), page.size(), history.hasNext()));
+                new PaginationResponse(page.page(), page.size(), history.hasNext()), result.soldAt(), result.purchaseDate());
     }
 
     public record EntryResponse(

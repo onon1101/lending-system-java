@@ -7,6 +7,7 @@ import onon1101.lendingsystem.order.domain.ManualLoan;
 import onon1101.lendingsystem.order.manual.port.ManualLoanWriter;
 
 import org.springframework.r2dbc.core.DatabaseClient;
+import onon1101.lendingsystem.order.port.LoanItemStateWriter;
 import org.springframework.stereotype.Repository;
 
 import reactor.core.publisher.Mono;
@@ -63,10 +64,13 @@ public class R2dbcManualLoanWriter
             """;
 
     private final DatabaseClient databaseClient;
+    private final LoanItemStateWriter itemStates;
 
     public R2dbcManualLoanWriter(
-            DatabaseClient databaseClient
+            DatabaseClient databaseClient,
+            LoanItemStateWriter itemStates
     ) {
+        this.itemStates = itemStates;
         this.databaseClient = Objects.requireNonNull(
                 databaseClient,
                 "DatabaseClient must not be null."
@@ -149,6 +153,9 @@ public class R2dbcManualLoanWriter
                         )
                 )
                 .one()
+                .flatMap(id -> loan.returnedAt() != null ? Mono.just(id)
+                        : itemStates.markBorrowed(loan.itemId().value(), loan.lenderId().value(), loan.createdAt())
+                                .thenReturn(id))
                 .switchIfEmpty(
                         Mono.error(
                                 new IllegalStateException(

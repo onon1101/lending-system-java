@@ -168,6 +168,16 @@ CREATE TABLE app_item.items
     description VARCHAR(2000) NOT NULL DEFAULT '',
 
     status VARCHAR(20) NOT NULL DEFAULT 'available',
+    status_before_borrow VARCHAR(20),
+    sold_at TIMESTAMP WITH TIME ZONE,
+    purchase_currency VARCHAR(3),
+    purchase_price DECIMAL(10, 2),
+    quantity INT NOT NULL DEFAULT 1,
+    is_adult BOOLEAN NOT NULL DEFAULT FALSE,
+    material VARCHAR(255),
+    author VARCHAR(255),
+    circle VARCHAR(255),
+    purchase_date DATE,
 
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -184,6 +194,8 @@ CREATE TABLE app_item.items
     CHECK (status IN (
            'available',
            'unavailable',
+           'borrowed',
+           'sold',
            'archived'
                      )),
 

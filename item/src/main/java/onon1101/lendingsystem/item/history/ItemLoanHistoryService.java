@@ -25,8 +25,17 @@ public class ItemLoanHistoryService implements ItemLoanHistoryUseCase {
     public Mono<Result<ItemLoanHistoryResult>> list(String itemId, PageSpec page) {
         return permissionChecker
                 .require("item:read")
-                .flatMap(user -> historyReader.findVisible(itemId, user.privateUserId(), page))
-                .map(entries -> Result.success(ItemLoanHistoryResult.from(entries, page)))
+                .flatMap(user -> historyReader.findVisible(itemId, user.privateUserId(), page)
+                        .flatMap(entries -> {
+                            var result = ItemLoanHistoryResult.from(entries, page);
+                            return historyReader.findSoldAt(itemId, user.privateUserId())
+                                    .map(at -> new ItemLoanHistoryResult(result.page(), result.history(), at, null))
+                                    .defaultIfEmpty(result)
+                                    .flatMap(withSale -> historyReader.findPurchaseDate(itemId, user.privateUserId())
+                                            .map(date -> new ItemLoanHistoryResult(withSale.page(), withSale.history(), withSale.soldAt(), date))
+                                            .defaultIfEmpty(withSale));
+                        }))
+                .map(Result::success)
                 .switchIfEmpty(
                         Mono.fromSupplier(
                                 () -> Result.failure(new ItemLoanHistoryNotFoundDomainError())));
