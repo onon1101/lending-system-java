@@ -24,16 +24,17 @@ const original = {
   material: "壓克力", author: "作者", circle: "社團",
 };
 
-async function visit(t, { path = "items/i1", failCreates = false, width = 1280, images = false, borrowed = false } = {}) {
-  const page = await browser.newPage({ viewport: { width, height: 850 } });
-  t.after(() => page.close());
+async function visit(t, { path = "items/i1", failCreates = false, width = 1280, images = false, borrowed = false, missingDetails = false } = {}) {
+  const context = await browser.newContext({ viewport: { width, height: 850 } });
+  const page = await context.newPage();
+  t.after(() => context.close());
   page.setDefaultTimeout(6000);
-  await page.addInitScript(() => sessionStorage.setItem("accessToken", "test-token"));
+  await context.addInitScript(() => sessionStorage.setItem("accessToken", "test-token"));
   const posts = [];
   let item = { ...original, availability: borrowed ? "BORROWED" : original.availability };
   if (images) item.imageUrl = "data:image/svg+xml," + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450"><rect width="600" height="450" fill="navy"/></svg>');
-  await page.route("**/api/v1/**", route => protectedRoute(route, (req, url) => {
+  await context.route("**/api/v1/**", route => protectedRoute(route, (req, url) => {
     switch (url.pathname) {
       case "/api/v1/auth/login": return { data: {
         accessToken: "new-token", tokenType: "Bearer", refreshToken: "refresh-token",
@@ -52,8 +53,11 @@ async function visit(t, { path = "items/i1", failCreates = false, width = 1280, 
       } };
       case "/api/v1/item/retrieve/i1": return { data: item };
       case "/api/v1/items/list/public/i1": {
-        const { purchaseCurrency, purchasePrice, quantity, material, author, circle, purchaseDate, ...publicItem } = item;
-        return { data: { ...publicItem, ownedByCurrentUser: false } };
+        if (missingDetails) {
+          const { quantity, purchaseCurrency, purchasePrice, material, author, circle, purchaseDate, ...legacy } = item;
+          return { data: { ...legacy, ownedByCurrentUser: false } };
+        }
+        return { data: { ...item, ownedByCurrentUser: false } };
       }
       case "/api/v1/items/create": {
         const body = req.postDataJSON();
@@ -99,6 +103,7 @@ test("新增表單完整送出新欄位並在手機詳細頁顯示", async t => 
   await page.getByLabel("社團", { exact: true }).fill("新社團");
   await page.getByRole("button", { name: "建立物品", exact: true }).click();
   await page.waitForURL("**/items/i1");
+  await adultButton(page).click();
   await information(page).waitFor();
   assert.deepEqual(posts[0].body, {
     name: "新立牌", description: "", purchaseCurrency: "TWD", purchasePrice: 0,
@@ -116,6 +121,7 @@ test("新增表單完整送出新欄位並在手機詳細頁顯示", async t => 
 
 test("只修改名稱也會送出完整資訊並保留所有新欄位", async t => {
   const { page, posts } = await visit(t);
+  await adultButton(page).click();
   await page.getByRole("button", { name: "編輯物品", exact: true }).click();
   assert.equal(await page.getByLabel("單件買取價格", { exact: true }).inputValue(), "1500");
   assert.equal(await page.getByLabel("成人物品", { exact: true }).isChecked(), true);
@@ -131,6 +137,7 @@ test("只修改名稱也會送出完整資訊並保留所有新欄位", async t 
 
 test("完整更新可清除選填資訊並立即更新數量及成人標記", async t => {
   const { page, posts } = await visit(t);
+  await adultButton(page).click();
   await page.getByRole("button", { name: "編輯物品", exact: true }).click();
   await page.getByLabel("買取幣別", { exact: true }).selectOption("");
   await page.getByLabel("單件買取價格", { exact: true }).fill("");
@@ -169,6 +176,7 @@ test("新增失敗後相同內容沿用 key，修改新欄位後使用新 key", 
 
 test("零數量會顯示驗證訊息且不送出更新", async t => {
   const { page, posts } = await visit(t);
+  await adultButton(page).click();
   await page.getByRole("button", { name: "編輯物品", exact: true }).click();
   await page.getByLabel("持有數量", { exact: true }).fill("0");
   await page.getByRole("button", { name: "儲存變更", exact: true }).click();
@@ -178,11 +186,17 @@ test("零數量會顯示驗證訊息且不送出更新", async t => {
   assert.equal(await page.getByLabel("持有數量", { exact: true }).inputValue(), "0");
 });
 
-test("公開 API 未提供新欄位時不顯示虛構的數量或成人標記", async t => {
+test("公開物品顯示與個人物品相同的基本資訊", async t => {
   const { page } = await visit(t, { path: "public-items/i1" });
+  await adultButton(page).click();
   await information(page).waitFor();
-  assert.equal(await information(page).getByText("持有數量", { exact: true }).count(), 0);
-  assert.equal(await information(page).getByText("成人物品", { exact: true }).count(), 0);
+  assert.match(await row(page, "買取價格").innerText(), /JPY.*1,500\.00/);
+  assert.equal(await row(page, "購買時間").innerText(), "2026-01-01");
+  assert.equal(await row(page, "持有數量").innerText(), "2");
+  assert.equal(await row(page, "成人物品").innerText(), "是");
+  assert.equal(await row(page, "材質").innerText(), "壓克力");
+  assert.equal(await row(page, "作者").innerText(), "作者");
+  assert.equal(await row(page, "社團").innerText(), "社團");
 });
 
 for (const width of [390, 1280]) {
@@ -207,91 +221,83 @@ for (const width of [390, 1280]) {
   });
 }
 
-const adultButton = page => page.getByRole("button", { name: "我已知道這是成人內容", exact: true });
+const adultButton = page => page.getByRole("button", { name: "是，進入", exact: true });
+const adultHeading = page => page.getByRole("heading", { name: "以下內容為 18+", exact: true });
 const storageKey = "adultContentAcknowledged";
 
-test("成人封面先模糊，一次確認解鎖所有卡片並保留到站內詳細頁", async t => {
-  const { page } = await visit(t, { path: "items", images: true });
-  await adultButton(page).first().waitFor();
-  assert.equal(await adultButton(page).count(), 2);
-  assert.equal(await page.locator('[data-adult-blocked="true"]').count(), 2);
-  const filter = await page.locator('[data-adult-blocked="true"] > div').first().evaluate(
-    element => getComputedStyle(element).filter);
-  assert.match(filter, /blur/);
-  assert.equal(await page.locator('[data-adult-blocked="false"]').count(), 1);
-  await adultButton(page).first().click();
-  assert.equal(await adultButton(page).count(), 0);
-  assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), "true");
-  assert.equal(new URL(page.url()).pathname, "/items", "確認按鈕不應觸發卡片導覽");
-  await page.locator('a[href="/items/i1"]').click();
-  await page.getByRole("region", { name: "物品封面", exact: true }).waitFor();
-  assert.equal(await adultButton(page).count(), 0);
-  assert.equal(await page.locator('[data-adult-blocked="false"]').count(), 1);
-  assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), "true");
-});
+for (const publicView of [false, true]) {
+  const prefix = publicView ? "public-items" : "items";
+  test(`${prefix} 卡片經確認頁進入，拒絕返回列表，同意共用到所有卡片`, async t => {
+    const { page } = await visit(t, { path: prefix, images: true, width: 390 });
+    await page.locator('[data-adult-blocked="true"]').first().waitFor();
+    const filter = await page.locator('[data-adult-blocked="true"] > div').first().evaluate(
+      element => getComputedStyle(element).filter);
+    assert.match(filter, /blur/);
+    assert.equal(await adultButton(page).count(), 0);
+    await page.locator("article").first().click({ position: { x: 40, y: 40 } });
+    await adultHeading(page).waitFor();
+    assert.equal(await information(page).count(), 0);
+    assert.equal(await page.getByRole("region", { name: "物品封面", exact: true }).count(), 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    await page.getByRole("link", { name: "否，返回列表", exact: true }).click();
+    await page.waitForURL(`**/${prefix}`);
+    assert.equal(await page.evaluate(key => sessionStorage.getItem(key), storageKey), null);
+    await page.locator(`a[href="/${prefix}/i1"]`).click();
+    await adultButton(page).click();
+    await information(page).waitFor();
+    assert.equal(await page.evaluate(key => sessionStorage.getItem(key), storageKey), "true");
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), null);
+    await page.getByRole("link", { name: publicView ? "返回公開物品" : "返回個人物品", exact: true }).click();
+    await page.locator('[data-adult-blocked="false"]').first().waitFor();
+    assert.equal(await page.locator('[data-adult-blocked="true"]').count(), 0);
+  });
+}
 
-test("重新載入保留確認，新分頁不沿用確認", async t => {
+test("重新整理與切換分頁保留確認，關閉後新分頁重新確認", async t => {
   const { page } = await visit(t, { images: true });
   await adultButton(page).click();
   await page.reload();
-  await page.locator('[data-adult-blocked="false"]').waitFor();
+  await information(page).waitFor();
   assert.equal(await adultButton(page).count(), 0);
-  assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), "true");
-  await page.evaluate(key => sessionStorage.removeItem(key), storageKey);
-  await page.reload();
-  await adultButton(page).waitFor();
-});
-
-test("登出會刪除確認，重新登入後成人封面重新模糊", async t => {
-  const { page } = await visit(t, { images: true });
-  await adultButton(page).click();
-  await page.getByRole("button", { name: "登出", exact: true }).click();
-  await page.waitForURL("**/login");
-  assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), null);
-  // Even a stale acknowledgement left by another visit must be removed by login.
-  await page.evaluate(key => localStorage.setItem(key, "true"), storageKey);
-  await page.locator('input[name="username"]').fill("testuser");
-  await page.locator('input[name="password"]').fill("password123");
-  await page.getByRole("button", { name: "登入", exact: true }).click();
-  await page.waitForURL("**/dashboard");
-  assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), null);
-  await page.getByRole("navigation", { name: "主要導覽", exact: true }).getByRole("link", { name: "個人物品", exact: true }).click();
-  await adultButton(page).first().waitFor();
-  assert.equal(await adultButton(page).count(), 2);
-});
-
-test("公開成人物品詳細頁也必須先確認才顯示原圖", async t => {
-  const { page } = await visit(t, { path: "public-items/i1", images: true });
-  await adultButton(page).waitFor();
-  assert.equal(await page.locator('[data-adult-blocked="true"]').count(), 1);
-  await adultButton(page).click();
-  assert.equal(await page.locator('[data-adult-blocked="false"]').count(), 1);
-});
-
-test("切換分頁保留確認", async t => {
-  const { page } = await visit(t, { images: true });
-  await adultButton(page).click();
   await page.evaluate(() => {
     Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  assert.equal(await adultButton(page).count(), 0);
-  assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), "true");
+  assert.equal(await page.evaluate(key => sessionStorage.getItem(key), storageKey), "true");
+  const context = page.context();
+  const url = page.url();
+  await page.close();
+  const fresh = await context.newPage();
+  t.after(() => fresh.close());
+  await fresh.goto(url);
+  await adultHeading(fresh).waitFor();
+  assert.equal(await fresh.evaluate(key => sessionStorage.getItem(key), storageKey), null);
 });
 
-test("公開成人卡片和封面編輯預覽同樣受共用確認保護", async t => {
-  const { page } = await visit(t, { path: "public-items", images: true });
-  await adultButton(page).waitFor();
-  assert.equal(await page.locator('[data-adult-blocked="true"]').count(), 1);
+test("登出清除確認，重新登入後再次確認", async t => {
+  const { page } = await visit(t, { images: true });
   await adultButton(page).click();
-  await page.locator('a[href="/public-items/i1"]').click();
-  await page.getByRole("region", { name: "物品封面", exact: true }).waitFor();
-  assert.equal(await adultButton(page).count(), 0);
+  await page.getByRole("button", { name: "登出", exact: true }).click();
+  await page.waitForURL("**/login");
+  assert.equal(await page.evaluate(key => sessionStorage.getItem(key), storageKey), null);
+  assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), null);
+  await page.locator('input[name="username"]').fill("testuser");
+  await page.locator('input[name="password"]').fill("password123");
+  await page.getByRole("button", { name: "登入", exact: true }).click();
+  await page.waitForURL("**/dashboard");
+  await page.getByRole("navigation", { name: "主要導覽", exact: true }).getByRole("link", { name: "個人物品", exact: true }).click();
+  await page.locator('a[href="/items/i1"]').click();
+  await adultHeading(page).waitFor();
+});
 
-  // New document resets acknowledgement, including when directly entering a cover editor.
+test("直接進入公開詳情先確認，封面編輯共用同意狀態", async t => {
+  const { page } = await visit(t, { path: "public-items/i1", images: true });
+  await adultHeading(page).waitFor();
+  assert.equal(await information(page).count(), 0);
+  await adultButton(page).click();
+  await page.getByRole("region", { name: "物品封面", exact: true }).waitFor();
   await page.goto(server.resolvedUrls.local[0] + "items/i1/cover");
   await page.locator('[data-adult-blocked="false"]').waitFor();
-  assert.equal(await adultButton(page).count(), 0);
 });
 
 test("借閱中的物品在兩種列表與詳細頁同步顯示，且保留補登歷史入口", async t => {
@@ -303,6 +309,7 @@ test("借閱中的物品在兩種列表與詳細頁同步顯示，且保留補�
     assert.match(await link.innerText(), /借閱中/);
   }
   await link.click();
+  await adultButton(page).click();
   await page.getByRole("heading", { name: "立牌", exact: true }).waitFor();
   await page.getByText("借閱中", { exact: true }).waitFor();
   assert.equal(await page.getByText("借閱中", { exact: true }).count(), 1);
@@ -315,8 +322,44 @@ test("公開物品借閱中時顯示正確狀態，且不提供申請借閱入�
   await link.waitFor();
   assert.match(await link.innerText(), /借閱中/);
   await link.click();
+  await adultButton(page).click();
   await page.getByRole("heading", { name: "立牌", exact: true }).waitFor();
   await page.getByText("借閱中", { exact: true }).waitFor();
   assert.equal(await page.getByText("借閱中", { exact: true }).count(), 1);
   assert.equal(await page.getByRole("link", { name: "申請借閱", exact: true }).count(), 0);
+});
+
+
+test("公開物品依網址與表單 username 查詢，清除後顯示全部", async t => {
+  const { page } = await visit(t, { path: "public-items?username=alice" });
+  await page.getByRole("link", { name: /立牌/ }).waitFor();
+  assert.equal(await page.getByRole("searchbox", { name: "使用者名稱" }).inputValue(), "alice");
+  await page.getByRole("searchbox", { name: "使用者名稱" }).fill("bob");
+  const filtered = page.waitForRequest(req => {
+    const url = new URL(req.url());
+    return url.pathname === "/api/v1/items/list/public" && url.searchParams.get("username") === "bob";
+  });
+  await page.getByRole("button", { name: "查詢", exact: true }).click();
+  await filtered;
+  assert.equal(new URL(page.url()).searchParams.get("username"), "bob");
+  const all = page.waitForRequest(req => {
+    const url = new URL(req.url());
+    return url.pathname === "/api/v1/items/list/public" && !url.searchParams.has("username");
+  });
+  await page.getByRole("link", { name: "顯示全部", exact: true }).click();
+  await all;
+  assert.equal(new URL(page.url()).searchParams.has("username"), false);
+});
+
+
+test("公開 API 缺少數量時仍顯示全部基本資訊欄位", async t => {
+  const { page } = await visit(t, { path: "public-items/i1", missingDetails: true });
+  await adultButton(page).click();
+  await information(page).waitFor();
+  assert.equal(await row(page, "買取價格").innerText(), "未填寫");
+  assert.equal(await row(page, "持有數量").innerText(), "未提供");
+  assert.equal(await row(page, "成人物品").innerText(), "是");
+  for (const label of ["購買時間", "材質", "作者", "社團"]) {
+    assert.equal(await row(page, label).innerText(), "未填寫");
+  }
 });

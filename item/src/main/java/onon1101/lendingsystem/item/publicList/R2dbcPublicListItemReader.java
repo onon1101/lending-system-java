@@ -2,6 +2,8 @@ package onon1101.lendingsystem.item.publicList;
 
 import io.r2dbc.spi.Row;
 import java.time.Instant;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
@@ -28,6 +30,13 @@ public class R2dbcPublicListItemReader implements PublicListItemReader {
                 item.description,
                 item.status,
                 item.is_adult,
+                item.purchase_currency,
+                item.purchase_price,
+                item.purchase_date,
+                item.quantity,
+                item.material,
+                item.author,
+                item.circle,
                 item.created_at,
                 item.updated_at,
                 cover.object_key AS cover_object_key
@@ -57,10 +66,11 @@ public class R2dbcPublicListItemReader implements PublicListItemReader {
 
     @Override
     public Flux<PublicListedItem> findAllPublicItems(PublicListItemsQuery query) {
-        // Apply offset to eligible items only. Fetch bounded batches until the page is full.
         var page = query.pagination();
-        return batch(null).expand(rows -> rows.size() == BATCH_SIZE
-                        ? batch(rows.getLast()) : Mono.empty(), 1)
+        return batch(null, query.username())
+                .expand(rows -> rows.size() == BATCH_SIZE
+                        ? batch(rows.getLast(), query.username())
+                        : Mono.empty(), 1)
                 .concatMap(this::activeItems, 0)
                 .skip(page.offset())
                 .take(page.fetchLimit());
@@ -68,15 +78,40 @@ public class R2dbcPublicListItemReader implements PublicListItemReader {
 
     private static final int BATCH_SIZE = 128;
 
-    private Mono<List<Candidate>> batch(Candidate cursor) {
+    private Mono<List<Candidate>> batch(Candidate cursor, String username) {
+        String ownerCondition = username == null ? "" : """
+            AND EXISTS (
+                SELECT 1
+                FROM app_user.users AS owner
+                WHERE owner.id = item.owner_id
+                  AND owner.username = :username
+                  AND owner.status = 'active'
+            )
+            """;
+
         String after = cursor == null ? "" : """
-                AND (item.created_at < :created OR (item.created_at = :created AND item.id < :id))
-                """;
-        var query = databaseClient.sql(SELECT_PUBLIC_ITEMS + after + PAGE_ORDER).bind("limit", BATCH_SIZE);
-        if (cursor != null) {
-            query = query.bind("created", cursor.created()).bind("id", cursor.id());
+            AND (item.created_at < :created
+                OR (item.created_at = :created AND item.id < :id))
+            """;
+
+        var statement = databaseClient
+                .sql(SELECT_PUBLIC_ITEMS + ownerCondition + after + PAGE_ORDER)
+                .bind("limit", BATCH_SIZE);
+
+        if (username != null) {
+            statement = statement.bind("username", username);
         }
-        return query.map((row, meta) -> mapItem(row)).all().collectList();
+
+        if (cursor != null) {
+            statement = statement
+                    .bind("created", cursor.created())
+                    .bind("id", cursor.id());
+        }
+
+        return statement
+                .map((row, metadata) -> mapItem(row))
+                .all()
+                .collectList();
     }
 
     private Flux<PublicListedItem> activeItems(List<Candidate> rows) {
@@ -107,7 +142,9 @@ public class R2dbcPublicListItemReader implements PublicListItemReader {
     }
 
     private record Candidate(long id, long ownerId, String name, String description, ItemAvailability availability,
-                             OffsetDateTime created, Instant updated, String cover, boolean isAdult) {}
+                             OffsetDateTime created, Instant updated, String cover, boolean isAdult, String purchaseCurrency,
+                             BigDecimal purchasePrice, LocalDate purchaseDate, int quantity,
+                             String material, String author, String circle) {}
 
     private Candidate mapItem(Row row) {
         return new Candidate(requiredColumn(row, "item_id", Long.class),
@@ -117,13 +154,22 @@ public class R2dbcPublicListItemReader implements PublicListItemReader {
                 requiredColumn(row, "created_at", OffsetDateTime.class),
                 requiredColumn(row, "updated_at", OffsetDateTime.class).toInstant(),
                 row.get("cover_object_key", String.class),
-                requiredColumn(row, "is_adult", Boolean.class));
+                requiredColumn(row, "is_adult", Boolean.class),
+                row.get("purchase_currency", String.class),
+                row.get("purchase_price", BigDecimal.class),
+                row.get("purchase_date", LocalDate.class),
+                requiredColumn(row, "quantity", Integer.class),
+                row.get("material", String.class),
+                row.get("author", String.class),
+                row.get("circle", String.class));
     }
 
     private PublicListedItem render(Candidate row, String username) {
         return new PublicListedItem(externalIds.encode(Resource.ITEM, row.id()),
                 externalIds.encode(Resource.USER, row.ownerId()), username, row.name(), row.description(),
-                row.availability(), row.created().toInstant(), row.updated(), row.cover(), row.isAdult());
+                row.availability(), row.created().toInstant(), row.updated(), row.cover(), row.isAdult(),
+                row.purchaseCurrency(), row.purchasePrice(), row.purchaseDate(), row.quantity(),
+                row.material(), row.author(), row.circle());
     }
 
     private static <T> T requiredColumn(Row row, String column, Class<T> type) {

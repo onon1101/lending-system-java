@@ -1,6 +1,8 @@
 package onon1101.lendingsystem.item.publicList;
 
 import java.time.Instant;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import onon1101.lendingsystem.item.domain.ItemAvailability;
 
 public record PublicListedItem(
@@ -13,4 +15,11 @@ public record PublicListedItem(
         Instant createdAt,
         Instant updatedAt,
         String coverObjectKey,
-        boolean isAdult) {}
+        boolean isAdult,
+        String purchaseCurrency,
+        BigDecimal purchasePrice,
+        LocalDate purchaseDate,
+        int quantity,
+        String material,
+        String author,
+        String circle) {}

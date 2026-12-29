@@ -5,7 +5,7 @@
   let { item }: { item: ItemDetail } = $props();
 
   const detailRows = $derived(
-    item.quantity === undefined ? [] : [
+    [
       {
         label: "買取價格",
         value: item.purchasePrice != null && item.purchaseCurrency
@@ -19,7 +19,7 @@
           : "未填寫",
       },
       { label: "購買時間", value: item.purchaseDate || "未填寫" },
-      { label: "持有數量", value: String(item.quantity) },
+      { label: "持有數量", value: item.quantity == null ? "未提供" : String(item.quantity) },
       { label: "成人物品", value: item.isAdult === undefined ? "未提供" : item.isAdult ? "是" : "否" },
       { label: "材質", value: item.material || "未填寫" },
       { label: "作者", value: item.author || "未填寫" },

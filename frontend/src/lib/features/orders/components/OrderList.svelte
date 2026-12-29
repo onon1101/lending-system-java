@@ -18,6 +18,13 @@
   function date(value: string | null) {
     return value?.replaceAll("-", "/") ?? "未指定";
   }
+  function actualDate(value: string): string {
+    const date = new Date(value);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}/${month}/${day}`;
+  }
 </script>
 
 <div
@@ -30,7 +37,7 @@
       class="hidden gap-2.5 bg-surface-muted py-3 text-[13px] text-content-muted md:grid {columns}"
     >
       <span>物品名稱</span><span>方向</span><span>借閱對象</span>
-      <span>預計借用 → 歸還</span><span>狀態</span>
+      <span>借閱 → 歸還</span><span>狀態</span>
     </div>
   {/if}
   {#each orders as order (order.direction + order.orderId)}
@@ -46,7 +53,9 @@
         hover:bg-surface-hover {view === 'list' ? columns : ''}"
       >
         <strong class="text-base">{order.itemName}</strong>
-        <span class="justify-self-start rounded-lg bg-brand-soft px-2.5 py-1 text-[13px] font-semibold text-link">
+        <span
+          class="justify-self-start rounded-lg bg-brand-soft px-2.5 py-1 text-[13px] font-semibold text-link"
+        >
           {outgoing ? "↗ 借出" : "↙ 借入"}
         </span>
         <span>
@@ -55,10 +64,17 @@
           </small>{display.counterparty}
         </span>
         <span class="tabular-nums">
-          <small class="text-content-muted" class:md:hidden={view === "list"}>
-            預計
-          </small>
-          {date(order.plannedBorrowDate)} → {date(order.plannedReturnDate)}
+          {#if order.source === "manual"}
+            <small class="text-content-muted">實際</small>
+            {order.borrowedAt ? actualDate(order.borrowedAt) : "未指定"}
+            →
+            {order.returnedAt ? actualDate(order.returnedAt) : "尚未歸還"}
+          {:else}
+            <small class="text-content-muted" class:md:hidden={view === "list"}>
+              預計
+            </small>
+            {date(order.plannedBorrowDate)} → {date(order.plannedReturnDate)}
+          {/if}
         </span>
         <span
           class={[

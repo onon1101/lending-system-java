@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { page } from "$app/state";
+  import { goto } from "$app/navigation";
   import { listPublicItems } from "$lib/features/items/api/list-public-items";
   import type { ItemDetail } from "$lib/features/items/types/item.types";
   import ItemCard from "$lib/features/items/components/ItemCard.svelte";
@@ -14,7 +15,10 @@
   let errorMessage = $state("");
   let controller: AbortController | undefined;
 
-  async function loadItems(targetPage: number) {
+  let usernameInput = $state("");
+  const username = $derived(page.url.searchParams.get("username")?.trim() ?? "");
+
+  async function loadItems(targetPage: number, selectedUsername = username) {
     controller?.abort();
     const requestController = new AbortController();
     controller = requestController;
@@ -28,6 +32,7 @@
         targetPage,
         20,
         requestController.signal,
+        selectedUsername,
       );
 
       if (requestController.signal.aborted) return;
@@ -46,10 +51,21 @@
     }
   }
 
-  onMount(() => {
-    void loadItems(0);
+  $effect(() => {
+    const selectedUsername = username;
+    usernameInput = selectedUsername;
+    void loadItems(0, selectedUsername);
     return () => controller?.abort();
   });
+
+  async function searchByUsername(event: SubmitEvent) {
+    event.preventDefault();
+    const url = new URL(page.url);
+    const value = usernameInput.trim();
+    if (value) url.searchParams.set("username", value);
+    else url.searchParams.delete("username");
+    await goto(`${url.pathname}${url.search}`, { keepFocus: true, noScroll: true });
+  }
 </script>
 
 <svelte:head>
@@ -60,6 +76,23 @@
   <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
     <h1 class="text-3xl font-bold">公開物品</h1>
   </div>
+
+  <form class="flex flex-wrap items-end gap-3" onsubmit={searchByUsername}>
+    <label class="flex flex-col gap-2">
+      <span class="text-sm text-content-muted">使用者名稱</span>
+      <input
+        type="search"
+        name="username"
+        bind:value={usernameInput}
+        placeholder="輸入使用者名稱"
+        class="rounded-lg border border-border bg-surface px-3 py-2 text-content"
+      />
+    </label>
+    <button type="submit" class="button button-primary">查詢</button>
+    {#if username}
+      <a href="/public-items" class="button button-secondary">顯示全部</a>
+    {/if}
+  </form>
 
   <section aria-label="物品列表" aria-busy={loading}>
     {#if loading}
@@ -90,6 +123,6 @@
     page={currentPage}
     {hasNext}
     {loading}
-    onPageChange={loadItems}
+    onPageChange={(targetPage) => loadItems(targetPage)}
   />
 </div>

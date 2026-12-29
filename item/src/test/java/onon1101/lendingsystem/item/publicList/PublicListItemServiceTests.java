@@ -41,7 +41,7 @@ class PublicListItemServiceTests {
         when(previews.resolve(anyString())).thenReturn(Mono.empty());
         var response =
                 new PublicListItemController(service)
-                        .listPublic(new PaginationRequest(0, 20))
+                        .listPublic(new PaginationRequest(0, 20), null)
                         .block(Duration.ofSeconds(5));
         assertNotNull(response);
         assertEquals(200, response.getStatusCode().value());
@@ -60,6 +60,13 @@ class PublicListItemServiceTests {
             assertFalse(item.canRequestBorrow());
             assertNull(item.imageUrl());
             assertTrue(item.isAdult());
+            assertEquals("JPY", item.purchaseCurrency());
+            assertEquals(new java.math.BigDecimal("1500.00"), item.purchasePrice());
+            assertEquals(java.time.LocalDate.of(2026, 1, 1), item.purchaseDate());
+            assertEquals(2, item.quantity());
+            assertEquals("壓克力", item.material());
+            assertEquals("作者", item.author());
+            assertEquals("社團", item.circle());
         }
     }
 
@@ -134,6 +141,7 @@ class PublicListItemServiceTests {
                 availability,
                 Instant.EPOCH,
                 Instant.EPOCH,
-                key, true);
+                key, true, "JPY", new java.math.BigDecimal("1500.00"),
+                java.time.LocalDate.of(2026, 1, 1), 2, "壓克力", "作者", "社團");
     }
 }

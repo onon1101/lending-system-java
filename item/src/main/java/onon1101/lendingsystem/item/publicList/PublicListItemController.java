@@ -1,9 +1,12 @@
 package onon1101.lendingsystem.item.publicList;
+
 import onon1101.lendingsystem.shared.pagination.PageSpec;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
 import jakarta.validation.Valid;
+
 import onon1101.lendingsystem.item.publicList.PublicListItemResponse.PublicItemResponse;
 import onon1101.lendingsystem.web.pagination.PaginationRequest;
 import onon1101.lendingsystem.web.response.ApiResponse;
@@ -15,7 +18,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
 import reactor.core.publisher.Mono;
 
 @Tag(name = "item", description = "物品相關 API")
@@ -24,7 +29,8 @@ import reactor.core.publisher.Mono;
 public class PublicListItemController {
     private final PublicListItemUseCase publicListItemService;
 
-    public PublicListItemController(PublicListItemUseCase publicListItemService) {
+    public PublicListItemController(
+            PublicListItemUseCase publicListItemService) {
         this.publicListItemService = publicListItemService;
     }
 
@@ -32,8 +38,12 @@ public class PublicListItemController {
     @GetMapping
     @PublicApi
     public Mono<ResponseEntity<ApiResponse<PublicListItemResponse>>> listPublic(
-            @Valid @ModelAttribute PaginationRequest pagination) {
-        var query = new PublicListItemsQuery(new PageSpec(pagination.page(), pagination.size()));
+            @Valid @ModelAttribute PaginationRequest pagination,
+            @RequestParam(required = false) String username) {
+
+        var query = new PublicListItemsQuery(
+                new PageSpec(pagination.page(), pagination.size()), username);
+
         return publicListItemService
                 .listPublic(query)
                 .map(PublicListItemResponse::from)
@@ -49,8 +59,10 @@ public class PublicListItemController {
                 .retrievePublic(itemId)
                 .map(preview -> PublicItemResponse.fromPublicItem(
                         preview.item(), preview.imageUrl()))
-                .map(item -> ResponseEntity.ok(ApiResponse.success(HttpStatus.OK, item)))
-                .defaultIfEmpty(ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .map(item -> ResponseEntity.ok(
+                        ApiResponse.success(HttpStatus.OK, item)))
+                .defaultIfEmpty(ResponseEntity
+                        .status(HttpStatus.NOT_FOUND)
                         .body(ApiResponse.<PublicItemResponse>failure(
                                 HttpStatus.NOT_FOUND, "Item.NotFound")));
     }

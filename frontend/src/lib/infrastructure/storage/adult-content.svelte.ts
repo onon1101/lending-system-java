@@ -12,7 +12,6 @@ export function acknowledgeAdultContent(): void {
   adultContent.acknowledged = true;
   // The tab-scoped copy survives reloads but expires when the tab closes.
   try { sessionStorage.setItem(ADULT_CONTENT_KEY, "true"); } catch { /* Keep in-memory state. */ }
-  try { localStorage.setItem(ADULT_CONTENT_KEY, "true"); } catch { /* Keep tab-scoped state. */ }
 }
 
 export function resetAdultContent(): void {
@@ -29,11 +28,7 @@ export function initializeAdultContent(): () => void {
     } catch {
       adultContent.acknowledged = false;
     }
-    if (adultContent.acknowledged) {
-      try { localStorage.setItem(ADULT_CONTENT_KEY, "true"); } catch { /* Storage unavailable. */ }
-    } else {
-      removeLocalCopy();
-    }
+    removeLocalCopy();
   };
   restore();
   // pagehide also fires on reload: remove only the persistent copy, retaining the tab session.

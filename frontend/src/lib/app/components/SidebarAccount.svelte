@@ -1,21 +1,9 @@
 <script lang="ts">
   import { page } from "$app/state";
   import AppIcon from "$lib/features/dashboard/components/AppIcon.svelte";
+  import { getCurrentUser } from "$lib/features/users";
   import { onMount } from "svelte";
   import SignOutButton from "./SignOutButton.svelte";
-  import { getCurrentUser } from "$lib/features/users";
-
-  let username = $state("我的帳號");
-
-  onMount(() => {
-    void getCurrentUser()
-      .then((user) => {
-        username = user.username;
-      })
-      .catch(() => {
-        username = "我的帳號";
-      });
-  });
 
   type Props = {
     onNavigate?: () => void;
@@ -23,31 +11,57 @@
 
   let { onNavigate }: Props = $props();
 
-  let active = $derived(
+  const DEFAULT_USERNAME = "我的帳號";
+
+  let username = $state(DEFAULT_USERNAME);
+  let isLightMode = $state(false);
+
+  const isProfileActive = $derived(
     page.url.pathname === "/profile" ||
       page.url.pathname.startsWith("/profile/"),
   );
-  let light = $state(false);
+
+  async function loadUsername() {
+    try {
+      const user = await getCurrentUser();
+      username = user.username;
+    } catch {
+      username = DEFAULT_USERNAME;
+    }
+  }
+
+  function syncTheme() {
+    isLightMode = document.documentElement.classList.contains("scheme-light");
+  }
+
+  function toggleTheme() {
+    const root = document.documentElement;
+
+    isLightMode = !isLightMode;
+
+    root.classList.toggle("scheme-light", isLightMode);
+    root.classList.toggle("scheme-dark", !isLightMode);
+
+    try {
+      localStorage.setItem("theme", isLightMode ? "light" : "dark");
+    } catch {
+      // 儲存失敗時，仍保留本次頁面的主題設定。
+    }
+  }
 
   onMount(() => {
-    const root = document.documentElement;
-    const syncTheme = () => {
-      light = root.classList.contains("scheme-light");
-    };
+    void loadUsername();
     syncTheme();
+
     const observer = new MutationObserver(syncTheme);
-    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
     return () => observer.disconnect();
   });
-
-  function setTheme(useLight: boolean) {
-    light = useLight;
-    document.documentElement.classList.toggle("scheme-light", light);
-    document.documentElement.classList.toggle("scheme-dark", !light);
-    try {
-      localStorage.setItem("theme", light ? "light" : "dark");
-    } catch {}
-  }
 </script>
 
 <div class="space-y-2 border-t border-border pt-4">
@@ -55,11 +69,11 @@
     <a
       href="/profile"
       onclick={onNavigate}
-      aria-current={active ? "page" : undefined}
+      aria-current={isProfileActive ? "page" : undefined}
       class={[
-        "flex min-h-11 min-w-0 flex-1 items-center gap-3",
-        "rounded-control px-4 py-3 text-sm hover:no-underline",
-        active
+        "flex h-11 min-w-0 flex-1 items-center gap-3",
+        "rounded-control px-4 text-sm hover:no-underline",
+        isProfileActive
           ? "bg-brand-soft text-link"
           : "text-content hover:bg-surface-hover",
       ]}
@@ -70,6 +84,7 @@
       >
         <AppIcon name="user" />
       </span>
+
       <span class="truncate">{username}</span>
     </a>
 
@@ -80,14 +95,16 @@
     type="button"
     role="switch"
     aria-label="深色模式"
-    aria-checked={!light}
-    onclick={() => setTheme(!light)}
-    class="ml-1.5 flex h-11 w-fit cursor-pointer items-center gap-[9px] rounded-control px-3
-      text-content-muted hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link"
+    aria-checked={!isLightMode}
+    onclick={toggleTheme}
+    class="ml-1.5 flex h-11 w-fit cursor-pointer items-center gap-[9px]
+      rounded-control px-3 text-content-muted
+      hover:bg-surface-muted
+      focus-visible:outline-2 focus-visible:outline-link"
   >
     <svg
       aria-hidden="true"
-      class={light ? "text-link" : ""}
+      class={isLightMode ? "text-link" : ""}
       width="16"
       height="16"
       viewBox="0 0 24 24"
@@ -101,19 +118,26 @@
         d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
       />
     </svg>
+
     <span
       aria-hidden="true"
-      class="w-[38px] rounded-full p-0.5 {light ? 'bg-[#a3b3c9]' : 'bg-brand'}"
+      class={[
+        "w-[38px] rounded-full p-0.5",
+        isLightMode ? "bg-[#a3b3c9]" : "bg-brand",
+      ]}
     >
       <span
-        class="block size-4 rounded-full bg-white shadow-sm motion-safe:transition-transform motion-safe:duration-[180ms] {light
-          ? ''
-          : 'translate-x-[18px]'}"
+        class={[
+          "block size-4 rounded-full bg-white shadow-sm",
+          "motion-safe:transition-transform motion-safe:duration-[180ms]",
+          !isLightMode && "translate-x-[18px]",
+        ]}
       ></span>
     </span>
+
     <svg
       aria-hidden="true"
-      class={!light ? "text-link" : ""}
+      class={!isLightMode ? "text-link" : ""}
       width="16"
       height="16"
       viewBox="0 0 24 24"
