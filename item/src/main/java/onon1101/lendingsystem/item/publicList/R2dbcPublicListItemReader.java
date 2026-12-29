@@ -27,6 +27,7 @@ public class R2dbcPublicListItemReader implements PublicListItemReader {
                 item.name,
                 item.description,
                 item.status,
+                item.is_adult,
                 item.created_at,
                 item.updated_at,
                 cover.object_key AS cover_object_key
@@ -105,7 +106,7 @@ public class R2dbcPublicListItemReader implements PublicListItemReader {
     }
 
     private record Candidate(long id, long ownerId, String name, String description, ItemAvailability availability,
-                             OffsetDateTime created, Instant updated, String cover) {}
+                             OffsetDateTime created, Instant updated, String cover, boolean isAdult) {}
 
     private Candidate mapItem(Row row) {
         return new Candidate(requiredColumn(row, "item_id", Long.class),
@@ -114,13 +115,14 @@ public class R2dbcPublicListItemReader implements PublicListItemReader {
                 ItemAvailability.valueOf(requiredColumn(row, "status", String.class).toUpperCase(Locale.ROOT)),
                 requiredColumn(row, "created_at", OffsetDateTime.class),
                 requiredColumn(row, "updated_at", OffsetDateTime.class).toInstant(),
-                row.get("cover_object_key", String.class));
+                row.get("cover_object_key", String.class),
+                requiredColumn(row, "is_adult", Boolean.class));
     }
 
     private PublicListedItem render(Candidate row, String username) {
         return new PublicListedItem(externalIds.encode(Resource.ITEM, row.id()),
                 externalIds.encode(Resource.USER, row.ownerId()), username, row.name(), row.description(),
-                row.availability(), row.created().toInstant(), row.updated(), row.cover());
+                row.availability(), row.created().toInstant(), row.updated(), row.cover(), row.isAdult());
     }
 
     private static <T> T requiredColumn(Row row, String column, Class<T> type) {

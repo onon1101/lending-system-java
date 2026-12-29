@@ -2,8 +2,12 @@
   import { untrack } from "svelte";
   import { Alert, FormInput } from "$lib/shared/components";
   import { updateItem } from "../api/update-item";
-  import type { ItemDetail } from "../types/item.types";
+  import type { ItemDetail, UpdateItemRequest } from "../types/item.types";
   import FormLabel from "$lib/shared/components/forms/FormLabel.svelte";
+
+  import ItemDetailsFields from "./ItemDetailsFields.svelte";
+  import { readItemDetails, toItemDetailsForm } from "../utils/item-details-form";
+  import { ApiError } from "$lib/infrastructure/http/api-error";
 
   let {
     item,
@@ -16,30 +20,48 @@
   } = $props();
 
   let name = $state(untrack(() => item.name));
-  let description = $state(untrack(() => item.description));
+  let description = $state(untrack(() => item.description ?? ""));
+  let details = $state(untrack(() => toItemDetailsForm(item)));
   let saving = $state(false);
   let error = $state("");
   const changed = $derived(
-    name.trim() !== item.name || description !== item.description,
+    name.trim() !== item.name || description !== (item.description ?? "") ||
+    JSON.stringify(details) !== JSON.stringify(toItemDetailsForm(item)),
   );
 
   async function save(event: SubmitEvent) {
     event.preventDefault();
     if (saving || !changed || !name.trim()) return;
     const original = item;
-    const body = { itemId: original.itemId, name: name.trim(), description };
     saving = true;
     error = "";
     try {
+      let body: UpdateItemRequest;
+      try {
+        body = {
+          itemId: original.itemId,
+          name: name.trim(),
+          description: description.trim(),
+          ...readItemDetails(details),
+        };
+      } catch (validationError) {
+        error = validationError instanceof Error ? validationError.message : "請確認物品資訊。";
+        return;
+      }
       const result = await updateItem(body);
       onsaved({
         ...original,
+        ...body,
         name: result.name ?? body.name,
         description: result.description ?? body.description,
         updatedAt: result.updatedAt ?? original.updatedAt,
       });
-    } catch {
-      error = "儲存失敗，已保留你的修改，請稍後重試。";
+    } catch (cause) {
+      error = cause instanceof ApiError && [
+        "Item.InvalidRequest", "Validation.InvalidRequest", "validation.InvalidRequest",
+      ].includes(cause.errorCode ?? "")
+        ? "資料驗證失敗，請確認價格、數量與物品資訊。"
+        : "儲存失敗，已保留你的修改，請稍後重試。";
     } finally {
       saving = false;
     }
@@ -76,6 +98,8 @@
         {description.length} / 2000
       </p>
     </div>
+
+    <ItemDetailsFields bind:value={details} idPrefix="edit-item" />
 
     {#if error}
       <Alert message={error} />

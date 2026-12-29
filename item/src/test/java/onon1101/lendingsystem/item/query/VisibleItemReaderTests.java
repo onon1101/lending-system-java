@@ -34,7 +34,7 @@ class VisibleItemReaderTests {
         db.sql("CREATE SCHEMA app_item").then().block();
         execute(
                 db,
-                "CREATE TABLE app_item.items (id BIGINT PRIMARY KEY, owner_id BIGINT, name VARCHAR(100), description VARCHAR(100), status VARCHAR(20), created_at TIMESTAMP WITH TIME ZONE, updated_at TIMESTAMP WITH TIME ZONE)");
+                "CREATE TABLE app_item.items (id BIGINT PRIMARY KEY, owner_id BIGINT, name VARCHAR(100), description VARCHAR(100), status VARCHAR(20), created_at TIMESTAMP WITH TIME ZONE, updated_at TIMESTAMP WITH TIME ZONE, purchase_currency VARCHAR(3), purchase_price DECIMAL(10, 2), quantity INT NOT NULL DEFAULT 1, is_adult BOOLEAN NOT NULL DEFAULT FALSE, material VARCHAR(255), author VARCHAR(255), circle VARCHAR(255), purchase_date DATE)");
         execute(
                 db,
                 "CREATE TABLE app_item.item_media (item_id BIGINT, object_key VARCHAR(100), sort_order INT, media_type VARCHAR(20))");
@@ -44,7 +44,7 @@ class VisibleItemReaderTests {
                                 java.util.Base64.getEncoder().encodeToString(new byte[64]));
         String id = codec.encode(Resource.ITEM, 1L);
         db.sql(
-                        "INSERT INTO app_item.items VALUES (1, 7, 'Item', NULL, :status, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)")
+                        "INSERT INTO app_item.items (id, owner_id, name, description, status, created_at, updated_at, purchase_currency, purchase_price, author, is_adult) VALUES (1, 7, 'Item', NULL, :status, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 'JPY', 1500.00, 'Author', TRUE)")
                 .bind("status", itemStatus)
                 .fetch()
                 .rowsUpdated()
@@ -59,6 +59,9 @@ class VisibleItemReaderTests {
         boolean published = itemStatus.equals("available") && ownerStatus.equals("active");
         assertThat(catalog.findAllPublicItems(query).collectList().block()).hasSize(published ? 1 : 0);
         assertThat(catalog.findPublicItem(id).hasElement().block()).isEqualTo(published);
+        if (published) {
+            assertThat(catalog.findPublicItem(id).block().isAdult()).isTrue();
+        }
         var listReader = new R2dbcListItemsReader(shared);
         var detailReader = new R2dbcRetrieveItemReader(shared);
         for (long viewerId : new long[] {7, 8}) {
@@ -76,6 +79,10 @@ class VisibleItemReaderTests {
                 assertThat(detail.itemId()).isEqualTo(items.getFirst().itemId());
                 assertThat(detail.ownedByViewer()).isEqualTo(viewerId == 7);
                 assertThat(detail.description()).isNull();
+                assertThat(items.getFirst().purchaseCurrency()).isEqualTo("JPY");
+                assertThat(items.getFirst().purchasePrice()).isEqualByComparingTo("1500.00");
+                assertThat(items.getFirst().author()).isEqualTo("Author");
+                assertThat(items.getFirst().isAdult()).isTrue();
                 assertThat(detail.coverObjectKey()).isNull();
                 assertThat(items.getFirst().coverObjectKey()).isNull();
             } else {

@@ -30,7 +30,10 @@ public class UpdateItemController {
         return updateItemService
                 .update(
                         new UpdateItemCommand(
-                                request.itemId(), request.name(), request.description()))
+                                request.itemId(),
+                                request.name(),
+                                request.description(),
+                                request.toDetails()))
                 .map(
                         outcome ->
                                 outcome.match(

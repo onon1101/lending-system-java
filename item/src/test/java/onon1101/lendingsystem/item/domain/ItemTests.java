@@ -17,6 +17,7 @@ class ItemTests {
                         42L,
                         ItemName.of("Camera"),
                         ItemDescription.of("Mirrorless"),
+                        ItemDetails.empty(),
                         createdAt);
 
         item.archive(createdAt.plusSeconds(1));
@@ -27,6 +28,7 @@ class ItemTests {
                                 item.updateDetails(
                                         ItemName.of("Updated"),
                                         ItemDescription.empty(),
+                                        ItemDetails.empty(),
                                         createdAt.plusSeconds(2)))
                 .isInstanceOf(ItemDomainException.class);
     }

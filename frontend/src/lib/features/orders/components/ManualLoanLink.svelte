@@ -11,8 +11,10 @@
     aria-label={`手動出借 ${item.name}`} title={iconOnly ? "手動出借" : undefined}
     class={iconOnly
       ? "icon-button"
-      : "button button-secondary"}>
-    <AppIcon name="exchange" size={iconOnly ? 20 : 17} />
+      : fromDetail
+        ? "button button-primary col-span-2 text-[15px] font-semibold"
+        : "button button-secondary"}>
+    <AppIcon name="exchange" size={iconOnly ? 20 : fromDetail ? 18 : 17} />
     {#if !iconOnly}手動出借{/if}
   </a>
 {/if}

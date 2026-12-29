@@ -62,6 +62,17 @@ public class CreateOrderService implements CreateOrderUseCase {
                                     "Planned return date must be after planned.")));
         }
 
+        LocalDate latestReturnDate = today.plusYears(10);
+
+        if (command.plannedReturnDate().isAfter(latestReturnDate)) {
+            return Mono.just(
+                    Result.failure(
+                            new InvalidOrderDatesDomainError(
+                                    "Planned return date must not exceed "
+                                            + latestReturnDate
+                                            + " (ten years from today).")));
+        }
+
         return orderReader
                 .findItemForUpdate(command.itemId())
                 .flatMap(item -> createOrderForItem(currentUser, command, item, now))

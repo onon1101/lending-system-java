@@ -46,31 +46,33 @@
       {item.name}
     </h1>
 
-    <nav aria-label="物品操作" class="flex flex-wrap items-center gap-2.5">
+    <nav aria-label="物品操作" class="grid grid-cols-2 gap-2.5">
       {#if canEdit}
+        <ManualLoanLink {item} fromDetail />
         <button
           type="button"
-          class="icon-button"
+          class="button button-secondary min-w-0 px-2"
           aria-label="編輯物品"
           title="編輯物品"
           onclick={onedit}
         >
-          <AppIcon name="edit" />
+          <AppIcon name="edit" size={18} />
+          編輯物品
         </button>
-        <ManualLoanLink {item} iconOnly fromDetail />
         <button
           type="button"
-          class="icon-button"
+          class="button button-secondary min-w-0 px-2"
           aria-label={coverLabel}
           title={coverLabel}
           onclick={oneditcover}
         >
-          <AppIcon name={item.imageUrl ? "image" : "plus"} />
+          <AppIcon name="image" size={18} />
+          {coverLabel}
         </button>
       {:else if publicView && item.availability === "AVAILABLE"}
         <a
           href={`/public-items/${encodeURIComponent(item.itemId)}/borrow`}
-          class="button button-primary"
+          class="button button-primary col-span-2"
         >
           申請借閱
         </a>
@@ -79,11 +81,12 @@
       <ItemDetailShare itemId={item.itemId} />
       <a
         href={`/items/${encodeURIComponent(item.itemId)}/history${publicView ? "?from=public" : ""}`}
-        class="icon-button"
+        class="button button-secondary min-w-0 px-2"
         aria-label="借閱歷史"
         title="借閱歷史"
       >
-        <AppIcon name="history" />
+        <AppIcon name="history" size={18} />
+        借閱歷史
       </a>
     </nav>
   {/if}

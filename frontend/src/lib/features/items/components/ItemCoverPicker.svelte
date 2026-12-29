@@ -1,13 +1,16 @@
 <script lang="ts">
+  import AdultContentGuard from "./AdultContentGuard.svelte";
   let {
     file = $bindable<File | null>(null),
     currentImageUrl = null,
+    isAdult = false,
     disabled = false,
     fullWidth = false,
     viewportHeight = false,
   }: {
     file?: File | null;
     currentImageUrl?: string | null;
+    isAdult?: boolean;
     disabled?: boolean;
     fullWidth?: boolean;
     viewportHeight?: boolean;
@@ -68,6 +71,7 @@
   >
     {#if displayedUrl && failedUrl !== displayedUrl}
       {#key displayedUrl}
+        <AdultContentGuard {isAdult} class="h-full w-full">
         <img
           src={displayedUrl}
           alt="物品封面預覽"
@@ -76,6 +80,7 @@
             failedUrl = displayedUrl;
           }}
         />
+        </AdultContentGuard>
       {/key}
     {:else}
       <span class="text-sm text-content-muted">

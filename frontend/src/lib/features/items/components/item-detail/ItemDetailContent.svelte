@@ -31,12 +31,7 @@
   function handleSaved(updatedItem: ItemDetail) {
     if (item.itemId !== updatedItem.itemId) return;
 
-    item = {
-      ...item,
-      name: updatedItem.name,
-      description: updatedItem.description,
-      updatedAt: updatedItem.updatedAt,
-    };
+    item = updatedItem;
 
     editing = false;
     updateStatus = "物品資料已更新。";

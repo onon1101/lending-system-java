@@ -1,6 +1,7 @@
 // src/lib/infrastructure/storage/token-storage.ts
 
 import { browser } from "$app/environment";
+import { resetAdultContent } from "./adult-content.svelte";
 
 const ACCESS_TOKEN_KEY = "accessToken";
 const TOKEN_TYPE_KEY = "tokenType";
@@ -43,6 +44,7 @@ export function clearTokens(): void {
     return;
   }
 
+  resetAdultContent();
   sessionStorage.removeItem(ACCESS_TOKEN_KEY);
   sessionStorage.removeItem(TOKEN_TYPE_KEY);
   sessionStorage.removeItem(REFRESH_TOKEN_KEY);

@@ -59,6 +59,7 @@ class PublicListItemServiceTests {
             assertFalse(item.ownedByCurrentUser());
             assertFalse(item.canRequestBorrow());
             assertNull(item.imageUrl());
+            assertTrue(item.isAdult());
         }
     }
 
@@ -133,6 +134,6 @@ class PublicListItemServiceTests {
                 availability,
                 Instant.EPOCH,
                 Instant.EPOCH,
-                key);
+                key, true);
     }
 }

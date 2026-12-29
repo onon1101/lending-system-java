@@ -13,6 +13,9 @@
   } from "$lib/shared/components";
   import ViewSwitcher from "$lib/shared/components/navigation/ViewSwitcher.svelte";
 
+  import { getAvailabilityClass, getAvailabilityLabel } from "$lib/features/items/utils/item-availability";
+  import { formatPurchasePrice } from "$lib/features/items/utils/format-purchase-price";
+
   let view = $state<"list" | "grid">("grid");
   let items = $state<ItemDetail[]>([]);
   let currentPage = $state(0);
@@ -109,11 +112,14 @@
       >
         {#if view === "list"}
           <div
-            class="hidden grid-cols-[1fr_2fr] gap-4 bg-surface-muted
+            class="hidden grid-cols-[minmax(0,1.2fr)_minmax(0,1.5fr)_minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 bg-surface-muted
         px-5 py-3 text-sm text-content-muted md:grid"
           >
             <span>物品名稱</span>
             <span>物品描述</span>
+            <span>物品狀態</span>
+            <span>購買價格</span>
+            <span>作者</span>
           </div>
         {/if}
 
@@ -126,13 +132,27 @@
               class="grid gap-2 border-border px-5 py-4 text-sm
           text-content hover:bg-surface-hover hover:no-underline
           focus-visible:outline-2 focus-visible:outline-offset-[-2px]
-          focus-visible:outline-link md:grid-cols-[1fr_2fr] md:gap-4"
+          focus-visible:outline-link md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.5fr)_minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-4"
               class:border-t={items[0].itemId !== item.itemId}
               class:md:border-t={true}
             >
               <strong class="wrap-anywhere text-base">{item.name}</strong>
               <span class="line-clamp-2 wrap-anywhere text-content-muted">
                 {item.description || "尚未提供物品描述。"}
+              </span>
+              <span class="flex min-w-0 items-start gap-2">
+                <span class="shrink-0 text-content-muted md:hidden">物品狀態</span>
+                <span class={`inline-block rounded-full border px-2 py-0.5 text-xs ${getAvailabilityClass(item.availability)}`}>
+                  {getAvailabilityLabel(item.availability, true)}
+                </span>
+              </span>
+              <span class="min-w-0 wrap-anywhere">
+                <span class="mr-2 text-content-muted md:hidden">購買價格</span>
+                {formatPurchasePrice(item)}
+              </span>
+              <span class="min-w-0 wrap-anywhere">
+                <span class="mr-2 text-content-muted md:hidden">作者</span>
+                {item.author || "未填寫"}
               </span>
             </a>
           {/if}

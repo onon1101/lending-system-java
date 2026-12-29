@@ -36,7 +36,8 @@ public record PublicListItemResponse(List<PublicItemResponse> items, PaginationR
             boolean canRequestBorrow,
             Instant createdAt,
             Instant updatedAt,
-            String imageUrl) {
+            String imageUrl,
+            boolean isAdult) {
 
         public static PublicItemResponse fromPublicItem(PublicListedItem item) {
             return fromPublicItem(item, null);
@@ -55,7 +56,8 @@ public record PublicListItemResponse(List<PublicItemResponse> items, PaginationR
                     false,
                     item.createdAt(),
                     item.updatedAt(),
-                    imageUrl);
+                    imageUrl,
+                    item.isAdult());
         }
     }
 }

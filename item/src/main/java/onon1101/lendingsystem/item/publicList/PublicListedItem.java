@@ -12,4 +12,5 @@ public record PublicListedItem(
         ItemAvailability availability,
         Instant createdAt,
         Instant updatedAt,
-        String coverObjectKey) {}
+        String coverObjectKey,
+        boolean isAdult) {}

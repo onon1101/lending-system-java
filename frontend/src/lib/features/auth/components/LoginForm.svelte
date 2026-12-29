@@ -3,6 +3,7 @@
   import { page } from "$app/state";
 
   import { ApiError } from "$lib/infrastructure/http/api-error";
+  import { resetAdultContent } from "$lib/infrastructure/storage/adult-content.svelte";
   import { storeTokens } from "$lib/infrastructure/storage/token-storage";
 
   import FormLabel from "$lib/shared/components/forms/FormLabel.svelte";
@@ -45,6 +46,7 @@
     try {
       const result = await login(body);
 
+      resetAdultContent();
       storeTokens(result);
       password = "";
 

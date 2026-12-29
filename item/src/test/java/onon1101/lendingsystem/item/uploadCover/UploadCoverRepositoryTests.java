@@ -44,6 +44,14 @@ class UploadCoverRepositoryTests {
                     status VARCHAR(20) NOT NULL,
                     name VARCHAR(100) NOT NULL DEFAULT 'Item',
                     description VARCHAR(2000) NOT NULL DEFAULT '',
+                    purchase_currency VARCHAR(3),
+                    purchase_price DECIMAL(10, 2),
+                    quantity INT NOT NULL DEFAULT 1,
+                    is_adult BOOLEAN NOT NULL DEFAULT FALSE,
+                    material VARCHAR(255),
+                    author VARCHAR(255),
+                    circle VARCHAR(255),
+                    purchase_date DATE,
                     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
                 )

@@ -45,22 +45,26 @@ public class UpdateItemService implements UpdateItemUseCase {
                         Mono.fromSupplier(() -> Result.failure(new ItemNotFoundDomainError())));
     }
 
-    private Mono<Result<UpdateItemResult>> updateItem(Item item, UpdateItemCommand command) {
+    private Mono<Result<UpdateItemResult>> updateItem(
+            Item item,
+            UpdateItemCommand command) {
+
         Instant now = clock.now();
+
         item.updateDetails(
-                ItemName.of(command.name()), ItemDescription.of(command.description()), now);
+                ItemName.of(command.name()),
+                ItemDescription.of(command.description()),
+                command.details(),
+                now);
 
         return itemWriter
                 .update(item)
-                .map(
-                        updated ->
-                                updated
-                                        ? Result.success(
-                                                new UpdateItemResult(
-                                                        command.itemId(),
-                                                        item.name().value(),
-                                                        item.description().value(),
-                                                        item.updatedAt()))
-                                        : Result.failure(new ItemNotFoundDomainError()));
+                .map(updated -> updated
+                        ? Result.success(new UpdateItemResult(
+                        command.itemId(),
+                        item.name().value(),
+                        item.description().value(),
+                        item.updatedAt()))
+                        : Result.failure(new ItemNotFoundDomainError()));
     }
 }

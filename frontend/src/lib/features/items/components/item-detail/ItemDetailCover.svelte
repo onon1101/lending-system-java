@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AdultContentGuard from "../AdultContentGuard.svelte";
   import AppIcon from "$lib/features/dashboard/components/AppIcon.svelte";
   import type { ItemDetail } from "../../types/item.types";
 
@@ -15,6 +16,7 @@
     >
       {#if item.imageUrl && failedUrl !== item.imageUrl}
         {@const imageUrl = item.imageUrl}
+        <AdultContentGuard isAdult={item.isAdult}>
         <img
           src={imageUrl}
           alt={`${item.name}的封面`}
@@ -23,6 +25,7 @@
             failedUrl = imageUrl;
           }}
         />
+        </AdultContentGuard>
       {:else}
         <span
           role="img"

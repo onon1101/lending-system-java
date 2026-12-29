@@ -17,6 +17,9 @@
   import { getItemDraftState } from "../state/item-draft-state.svelte";
   import type { CreateItemRequest } from "../types/item.types";
 
+  import ItemDetailsFields from "./ItemDetailsFields.svelte";
+  import { readItemDetails } from "../utils/item-details-form";
+
   const draft = getItemDraftState();
   const fromManualLoan = $derived(
     page.url.searchParams.get("from") === "manual-loan",
@@ -42,10 +45,17 @@
 
     errorMessage = "";
 
-    const body: CreateItemRequest = {
-      name: draft.name.trim(),
-      description: draft.description.trim(),
-    };
+    let body: CreateItemRequest;
+    try {
+      body = {
+        name: draft.name.trim(),
+        description: draft.description.trim(),
+        ...readItemDetails(draft.details),
+      };
+    } catch (error) {
+      errorMessage = error instanceof Error ? error.message : "請確認物品資訊。";
+      return;
+    }
 
     if (!createdItemId && !body.name) {
       errorMessage = "請輸入物品名稱。";
@@ -58,8 +68,7 @@
       if (!createdItemId) {
         const sameRequest =
           pendingRequest !== null &&
-          pendingRequest.body.name === body.name &&
-          pendingRequest.body.description === body.description;
+          JSON.stringify(pendingRequest.body) === JSON.stringify(body);
 
         if (!sameRequest) {
           pendingRequest = {
@@ -105,6 +114,8 @@
             errorMessage = "請求識別碼與先前內容不一致，請確認後再送出。";
             break;
 
+          case "Item.InvalidRequest":
+          case "validation.InvalidRequest":
           case "Validation.InvalidRequest":
             errorMessage = "請求資料驗證失敗，請確認物品資料。";
             break;
@@ -145,7 +156,12 @@
       disabled={isSubmitting || createdItemId !== null}
     />
   </div>
-  <ItemCoverPicker bind:file={selectedFile} disabled={isSubmitting} />
+  <ItemDetailsFields
+    bind:value={draft.details}
+    idPrefix="create-item"
+    disabled={isSubmitting || createdItemId !== null}
+  />
+  <ItemCoverPicker bind:file={selectedFile} disabled={isSubmitting} isAdult={draft.details.isAdult} />
 
   {#if createdItemId}
     <p role="status" class="text-sm text-success">

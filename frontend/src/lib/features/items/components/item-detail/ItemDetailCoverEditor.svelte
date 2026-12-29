@@ -62,6 +62,7 @@
   <ItemCoverPicker
     bind:file={selectedFile}
     currentImageUrl={item.imageUrl ?? null}
+    isAdult={item.isAdult}
     disabled={uploading}
     fullWidth
     viewportHeight

@@ -1,6 +1,7 @@
 package onon1101.lendingsystem.item.list;
 
 import java.time.Instant;
+import java.math.BigDecimal;
 import java.util.List;
 import onon1101.lendingsystem.item.domain.ItemAvailability;
 import onon1101.lendingsystem.web.pagination.PaginationResponse;
@@ -31,7 +32,11 @@ public record ListItemResponse(List<ItemResponse> items, PaginationResponse resp
             boolean canRequestBorrow,
             Instant createdAt,
             Instant updatedAt,
-            String imageUrl) {
+            String imageUrl,
+            String purchaseCurrency,
+            BigDecimal purchasePrice,
+            String author,
+            boolean isAdult) {
 
         public static ItemResponse from(ListedItem item) {
             return from(item, null);
@@ -49,7 +54,11 @@ public record ListItemResponse(List<ItemResponse> items, PaginationResponse resp
                     item.canRequestBorrow(),
                     item.createdAt(),
                     item.updatedAt(),
-                    imageUrl);
+                    imageUrl,
+                    item.purchaseCurrency(),
+                    item.purchasePrice(),
+                    item.author(),
+                    item.isAdult());
         }
     }
 }

@@ -8,8 +8,10 @@ public record ItemDescription(String value) {
         value = value == null ? "" : value.strip();
 
         if (value.length() > MAX_LENGTH) {
-            throw new IllegalArgumentException(
-                    "Item description must not exceed " + MAX_LENGTH + " characters");
+            throw new ItemDomainException(
+                    "Item description must not exceed "
+                            + MAX_LENGTH
+                            + " characters");
         }
     }
 

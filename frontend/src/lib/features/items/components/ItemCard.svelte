@@ -1,5 +1,9 @@
 <script lang="ts">
+  import AdultContentGuard from "./AdultContentGuard.svelte";
   import type { ItemDetail } from "../types/item.types";
+
+  import { getAvailabilityClass, getAvailabilityLabel } from "../utils/item-availability";
+  import { formatPurchasePrice } from "../utils/format-purchase-price";
 
   let {
     item,
@@ -18,9 +22,8 @@
   };
 </script>
 
-<a
-  href={`${publicListing ? "/public-items" : "/items"}/${encodeURIComponent(item.itemId)}`}
-  class="block overflow-hidden rounded-xl border border-border bg-surface text-content
+<article
+  class="relative block overflow-hidden rounded-xl border border-border bg-surface text-content
     hover:bg-surface-hover hover:no-underline
     focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
 >
@@ -28,6 +31,7 @@
     {#if item.imageUrl && failedUrl !== item.imageUrl}
       {@const imageUrl = item.imageUrl}
       {#key imageUrl}
+        <AdultContentGuard isAdult={item.isAdult} class="h-full w-full">
         <img
           src={imageUrl}
           alt={`${item.name}的封面`}
@@ -36,6 +40,7 @@
           decoding="async"
           onerror={() => (failedUrl = imageUrl)}
         />
+        </AdultContentGuard>
       {/key}
     {:else}
       <span class="text-sm text-content-muted">
@@ -44,7 +49,10 @@
     {/if}
   </div>
 
-  <div class="p-4">
+  <a
+    href={`${publicListing ? "/public-items" : "/items"}/${encodeURIComponent(item.itemId)}`}
+    class="block p-4 text-content hover:no-underline after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-link"
+  >
     <h2 class="wrap-anywhere font-semibold text-content">{item.name}</h2>
 
     {#if publicListing}
@@ -63,8 +71,27 @@
       </div>
     {/if}
 
+    {#if !publicListing}
+      <dl class="mt-3 space-y-2 text-sm">
+        <div class="flex items-center gap-3">
+          <dt class="shrink-0 text-content-muted">物品狀態</dt>
+          <dd class={`rounded-full border px-2 py-0.5 text-xs ${getAvailabilityClass(item.availability)}`}>
+            {getAvailabilityLabel(item.availability, true)}
+          </dd>
+        </div>
+        <div class="flex gap-3">
+          <dt class="shrink-0 text-content-muted">購買價格</dt>
+          <dd class="min-w-0 wrap-anywhere">{formatPurchasePrice(item)}</dd>
+        </div>
+        <div class="flex gap-3">
+          <dt class="shrink-0 text-content-muted">作者</dt>
+          <dd class="min-w-0 wrap-anywhere">{item.author || "未填寫"}</dd>
+        </div>
+      </dl>
+    {/if}
+
     <p class="mt-2 line-clamp-2 wrap-anywhere text-sm text-content-muted">
       {item.description}
     </p>
-  </div>
-</a>
+  </a>
+</article>

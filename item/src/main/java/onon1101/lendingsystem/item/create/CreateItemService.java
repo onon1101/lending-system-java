@@ -7,6 +7,7 @@ import onon1101.lendingsystem.application.currentuser.CurrentUserContext;
 import onon1101.lendingsystem.application.idempotency.IdempotencyUseCase;
 import onon1101.lendingsystem.item.create.audit.CreateItemAuditPolicy;
 import onon1101.lendingsystem.item.domain.ItemDescription;
+import onon1101.lendingsystem.item.domain.ItemDetails;
 import onon1101.lendingsystem.item.domain.ItemName;
 import onon1101.lendingsystem.shared.time.IClock;
 import org.springframework.stereotype.Service;
@@ -36,34 +37,52 @@ public class CreateItemService implements CreateItemUseCase {
     @AuditedCommand(CreateItemAuditPolicy.class)
     @Override
     public Mono<CreateItemResult> create(CreateItemCommand command) {
-        CraeteItemPayload payload = new CraeteItemPayload(command.name(), command.description());
-
         return permissionChecker
                 .require("item:create")
-                .flatMap(
-                        currentUserContext ->
-                                idempotencyService.<CreateItemResult>execute(
-                                        currentUserContext.privateUserId(),
-                                        "item.create",
-                                        command.idempotencyKey(),
-                                        payload,
-                                        CreateItemResult.class,
-                                        () -> createItem(currentUserContext, command)));
+                .flatMap(currentUser -> {
+                    ItemName name = ItemName.of(command.name());
+                    ItemDescription description =
+                            ItemDescription.of(command.description());
+
+                    CreateItemPayload payload = new CreateItemPayload(
+                            name.value(),
+                            description.value(),
+                            command.details());
+
+                    return idempotencyService.<CreateItemResult>execute(
+                            currentUser.privateUserId(),
+                            "item.create",
+                            command.idempotencyKey(),
+                            payload,
+                            CreateItemResult.class,
+                            () -> createItem(
+                                    currentUser,
+                                    name,
+                                    description,
+                                    command.details()));
+                });
     }
 
     private Mono<CreateItemResult> createItem(
-            CurrentUserContext currentUser, CreateItemCommand command) {
+            CurrentUserContext currentUser,
+            ItemName name,
+            ItemDescription description,
+            ItemDetails details) {
 
         Instant now = clock.now();
 
         return itemWriter
                 .create(
                         currentUser.privateUserId(),
-                        ItemName.of(command.name()),
-                        ItemDescription.of(command.description()),
+                        name,
+                        description,
+                        details,
                         now)
                 .map(CreateItemResult::new);
     }
 
-    private record CraeteItemPayload(String name, String description) {}
+    private record CreateItemPayload(
+            String name,
+            String description,
+            ItemDetails details) {}
 }

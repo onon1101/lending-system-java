@@ -41,19 +41,20 @@
   disabled={sharing}
   aria-label="分享物品"
   title="分享物品"
-  class="icon-button disabled:opacity-50"
+  class="button button-secondary min-w-0 px-2 disabled:opacity-50"
 >
-  <AppIcon name="share" />
+  <AppIcon name="share" size={18} />
+  分享物品
 </button>
 
-<div role="status" class="order-last basis-full text-sm text-content-muted empty:hidden">
+<div role="status" class="order-last col-span-2 text-sm text-content-muted empty:hidden">
   {status}
 </div>
 
 {#if manualUrl}
   <input
     aria-label="分享連結"
-    class="order-last form-input text-sm"
+    class="order-last col-span-2 min-w-0 form-input text-sm"
     readonly
     value={manualUrl}
     onfocus={(event) => event.currentTarget.select()}

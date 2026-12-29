@@ -59,6 +59,11 @@ class ListItemsServiceTests {
         assertEquals(first.itemId(), body.items().getFirst().itemId());
         assertEquals("https://example.test/cover", body.items().getFirst().imageUrl());
         assertTrue(body.items().getFirst().canRequestBorrow());
+        assertEquals(ItemAvailability.AVAILABLE, body.items().getFirst().availability());
+        assertEquals("JPY", body.items().getFirst().purchaseCurrency());
+        assertEquals(new java.math.BigDecimal("1500.00"), body.items().getFirst().purchasePrice());
+        assertEquals("作者", body.items().getFirst().author());
+        assertTrue(body.items().getFirst().isAdult());
         assertEquals(2, body.response().page());
         assertEquals(1, body.response().size());
         assertTrue(body.response().hasNext());
@@ -132,6 +137,9 @@ class ListItemsServiceTests {
                 false,
                 Instant.EPOCH,
                 Instant.EPOCH,
-                key);
+                key,
+                "JPY",
+                new java.math.BigDecimal("1500.00"),
+                "作者", true);
     }
 }

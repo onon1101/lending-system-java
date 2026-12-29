@@ -15,6 +15,8 @@ public final class Item {
     private ItemAvailability availability;
     private Instant updatedAt;
 
+    private ItemDetails details;
+
     /**
      * 建構子。
      *
@@ -31,26 +33,34 @@ public final class Item {
             long ownerId,
             ItemName name,
             ItemDescription description,
+            ItemDetails details,
             ItemAvailability availability,
             Instant createdAt,
             Instant updatedAt) {
+
         this.id = Objects.requireNonNull(id, "Item ID must not be null.");
 
         if (ownerId <= 0) {
-            throw new IllegalArgumentException("Owner ID must be greater than zero.");
+            throw new IllegalArgumentException(
+                    "Owner ID must be greater than zero.");
         }
 
         this.ownerId = ownerId;
         this.name = Objects.requireNonNull(name, "Item name must not be null.");
-        this.description =
-                Objects.requireNonNull(description, "Item Description must not be null.");
-        this.availability =
-                Objects.requireNonNull(availability, "Item Availability must not be null.");
-        this.createdAt = Objects.requireNonNull(createdAt, "Item CreatedAt must not be null.");
-        this.updatedAt = Objects.requireNonNull(updatedAt, "Item UpdatedAt must not be null.");
+        this.description = Objects.requireNonNull(
+                description, "Item description must not be null.");
+        this.details = Objects.requireNonNull(
+                details, "Item details must not be null.");
+        this.availability = Objects.requireNonNull(
+                availability, "Item availability must not be null.");
+        this.createdAt = Objects.requireNonNull(
+                createdAt, "Item createdAt must not be null.");
+        this.updatedAt = Objects.requireNonNull(
+                updatedAt, "Item updatedAt must not be null.");
 
         if (updatedAt.isBefore(createdAt)) {
-            throw new ItemDomainException("Updated time must not be before created time.");
+            throw new ItemDomainException(
+                    "Updated time must not be before created time.");
         }
     }
 
@@ -64,8 +74,22 @@ public final class Item {
      * @param now 建立於
      */
     public static Item create(
-            ItemId id, long ownerId, ItemName name, ItemDescription description, Instant now) {
-        return new Item(id, ownerId, name, description, ItemAvailability.AVAILABLE, now, now);
+            ItemId id,
+            long ownerId,
+            ItemName name,
+            ItemDescription description,
+            ItemDetails details,
+            Instant now) {
+
+        return new Item(
+                id,
+                ownerId,
+                name,
+                description,
+                details,
+                ItemAvailability.AVAILABLE,
+                now,
+                now);
     }
 
     /**
@@ -85,10 +109,20 @@ public final class Item {
             long ownerId,
             ItemName name,
             ItemDescription description,
+            ItemDetails details,
             ItemAvailability availability,
             Instant createdAt,
             Instant updatedAt) {
-        return new Item(id, ownerId, name, description, availability, createdAt, updatedAt);
+
+        return new Item(
+                id,
+                ownerId,
+                name,
+                description,
+                details,
+                availability,
+                createdAt,
+                updatedAt);
     }
 
     /**
@@ -98,12 +132,26 @@ public final class Item {
      * @param description 物品描述
      * @param now 現在時間
      */
-    public void updateDetails(ItemName name, ItemDescription description, Instant now) {
+    public void updateDetails(
+            ItemName name,
+            ItemDescription description,
+            ItemDetails details,
+            Instant now) {
+
         ensureNotArchived();
 
-        this.name = Objects.requireNonNull(name, "Item name must not be null");
-        this.description = Objects.requireNonNull(description, "Item description must not be null");
+        ItemName newName = Objects.requireNonNull(
+                name, "Item name must not be null.");
+        ItemDescription newDescription = Objects.requireNonNull(
+                description, "Item description must not be null.");
+        ItemDetails newDetails = Objects.requireNonNull(
+                details, "Item details must not be null.");
+
+        // 時間檢查通過後，再一次替換物品資訊。
         touch(now);
+        this.name = newName;
+        this.description = newDescription;
+        this.details = newDetails;
     }
 
     /**
@@ -177,6 +225,10 @@ public final class Item {
         }
 
         updatedAt = now;
+    }
+
+    public ItemDetails details() {
+        return details;
     }
 
     public ItemId id() {

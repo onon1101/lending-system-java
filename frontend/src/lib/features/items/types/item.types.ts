@@ -1,12 +1,24 @@
 export type ItemAvailability = string;
 
-export type CreateItemRequest = { name: string; description: string };
-export type CreateItemResponse = { itemId: string };
-export type UpdateItemRequest = {
-  itemId: string;
+export type PurchaseCurrency = "USD" | "JPY" | "TWD" | "CNY";
+
+export type ItemDetails = {
+  purchaseCurrency: PurchaseCurrency | null;
+  purchasePrice: number | null;
+  purchaseDate: string | null;
+  quantity: number;
+  isAdult: boolean;
+  material: string | null;
+  author: string | null;
+  circle: string | null;
+};
+
+export type CreateItemRequest = ItemDetails & {
   name: string;
   description: string;
 };
+export type CreateItemResponse = { itemId: string };
+export type UpdateItemRequest = CreateItemRequest & { itemId: string };
 export type DeleteItemRequest = { itemId: string };
 
 export type ItemMutationResponse = {
@@ -17,7 +29,7 @@ export type ItemMutationResponse = {
   archivedAt?: string;
 };
 
-export type ItemDetail = {
+export type ItemDetail = Partial<ItemDetails> & {
   itemId: string;
   imageUrl?: string | null;
   ownerId: string;

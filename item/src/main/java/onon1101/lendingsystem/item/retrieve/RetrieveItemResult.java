@@ -3,6 +3,8 @@ package onon1101.lendingsystem.item.retrieve;
 import java.time.Instant;
 import onon1101.lendingsystem.item.domain.ItemAvailability;
 import onon1101.lendingsystem.shared.command.CommandResult;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 
 public record RetrieveItemResult(
         String itemId,
@@ -15,7 +17,15 @@ public record RetrieveItemResult(
         boolean canRequestBorrow,
         Instant createdAt,
         Instant updatedAt,
-        String imageUrl)
+        String imageUrl,
+        String purchaseCurrency,
+        BigDecimal purchasePrice,
+        int quantity,
+        boolean isAdult,
+        String material,
+        String author,
+        String circle,
+        LocalDate purchaseDate)
         implements CommandResult {
 
     public static RetrieveItemResult from(RetrievedItem item) {
@@ -34,6 +44,14 @@ public record RetrieveItemResult(
                 item.canRequestBorrow(),
                 item.createdAt(),
                 item.updatedAt(),
-                imageUrl);
+                imageUrl,
+                item.purchaseCurrency(),
+                item.purchasePrice(),
+                item.quantity(),
+                item.isAdult(),
+                item.material(),
+                item.author(),
+                item.circle(),
+                item.purchaseDate());
     }
 }
