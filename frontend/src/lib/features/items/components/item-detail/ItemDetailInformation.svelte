@@ -18,15 +18,15 @@
 
 <section
   aria-labelledby="item-information-heading"
-  class="border-t border-white/10 pt-6"
+  class="border-t border-border pt-6 text-content"
 >
   <h2 id="item-information-heading" class="text-lg font-semibold">基本資訊</h2>
 
   <dl class="mt-4 space-y-4 text-sm">
     {#each rows as row (row.label)}
       <div class="grid grid-cols-[5rem_minmax(0,1fr)] gap-4">
-        <dt class="text-slate-400">{row.label}</dt>
-        <dd class="break-words text-slate-200">{row.value}</dd>
+        <dt class="text-content-muted">{row.label}</dt>
+        <dd class="wrap-anywhere">{row.value}</dd>
       </div>
     {/each}
   </dl>

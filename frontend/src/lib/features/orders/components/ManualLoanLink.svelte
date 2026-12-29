@@ -10,7 +10,7 @@
   <a href={`/orders/manual?itemId=${encodeURIComponent(item.itemId)}${fromDetail ? "&from=detail" : ""}`}
     aria-label={`手動出借 ${item.name}`} title={iconOnly ? "手動出借" : undefined}
     class={iconOnly
-      ? "inline-flex size-11 items-center justify-center rounded-lg border border-white/15 text-slate-200 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-sky-400"
+      ? "icon-button"
       : "button button-secondary"}>
     <AppIcon name="exchange" size={iconOnly ? 20 : 17} />
     {#if !iconOnly}手動出借{/if}

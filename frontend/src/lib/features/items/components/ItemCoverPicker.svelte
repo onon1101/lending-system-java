@@ -61,9 +61,9 @@
 
   <div
     class={`flex aspect-[4/3] w-full items-center justify-center
-      overflow-hidden rounded-xl border border-white/10 bg-slate-800 ${
-        viewportHeight ? "lg:aspect-auto lg:h-[max(8rem,calc(100dvh-23rem))]" : ""
-      }`}
+    overflow-hidden rounded-xl border border-border bg-surface-muted ${
+      viewportHeight ? "lg:aspect-auto lg:h-[max(8rem,calc(100dvh-23rem))]" : ""
+    }`}
     class:max-w-lg={!fullWidth}
   >
     {#if displayedUrl && failedUrl !== displayedUrl}
@@ -78,16 +78,17 @@
         />
       {/key}
     {:else}
-      <span class="text-sm text-slate-400">
+      <span class="text-sm text-content-muted">
         {displayedUrl ? "封面無法顯示" : "尚未選擇封面"}
       </span>
     {/if}
   </div>
 
   <label
-    class="inline-flex cursor-pointer rounded-lg border
-      border-white/15 px-4 py-2 hover:bg-white/5"
+    class="button button-secondary cursor-pointer
+    focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-link"
     class:opacity-50={disabled}
+    class:cursor-not-allowed={disabled}
   >
     {currentImageUrl ? "選擇新封面" : "選擇封面"}
     <input
@@ -101,10 +102,10 @@
 
   {#if file}
     <div class="flex items-center gap-3 text-sm">
-      <span class="break-all text-slate-300">{file.name}</span>
+      <span class="break-all text-content">{file.name}</span>
       <button
         type="button"
-        class="shrink-0 text-sky-400 hover:underline"
+        class="shrink-0 text-link hover:underline disabled:cursor-not-allowed disabled:opacity-50"
         {disabled}
         onclick={() => {
           file = null;
@@ -116,11 +117,11 @@
     </div>
   {/if}
 
-  <p class="text-sm text-slate-400">
+  <p class="text-sm text-content-muted">
     支援 JPG、PNG、WebP，最大 5 MB。選取後可先預覽。
   </p>
 
   {#if errorMessage}
-    <p role="alert" class="text-sm text-red-400">{errorMessage}</p>
+    <p role="alert" class="text-sm text-danger">{errorMessage}</p>
   {/if}
 </div>

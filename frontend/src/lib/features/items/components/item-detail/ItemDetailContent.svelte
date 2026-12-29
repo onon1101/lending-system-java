@@ -43,9 +43,7 @@
   }
 </script>
 
-<div
-  class="min-w-0 space-y-8 rounded-2xl border border-white/10 bg-white/5 p-5 sm:p-6"
->
+<div class="panel min-w-0 space-y-8">
   <ItemDetailHeader
     {item}
     {publicView}
@@ -68,13 +66,13 @@
         物品描述
       </h2>
 
-      <p class="whitespace-pre-wrap break-words leading-7 text-slate-300">
+      <p class="whitespace-pre-wrap wrap-anywhere leading-7 text-content">
         {item.description || "尚未提供物品描述。"}
       </p>
     </section>
   {/if}
 
-  <p role="status" class="text-sm text-emerald-300">
+  <p role="status" class="text-sm text-success">
     {updateStatus}
   </p>
 

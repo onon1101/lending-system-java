@@ -18,7 +18,9 @@
   import type { CreateItemRequest } from "../types/item.types";
 
   const draft = getItemDraftState();
-  const fromManualLoan = $derived(page.url.searchParams.get("from") === "manual-loan");
+  const fromManualLoan = $derived(
+    page.url.searchParams.get("from") === "manual-loan",
+  );
 
   let selectedFile = $state<File | null>(null);
   let uploadedFile = $state<File | null>(null);
@@ -87,7 +89,7 @@
       await goto(
         fromManualLoan
           ? `/orders/manual?itemId=${encodeURIComponent(createdItemId!)}`
-          : `/items/${createdItemId}`
+          : `/items/${createdItemId}`,
       );
       draft.clear();
     } catch (error) {
@@ -146,7 +148,7 @@
   <ItemCoverPicker bind:file={selectedFile} disabled={isSubmitting} />
 
   {#if createdItemId}
-    <p role="status" class="text-sm text-emerald-400">
+    <p role="status" class="text-sm text-success">
       物品已建立，接下來可完成封面上傳。
     </p>
   {/if}

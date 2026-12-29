@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Pagination from "$lib/shared/components/navigation/Pagination.svelte";
   import BackLink from "$lib/shared/components/navigation/BackLink.svelte";
   import { onMount } from "svelte";
   import { listItems } from "$lib/features/items";
@@ -13,12 +14,14 @@
 
   let items = $state<ItemDetail[]>([]);
   let currentPage = $state(0);
+  let requestedPage = $state(0);
   let hasNext = $state(false);
   let loading = $state(true);
   let errorMessage = $state("");
   let controller: AbortController | undefined;
 
   async function loadItems(targetPage: number) {
+    requestedPage = targetPage;
     controller?.abort();
     const requestController = new AbortController();
     controller = requestController;
@@ -85,8 +88,8 @@
 
       <button
         type="button"
-        class="rounded-lg border border-white/15 px-4 py-2 hover:bg-white/5"
-        onclick={() => loadItems(currentPage)}
+        class="button button-secondary"
+        onclick={() => loadItems(requestedPage)}
       >
         重新載入
       </button>
@@ -101,30 +104,11 @@
     {/if}
   </section>
 
-  <nav
-    aria-label="物品列表分頁"
-    class="mt-6 flex items-center justify-center gap-4"
-  >
-    <button
-      type="button"
-      disabled={loading || currentPage === 0}
-      onclick={() => loadItems(currentPage - 1)}
-      class="rounded-lg border border-white/15 px-4 py-2 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40"
-    >
-      上一頁
-    </button>
-
-    <span class="text-sm text-slate-400" aria-live="polite">
-      第 {currentPage + 1} 頁
-    </span>
-
-    <button
-      type="button"
-      disabled={loading || !hasNext}
-      onclick={() => loadItems(currentPage + 1)}
-      class="rounded-lg border border-white/15 px-4 py-2 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40"
-    >
-      下一頁
-    </button>
-  </nav>
+  <Pagination
+    label="物品列表分頁"
+    page={currentPage}
+    {hasNext}
+    {loading}
+    onPageChange={loadItems}
+  />
 </PageContainer>

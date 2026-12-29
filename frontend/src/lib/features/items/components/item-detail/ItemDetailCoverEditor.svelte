@@ -50,41 +50,43 @@
   }
 </script>
 
-  <form
-    onsubmit={saveCover}
-    aria-busy={uploading}
-    class="min-w-0 space-y-4 rounded-2xl border border-white/10 bg-white/5 p-5 sm:p-6"
-  >
-    <h2 class="text-lg font-semibold">{item.imageUrl ? "更換物品圖片" : "新增物品圖片"}</h2>
+<form
+  onsubmit={saveCover}
+  aria-busy={uploading}
+  class="panel min-w-0 space-y-4 text-content"
+>
+  <h2 class="text-lg font-semibold">
+    {item.imageUrl ? "更換物品圖片" : "新增物品圖片"}
+  </h2>
 
-    <ItemCoverPicker
-      bind:file={selectedFile}
-      currentImageUrl={item.imageUrl ?? null}
+  <ItemCoverPicker
+    bind:file={selectedFile}
+    currentImageUrl={item.imageUrl ?? null}
+    disabled={uploading}
+    fullWidth
+    viewportHeight
+  />
+
+  {#if error}
+    <Alert message={error} />
+  {/if}
+
+  <div class="flex flex-wrap justify-end gap-3">
+    <button
+      type="button"
+      class="button button-secondary"
       disabled={uploading}
-      fullWidth
-      viewportHeight
-    />
+      onclick={onclose}
+    >
+      取消
+    </button>
 
-    {#if error}
-      <Alert message={error} />
-    {/if}
-
-    <div class="flex flex-wrap justify-end gap-3">
-      <button
-        type="button"
-        disabled={uploading}
-        onclick={onclose}
-        class="rounded-lg border border-white/15 px-4 py-2 text-sm hover:bg-white/5 disabled:opacity-50"
-      >
-        取消
-      </button>
-
-      <button
-        type="submit"
-        disabled={uploading || !selectedFile}
-        class="rounded-lg bg-sky-400 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-sky-300 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {uploading ? "儲存中…" : "儲存圖片"}
-      </button>
-    </div>
-  </form>
+    <button
+      type="submit"
+      class="button button-primary"
+      disabled={uploading || !selectedFile}
+    >
+      {uploading ? "儲存中…" : "儲存圖片"}
+    </button>
+  </div>
+</form>

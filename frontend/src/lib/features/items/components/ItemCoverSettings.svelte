@@ -20,14 +20,21 @@
   onMount(() => {
     let active = true;
     void getItem(itemId)
-      .then((result) => { if (active) item = result; })
-      .catch(() => { if (active) loadError = "無法取得物品資料。"; });
-    return () => { active = false; };
+      .then((result) => {
+        if (active) item = result;
+      })
+      .catch(() => {
+        if (active) loadError = "無法取得物品資料。";
+      });
+    return () => {
+      active = false;
+    };
   });
 
   async function upload(event: SubmitEvent) {
     event.preventDefault();
-    if (!item?.ownedByCurrentUser || !selectedFile || uploading || uploaded) return;
+    if (!item?.ownedByCurrentUser || !selectedFile || uploading || uploaded)
+      return;
     uploading = true;
     uploadError = "";
     try {
@@ -59,20 +66,36 @@
   {:else if !item.ownedByCurrentUser}
     <Alert message="只有物品擁有者可以變更封面。" />
   {:else}
-    <section class="space-y-6 rounded-2xl border border-white/10 bg-white/5 p-5 sm:p-8">
+    <section class="panel space-y-6">
       <header class="space-y-2">
         <h1 class="text-2xl font-bold">變更物品封面</h1>
-        <p class="break-words text-slate-300">{item.name}</p>
+        <p class="wrap-anywhere text-content-muted">{item.name}</p>
       </header>
-      <form class="space-y-4" onsubmit={upload}>
-        <ItemCoverPicker bind:file={selectedFile} currentImageUrl={item.imageUrl ?? null}
-          disabled={uploading || uploaded} fullWidth />
-        {#if uploadError}<Alert message={uploadError} />{/if}
-        {#if uploaded}<p role="status" class="text-sm text-emerald-400">封面已更新，請返回物品詳細頁。</p>{/if}
+
+      <form class="space-y-4" onsubmit={upload} aria-busy={uploading}>
+        <ItemCoverPicker
+          bind:file={selectedFile}
+          currentImageUrl={item.imageUrl ?? null}
+          disabled={uploading || uploaded}
+          fullWidth
+        />
+
+        {#if uploadError}
+          <Alert message={uploadError} />
+        {/if}
+
+        {#if uploaded}
+          <p role="status" class="text-sm text-success">
+            封面已更新，請返回物品詳細頁。
+          </p>
+        {/if}
+
         <div class="flex justify-end">
-          <button type="submit" disabled={uploading || uploaded || !selectedFile}
-            class="rounded-lg bg-sky-500 px-4 py-2 font-semibold text-white hover:bg-sky-600
-              disabled:cursor-not-allowed disabled:opacity-50">
+          <button
+            type="submit"
+            class="button button-primary"
+            disabled={uploading || uploaded || !selectedFile}
+          >
             {uploading ? "上傳中…" : "儲存封面"}
           </button>
         </div>

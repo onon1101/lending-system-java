@@ -290,6 +290,11 @@
     color: var(--danger);
   }
 
+  .icon-button {
+    @apply inline-flex size-11 items-center justify-center rounded-control border border-border text-content;
+    @apply hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link;
+  }
+
   .button {
     display: inline-flex;
     align-items: center;
@@ -396,5 +401,15 @@
     @apply rounded-control px-2 py-1 text-lg leading-none text-content-muted;
     @apply hover:bg-surface-hover hover:text-content;
     @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link;
+  }
+
+  .avatar-violet {
+    background-color: light-dark(var(--color-violet-100), var(--color-violet-950));
+    color: light-dark(var(--color-violet-800), var(--color-violet-200));
+  }
+
+  .avatar-teal {
+    background-color: light-dark(var(--color-teal-100), var(--color-teal-950));
+    color: light-dark(var(--color-teal-800), var(--color-teal-200));
   }
 }

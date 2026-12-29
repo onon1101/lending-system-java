@@ -3,6 +3,7 @@
   import { listItems } from "$lib/features/items/api/list-items";
   import DashboardShortcut from "$lib/features/dashboard/components/DashboardShortcut.svelte";
   import { PageContainer } from "$lib/shared/components";
+  import AppIcon from "$lib/features/dashboard/components/AppIcon.svelte";
 
   let hasItems = $state<boolean | null>(null);
 
@@ -26,55 +27,16 @@
 <svelte:head>
   <title>總覽 | 物品借用系統</title>
 </svelte:head>
-
 {#snippet plusIcon()}
-  <svg
-    width="18"
-    height="18"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.75"
-    stroke-linecap="round"
-    aria-hidden="true"
-  >
-    <path d="M12 5v14M5 12h14" />
-  </svg>
+  <AppIcon name="plus" size={18} />
 {/snippet}
 
 {#snippet itemsIcon()}
-  <svg
-    width="22"
-    height="22"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.75"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    <path
-      d="m12 3 9 5v8l-9 5-9-5V8l9-5Z
-        M3 8l9 5 9-5M12 13v8M7.5 5.5l9 5"
-    />
-  </svg>
+  <AppIcon name="package" size={22} />
 {/snippet}
 
 {#snippet ordersIcon()}
-  <svg
-    width="22"
-    height="22"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.75"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M20 7H4m5-5L4 7l5 5M4 17h16m-5-5 5 5-5 5" />
-  </svg>
+  <AppIcon name="exchange" size={22} />
 {/snippet}
 
 <PageContainer>

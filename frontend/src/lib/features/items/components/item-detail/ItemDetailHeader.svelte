@@ -24,8 +24,6 @@
 
   const canEdit = $derived(!publicView && item.ownedByCurrentUser);
   const coverLabel = $derived(item.imageUrl ? "更換圖片" : "新增圖片");
-  const actionClass =
-    "inline-flex size-11 items-center justify-center rounded-lg border border-white/15 text-slate-200 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-sky-400";
 </script>
 
 <header class="space-y-4">
@@ -39,7 +37,7 @@
     </span>
 
     {#if item.ownedByCurrentUser}
-      <span class="text-xs text-slate-400">你的物品</span>
+      <span class="text-xs text-content-muted">你的物品</span>
     {/if}
   </div>
 
@@ -50,13 +48,19 @@
 
     <nav aria-label="物品操作" class="flex flex-wrap items-center gap-2.5">
       {#if canEdit}
-        <button type="button" class={actionClass} aria-label="編輯物品" title="編輯物品" onclick={onedit}>
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="編輯物品"
+          title="編輯物品"
+          onclick={onedit}
+        >
           <AppIcon name="edit" />
         </button>
         <ManualLoanLink {item} iconOnly fromDetail />
         <button
           type="button"
-          class={actionClass}
+          class="icon-button"
           aria-label={coverLabel}
           title={coverLabel}
           onclick={oneditcover}
@@ -66,7 +70,7 @@
       {:else if publicView && item.availability === "AVAILABLE"}
         <a
           href={`/public-items/${encodeURIComponent(item.itemId)}/borrow`}
-          class="inline-block rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-sky-400"
+          class="button button-primary"
         >
           申請借閱
         </a>
@@ -75,7 +79,7 @@
       <ItemDetailShare itemId={item.itemId} />
       <a
         href={`/items/${encodeURIComponent(item.itemId)}/history${publicView ? "?from=public" : ""}`}
-        class={actionClass}
+        class="icon-button"
         aria-label="借閱歷史"
         title="借閱歷史"
       >
