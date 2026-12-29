@@ -1,20 +1,11 @@
-<!-- <script lang="ts">
-  import type { Snippet } from "svelte";
-  type Props = { for: string; children: Snippet };
-  let { for: htmlFor, children }: Props = $props();
-</script>
-
-<label for={htmlFor} class="mb-2 block text-sm font-medium text-slate-200">
-  {@render children()}
-</label> -->
-
 <script lang="ts">
   import type { Snippet } from "svelte";
-  type Props = { for: string; children: Snippet; class?: string };
+  type Props = { for: string; children: Snippet; class?: string; required?: boolean };
 
-  let { for: htmlFor, children, class: className = "" }: Props = $props();
+  let { for: htmlFor, children, required = false, class: className = "" }: Props = $props();
 </script>
 
 <label for={htmlFor} class="form-label {className}">
   {@render children()}
+  {#if required}<span class="ml-1 text-danger" aria-hidden="true">*</span>{/if}
 </label>

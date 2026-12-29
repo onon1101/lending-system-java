@@ -3,49 +3,45 @@ import { browser } from "$app/environment";
 export const ADULT_CONTENT_KEY = "adultContentAcknowledged";
 export const adultContent = $state({ acknowledged: false });
 
+function removeLocalCopy(): void {
+  try { localStorage.removeItem(ADULT_CONTENT_KEY); } catch { /* Storage unavailable. */ }
+}
+
 export function acknowledgeAdultContent(): void {
   if (!browser) return;
   adultContent.acknowledged = true;
-  try {
-    localStorage.setItem(ADULT_CONTENT_KEY, "true");
-  } catch {
-    // Storage may be disabled; acknowledgement still works in the current page.
-  }
+  // The tab-scoped copy survives reloads but expires when the tab closes.
+  try { sessionStorage.setItem(ADULT_CONTENT_KEY, "true"); } catch { /* Keep in-memory state. */ }
+  try { localStorage.setItem(ADULT_CONTENT_KEY, "true"); } catch { /* Keep tab-scoped state. */ }
 }
 
 export function resetAdultContent(): void {
   if (!browser) return;
   adultContent.acknowledged = false;
-  try {
-    localStorage.removeItem(ADULT_CONTENT_KEY);
-  } catch {
-    // Keep the in-memory state reset even when storage is unavailable.
-  }
-}
-
-function syncFromStorage(): void {
-  try {
-    adultContent.acknowledged = localStorage.getItem(ADULT_CONTENT_KEY) === "true";
-  } catch {
-    adultContent.acknowledged = false;
-  }
+  try { sessionStorage.removeItem(ADULT_CONTENT_KEY); } catch { /* Storage unavailable. */ }
+  removeLocalCopy();
 }
 
 export function initializeAdultContent(): () => void {
-  syncFromStorage();
-  const onVisibilityChange = () => {
-    if (document.visibilityState === "hidden") resetAdultContent();
+  const restore = () => {
+    try {
+      adultContent.acknowledged = sessionStorage.getItem(ADULT_CONTENT_KEY) === "true";
+    } catch {
+      adultContent.acknowledged = false;
+    }
+    if (adultContent.acknowledged) {
+      try { localStorage.setItem(ADULT_CONTENT_KEY, "true"); } catch { /* Storage unavailable. */ }
+    } else {
+      removeLocalCopy();
+    }
   };
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === ADULT_CONTENT_KEY || event.key === null) syncFromStorage();
-  };
-  window.addEventListener("pagehide", resetAdultContent);
-  document.addEventListener("visibilitychange", onVisibilityChange);
-  window.addEventListener("storage", onStorage);
+  restore();
+  // pagehide also fires on reload: remove only the persistent copy, retaining the tab session.
+  window.addEventListener("pagehide", removeLocalCopy);
+  window.addEventListener("pageshow", restore);
   return () => {
-    window.removeEventListener("pagehide", resetAdultContent);
-    document.removeEventListener("visibilitychange", onVisibilityChange);
-    window.removeEventListener("storage", onStorage);
-    resetAdultContent();
+    window.removeEventListener("pagehide", removeLocalCopy);
+    window.removeEventListener("pageshow", restore);
+    removeLocalCopy();
   };
 }

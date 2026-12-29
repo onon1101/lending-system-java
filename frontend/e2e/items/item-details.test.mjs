@@ -230,17 +230,16 @@ test("成人封面先模糊，一次確認解鎖所有卡片並保留到站內�
   assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), "true");
 });
 
-test("離開頁面及重新載入會清除成人內容確認", async t => {
+test("重新載入保留確認，新分頁不沿用確認", async t => {
   const { page } = await visit(t, { images: true });
   await adultButton(page).click();
+  await page.reload();
+  await page.locator('[data-adult-blocked="false"]').waitFor();
+  assert.equal(await adultButton(page).count(), 0);
   assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), "true");
-  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
-  assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), null);
-  await adultButton(page).waitFor();
-  await adultButton(page).click();
+  await page.evaluate(key => sessionStorage.removeItem(key), storageKey);
   await page.reload();
   await adultButton(page).waitFor();
-  assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), null);
 });
 
 test("登出會刪除確認，重新登入後成人封面重新模糊", async t => {
@@ -269,21 +268,15 @@ test("公開成人物品詳細頁也必須先確認才顯示原圖", async t => 
   assert.equal(await page.locator('[data-adult-blocked="false"]').count(), 1);
 });
 
-test("離開目前分頁會清除確認，localStorage 無法使用時仍能在當頁確認", async t => {
+test("切換分頁保留確認", async t => {
   const { page } = await visit(t, { images: true });
   await adultButton(page).click();
   await page.evaluate(() => {
     Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await adultButton(page).waitFor();
-  assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), null);
-  await page.evaluate(() => {
-    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
-    Storage.prototype.setItem = () => { throw new DOMException("blocked", "SecurityError"); };
-  });
-  await adultButton(page).click();
   assert.equal(await adultButton(page).count(), 0);
+  assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), "true");
 });
 
 test("公開成人卡片和封面編輯預覽同樣受共用確認保護", async t => {
@@ -297,10 +290,8 @@ test("公開成人卡片和封面編輯預覽同樣受共用確認保護", async
 
   // New document resets acknowledgement, including when directly entering a cover editor.
   await page.goto(server.resolvedUrls.local[0] + "items/i1/cover");
-  await adultButton(page).waitFor();
-  assert.equal(await page.locator('[data-adult-blocked="true"]').count(), 1);
-  await adultButton(page).click();
-  assert.equal(await page.locator('[data-adult-blocked="false"]').count(), 1);
+  await page.locator('[data-adult-blocked="false"]').waitFor();
+  assert.equal(await adultButton(page).count(), 0);
 });
 
 test("借閱中的物品在兩種列表與詳細頁同步顯示，且保留補登歷史入口", async t => {
@@ -313,6 +304,7 @@ test("借閱中的物品在兩種列表與詳細頁同步顯示，且保留補�
   }
   await link.click();
   await page.getByRole("heading", { name: "立牌", exact: true }).waitFor();
+  await page.getByText("借閱中", { exact: true }).waitFor();
   assert.equal(await page.getByText("借閱中", { exact: true }).count(), 1);
   assert.equal(await page.getByRole("link", { name: "手動出借 立牌", exact: true }).count(), 1);
 });
@@ -324,6 +316,7 @@ test("公開物品借閱中時顯示正確狀態，且不提供申請借閱入�
   assert.match(await link.innerText(), /借閱中/);
   await link.click();
   await page.getByRole("heading", { name: "立牌", exact: true }).waitFor();
+  await page.getByText("借閱中", { exact: true }).waitFor();
   assert.equal(await page.getByText("借閱中", { exact: true }).count(), 1);
   assert.equal(await page.getByRole("link", { name: "申請借閱", exact: true }).count(), 0);
 });

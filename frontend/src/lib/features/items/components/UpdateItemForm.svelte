@@ -73,7 +73,7 @@
 
   <fieldset disabled={saving} class="min-w-0 space-y-5">
     <div>
-      <FormLabel for="edit-item-name">物品名稱</FormLabel>
+      <FormLabel for="edit-item-name" required>物品名稱</FormLabel>
       <FormInput
         id="edit-item-name"
         bind:value={name}

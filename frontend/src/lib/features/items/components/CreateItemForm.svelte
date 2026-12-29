@@ -140,7 +140,7 @@
 
 <form class="max-w-xl space-y-5" onsubmit={submit}>
   <div>
-    <FormLabel for="name">物品名稱</FormLabel><FormInput
+    <FormLabel for="name" required={!createdItemId}>物品名稱</FormLabel><FormInput
       id="name"
       bind:value={draft.name}
       maxlength={100}

@@ -17,7 +17,7 @@
   <legend class="mb-3 font-medium">物品資訊</legend>
   <div class="grid gap-5 sm:grid-cols-2">
     <div>
-      <FormLabel for={`${idPrefix}-currency`}>買取幣別</FormLabel>
+      <FormLabel for={`${idPrefix}-currency`} required={value.purchasePrice.trim() !== ""}>買取幣別</FormLabel>
       <select
         id={`${idPrefix}-currency`}
         class="form-input"
@@ -31,7 +31,7 @@
       </select>
     </div>
     <div>
-      <FormLabel for={`${idPrefix}-price`}>單件買取價格</FormLabel>
+      <FormLabel for={`${idPrefix}-price`} required={value.purchaseCurrency !== ""}>單件買取價格</FormLabel>
       <input
         id={`${idPrefix}-price`}
         class="form-input"
@@ -60,7 +60,7 @@
     />
   </div>
   <div>
-    <FormLabel for={`${idPrefix}-quantity`}>持有數量</FormLabel>
+    <FormLabel for={`${idPrefix}-quantity`} required>持有數量</FormLabel>
     <input
       id={`${idPrefix}-quantity`}
       class="form-input"

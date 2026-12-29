@@ -25,11 +25,11 @@
 </script>
 
 <article
-  class="relative block overflow-hidden rounded-xl border border-border bg-surface text-content
+  class="relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface text-content
     hover:bg-surface-hover hover:no-underline
     focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
 >
-  <div class="flex aspect-[4/3] items-center justify-center bg-surface-muted">
+  <div class="flex aspect-[4/3] shrink-0 items-center justify-center bg-surface-muted">
     {#if item.imageUrl && failedUrl !== item.imageUrl}
       {@const imageUrl = item.imageUrl}
       {#key imageUrl}
@@ -53,18 +53,18 @@
 
   <a
     href={`${publicListing ? "/public-items" : "/items"}/${encodeURIComponent(item.itemId)}`}
-    class="block p-4 text-content hover:no-underline after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-link"
+    class="flex min-w-0 flex-col p-4 text-content hover:no-underline after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-link"
   >
-    <h2 class="wrap-anywhere font-semibold text-content">{item.name}</h2>
+    <h2 class="line-clamp-1 shrink-0 font-semibold leading-6 text-content" title={item.name}>{item.name}</h2>
 
     {#if publicListing}
-      <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <span class="wrap-anywhere text-content-muted">
+      <div class="mt-2 flex h-6 min-w-0 shrink-0 items-center gap-3 text-sm">
+        <span class="min-w-0 truncate text-content-muted">
           擁有者 {item.ownerUsername}
         </span>
 
         <span
-          class={`rounded-full border px-2 py-0.5 text-xs ${getAvailabilityClass(item.availability)}`}
+          class={`w-fit rounded-full border px-2 py-0.5 text-xs ${getAvailabilityClass(item.availability)}`}
         >
           {availabilityLabels[item.availability] ?? "狀態未知"}
         </span>
@@ -72,26 +72,24 @@
     {/if}
 
     {#if !publicListing}
-      <dl class="mt-3 space-y-2 text-sm">
-        <div class="flex items-center gap-3">
+      <dl class="mt-3 shrink-0 space-y-2 text-sm">
+        <div class="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-3">
           <dt class="shrink-0 text-content-muted">物品狀態</dt>
-          <dd class={`rounded-full border px-2 py-0.5 text-xs ${getAvailabilityClass(item.availability)}`}>
+          <dd class={`w-fit rounded-full border px-2 py-0.5 text-xs ${getAvailabilityClass(item.availability)}`}>
             {getAvailabilityLabel(item.availability, true)}
           </dd>
         </div>
-        <div class="flex gap-3">
+        <div class="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-3">
           <dt class="shrink-0 text-content-muted">購買價格</dt>
-          <dd class="min-w-0 wrap-anywhere">{formatPurchasePrice(item)}</dd>
+          <dd class="min-w-0 truncate">{formatPurchasePrice(item)}</dd>
         </div>
-        <div class="flex gap-3">
+        <div class="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-3">
           <dt class="shrink-0 text-content-muted">作者</dt>
-          <dd class="min-w-0 wrap-anywhere">{item.author || "未填寫"}</dd>
+          <dd class="min-w-0 truncate">{item.author || "未填寫"}</dd>
         </div>
       </dl>
     {/if}
 
-    <p class="mt-2 line-clamp-2 wrap-anywhere text-sm text-content-muted">
-      {item.description}
-    </p>
+
   </a>
 </article>
