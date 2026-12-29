@@ -12,7 +12,10 @@ services:
     env_file:
       - .env
     environment:
-      SPRING_PROFILES_ACTIVE: prod
+      SPRING_PROFILES_ACTIVE: production
+      PAYLOAD_PRIVATE_JWK_FILE: /run/secrets/payload_private_jwk
+    secrets:
+      - payload_private_jwk
     extra_hosts:
       - host.docker.internal:host-gateway
     ports:
@@ -37,3 +40,7 @@ services:
 volumes:
   maven_cache:
   backend_logs:
+
+secrets:
+  payload_private_jwk:
+    file: ${PAYLOAD_PRIVATE_JWK_HOST_FILE:-./secrets/payload-private.jwk}

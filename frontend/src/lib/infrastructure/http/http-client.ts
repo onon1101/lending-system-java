@@ -1,7 +1,11 @@
 // src/lib/infrastructure/http/http-client.ts
 
+import { createPayloadFetch } from "./payload-fetch";
+
 import type { ApiResponse } from "./api-response";
 import { ApiContractError, ApiError } from "./api-error";
+
+let payloadFetch: ReturnType<typeof createPayloadFetch> | undefined;
 
 export type RequestOptions<TBody> = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -29,7 +33,8 @@ async function send<TResponse, TBody>(
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(url, {
+  payloadFetch ??= createPayloadFetch(fetch, window.location.origin, import.meta.env.PROD);
+  const response = await payloadFetch(url, {
     method: options.method ?? "GET",
     headers,
     body:

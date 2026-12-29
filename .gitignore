@@ -39,3 +39,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Local payload encryption secrets
+/secrets/
+.payload-private.jwk

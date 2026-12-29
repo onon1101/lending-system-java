@@ -22,6 +22,7 @@ class ApiEndpointCoverageTests extends AbstractApiIntegrationTest {
 
     private static final Set<String> BUSINESS_API_INVENTORY =
             Set.of(
+                    "GET /api/v1/security/payload-config",
                     "POST /api/v1/auth/email-verification/confirm",
                     "POST /api/v1/auth/email-verification/resend",
                     "POST /api/v1/auth/forgot-password",

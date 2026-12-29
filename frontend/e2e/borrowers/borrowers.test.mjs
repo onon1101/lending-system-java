@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { before, after, test } from "node:test";
 import { chromium } from "playwright-core";
 import { preview } from "vite";
+import { protectedRoute } from "../support/payload-route.mjs";
 
 let server, browser;
 before(async () => {
@@ -25,15 +26,11 @@ async function visit(t, respond, width = 1280) {
   t.after(() => page.close());
   page.setDefaultTimeout(5000);
   await page.addInitScript(() => sessionStorage.setItem("accessToken", "test-token"));
-  await page.route("**/api/**", async (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    const result = url.pathname.endsWith("/whoami")
+  await page.route("**/api/**", route => protectedRoute(route, (request, url) =>
+    url.pathname.endsWith("/whoami")
       ? { data: { username: "測試" } }
-      : respond(request, url);
-    const { status = 200, data = null, errorCode } = result;
-    await route.fulfill({ status, json: { data, isSuccess: status < 400, errorCode } });
-  });
+      : respond(request, url),
+  ));
   await page.goto(server.resolvedUrls.local[0] + "borrowers");
   const button = (name) => page.getByRole("button", { name, exact: true });
   return { page, button, input: page.getByRole("textbox") };

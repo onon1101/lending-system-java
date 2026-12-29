@@ -34,6 +34,9 @@ spring:
       connect-timeout: "${REDIS_CONNECT_TIMEOUT}"
       timeout: "${REDIS_COMMAND_TIMEOUT}"
       database: "${REDIS_DATABASE}"
+  http:
+    codecs:
+      max-in-memory-size: 64KB
 
 logging:
   level:
@@ -56,6 +59,12 @@ management:
         enabled: "${HEALTH_PROBES_ENABLED}"
 
 lending:
+  payload:
+    enabled: true
+    private-jwk-file: "${PAYLOAD_PRIVATE_JWK_FILE:}"
+    previous-private-jwk-files: "${PAYLOAD_PREVIOUS_PRIVATE_JWK_FILES:}"
+    max-body-bytes: "${PAYLOAD_MAX_BODY_BYTES:8388608}"
+    max-wire-bytes: "${PAYLOAD_MAX_WIRE_BYTES:16777216}"
   external-id:
     key-base64: "${EXTERNAL_ID_KEY_BASE64}"
   rustfs:

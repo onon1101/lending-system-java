@@ -25,5 +25,8 @@
 		"tailwindcss": "^4.3.3",
 		"typescript": "^6.0.3",
 		"vite": "^8.2.1"
+	},
+	"dependencies": {
+		"jose": "^6.3.1"
 	}
 }

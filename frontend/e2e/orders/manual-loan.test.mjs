@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { before, after, test } from "node:test";
 import { chromium } from "playwright-core";
 import { preview } from "vite";
+import { protectedRoute } from "../support/payload-route.mjs";
 
 let server, browser;
 before(async () => {
@@ -27,9 +28,7 @@ async function visit(t, { path = "orders/manual", width = 1280, reply = () => ({
   page.setDefaultTimeout(4500);
   await page.addInitScript(() => sessionStorage.setItem("accessToken", "test-token"));
   const posts = [];
-  await page.route("**/api/v1/**", async route => {
-    const req = route.request();
-    const url = new URL(req.url());
+  await page.route("**/api/v1/**", route => protectedRoute(route, (req, url) => {
     const index = Number(url.searchParams.get("page"));
     const pagination = { page: index, size: 10, hasNext: index === 0 };
     let result;
@@ -61,9 +60,8 @@ async function visit(t, { path = "orders/manual", width = 1280, reply = () => ({
         posts.push({ path: url.pathname, method: req.method(), body: req.postDataJSON(), headers: req.headers() });
         result = reply(posts.length);
     }
-    const { status = 200, data = {}, errorCode } = result;
-    await route.fulfill({ status, json: { isSuccess: status < 400, data, errorCode } });
-  });
+    return { data: {}, ...result };
+  }));
   await page.goto(server.resolvedUrls.local[0] + path);
   const button = name => page.getByRole("button", { name, exact: true });
   return { page, posts, button, submit: button("確認建立借閱"), items: page.locator("#loan-item"),
