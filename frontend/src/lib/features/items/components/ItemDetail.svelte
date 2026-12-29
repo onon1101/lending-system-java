@@ -63,7 +63,10 @@
         oneditcover={() => (editingCover = true)}
       />
       {#if editingCover && !publicView && item.ownedByCurrentUser}
-        <ItemDetailCoverEditor bind:item onclose={() => (editingCover = false)} />
+        <ItemDetailCoverEditor
+          bind:item
+          onclose={() => (editingCover = false)}
+        />
       {:else}
         <ItemDetailCover {item} />
       {/if}

@@ -39,12 +39,12 @@
   onclick={signOut}
   disabled={busy}
   aria-busy={busy}
-  class="flex min-h-11 w-full items-center gap-3
-    rounded-control px-4 py-3 text-left text-sm
-    text-content-muted transition-colors
+  aria-label={busy ? "登出中…" : "登出"}
+  title={busy ? "登出中…" : "登出"}
+  class="grid size-11 shrink-0 place-items-center
+    rounded-control text-content-muted transition-colors
     hover:bg-surface-hover hover:text-content
     disabled:opacity-50"
 >
   <AppIcon name="logout" />
-  {busy ? "登出中…" : "登出"}
 </button>
