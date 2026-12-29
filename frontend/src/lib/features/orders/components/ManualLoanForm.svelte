@@ -112,6 +112,11 @@
           </button>
         </LoanSelect>
 
+        {#if page.selectedItem?.availability === "BORROWED"}
+          <p role="status" class="text-sm text-content-muted">
+            此物品借閱中，可補登更早且已歸還的歷史。請填寫借閱及歸還時間，且不得與現有紀錄重疊。
+          </p>
+        {/if}
         <div>
           <div class="mb-2 flex items-center justify-between">
             <FormLabel for="loan-time" class="mb-0">借閱時間</FormLabel>

@@ -3,7 +3,7 @@ import { API_ROUTES } from "$lib/shared/constants/api-routes";
 import type { ItemDetail } from "$lib/features/items/types/item.types";
 
 export function canLend(item: ItemDetail) {
-  return item.ownedByCurrentUser && item.availability === "AVAILABLE";
+  return item.ownedByCurrentUser && ["AVAILABLE", "BORROWED"].includes(item.availability);
 }
 
 export type CreateManualLoanRequest = {

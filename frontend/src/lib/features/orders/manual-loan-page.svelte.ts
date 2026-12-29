@@ -175,6 +175,10 @@ export class ManualLoanPage {
 
   async submit(returnHref: string) {
     if (!this.ready) return;
+    if (this.selectedItem?.availability === "BORROWED" && !this.returnedAt) {
+      this.error = "此物品借閱中，僅能補登已歸還的歷史，請填寫借閱與歸還時間。";
+      return;
+    }
     const time = this.borrowedAt ? new Date(this.borrowedAt) : null;
     if (time && (!Number.isFinite(time.getTime()) || time.getTime() > Date.now())) {
       this.error = "請輸入不晚於現在的有效借閱時間。";

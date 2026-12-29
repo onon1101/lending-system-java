@@ -303,7 +303,7 @@ test("公開成人卡片和封面編輯預覽同樣受共用確認保護", async
   assert.equal(await page.locator('[data-adult-blocked="false"]').count(), 1);
 });
 
-test("借閱中的物品在兩種列表與詳細頁同步顯示，且不再提供出借入口", async t => {
+test("借閱中的物品在兩種列表與詳細頁同步顯示，且保留補登歷史入口", async t => {
   const { page } = await visit(t, { path: "items", borrowed: true });
   const link = page.locator('a[href="/items/i1"]');
   for (const view of ["方格", "緊湊條列"]) {
@@ -314,7 +314,7 @@ test("借閱中的物品在兩種列表與詳細頁同步顯示，且不再提�
   await link.click();
   await page.getByRole("heading", { name: "立牌", exact: true }).waitFor();
   assert.equal(await page.getByText("借閱中", { exact: true }).count(), 1);
-  assert.equal(await page.getByRole("link", { name: "手動出借 立牌", exact: true }).count(), 0);
+  assert.equal(await page.getByRole("link", { name: "手動出借 立牌", exact: true }).count(), 1);
 });
 
 test("公開物品借閱中時顯示正確狀態，且不提供申請借閱入口", async t => {
