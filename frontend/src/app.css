@@ -413,3 +413,38 @@
     color: light-dark(var(--color-teal-800), var(--color-teal-200));
   }
 }
+
+/*
+ * 物品狀態顏色準則（全站共用，亮／暗模式均保留文字標籤）：
+ * 綠色 available：可借閱，允許出借。
+ * 藍色 borrowed：借閱中，物品正在外借。
+ * 橙色 unavailable：目前不可借閱，暫停開放。
+ * 紅色 sold：已出售，優先於借閱與歸還狀態。
+ * 灰色 archived：已封存，退出日常使用。
+ * 新增狀態時請在此集中定義，元件不要自行指定狀態顏色。
+ */
+.item-status-available {
+  --item-status-text: var(--success);
+  --item-status-bg: var(--success-soft);
+}
+.item-status-borrowed {
+  --item-status-text: light-dark(#1d4ed8, #93c5fd);
+  --item-status-bg: light-dark(#eff6ff, #172c50);
+}
+.item-status-unavailable {
+  --item-status-text: light-dark(#9a3412, #fdba74);
+  --item-status-bg: light-dark(#fff7ed, #382719);
+}
+.item-status-sold {
+  --item-status-text: var(--danger);
+  --item-status-bg: var(--danger-soft);
+}
+.item-status-archived {
+  --item-status-text: var(--text-muted);
+  --item-status-bg: var(--surface-muted);
+}
+.item-status {
+  color: var(--item-status-text, var(--text-muted));
+  background-color: var(--item-status-bg, var(--surface-muted));
+  border-color: color-mix(in srgb, var(--item-status-text, var(--text-muted)) 35%, transparent);
+}

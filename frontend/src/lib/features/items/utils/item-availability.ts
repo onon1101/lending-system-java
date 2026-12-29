@@ -21,7 +21,12 @@ export function getAvailabilityLabel(
 }
 
 export function getAvailabilityClass(availability: ItemAvailability): string {
-  return availability === 'AVAILABLE' ?
-      'border-success/30 bg-success-soft text-success' :
-      'border-border bg-surface-muted text-content-muted';
+  const classes: Record<string, string> = {
+    AVAILABLE: "item-status-available",
+    BORROWED: "item-status-borrowed",
+    UNAVAILABLE: "item-status-unavailable",
+    SOLD: "item-status-sold",
+    ARCHIVED: "item-status-archived",
+  };
+  return `item-status ${classes[availability] ?? "item-status-archived"}`;
 }

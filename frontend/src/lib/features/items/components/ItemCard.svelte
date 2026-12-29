@@ -64,9 +64,7 @@
         </span>
 
         <span
-          class={item.availability === "AVAILABLE"
-            ? "text-success"
-            : "text-content-muted"}
+          class={`rounded-full border px-2 py-0.5 text-xs ${getAvailabilityClass(item.availability)}`}
         >
           {availabilityLabels[item.availability] ?? "狀態未知"}
         </span>
