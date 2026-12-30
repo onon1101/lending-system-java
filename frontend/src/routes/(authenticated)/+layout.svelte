@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ContentGate from "$lib/shared/components/layout/ContentGate.svelte";
+  import { page as contentRoute } from "$app/state";
   import { goto } from "$app/navigation";
   import { onMount } from "svelte";
   import AppShell from "$lib/app/components/AppShell.svelte";
@@ -21,6 +23,8 @@
 
 {#if ready}
   <AppShell>
-    {@render children()}
+    {#key contentRoute.url.pathname}
+        <ContentGate>{@render children()}</ContentGate>
+      {/key}
   </AppShell>
 {/if}

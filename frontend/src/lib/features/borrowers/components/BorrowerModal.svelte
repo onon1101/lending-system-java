@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { modal } from "$lib/shared/actions/modal";
+  import { overlay } from "$lib/shared/transitions/overlay";
   import { FormInput, FormLabel, SubmitButton } from "$lib/shared/components";
   import FormMessage from "$lib/shared/components/feedback/FormMessage.svelte";
   import type { BorrowerDialog } from "../borrowers-page.svelte";
@@ -15,7 +17,6 @@
 
   const titles = { create: "新增借閱者", edit: "編輯借閱者", link: "關聯系統帳號" };
   const labels = { create: "確認新增", edit: "儲存變更", link: "確認關聯" };
-  let dialog: HTMLDialogElement;
   let value = $state("");
   const linking = $derived(action.type === "link");
   const disabled = $derived(!value.trim() ||
@@ -23,13 +24,11 @@
 
   onMount(() => {
     if (action.type === "edit") value = action.borrower.displayName;
-    dialog.showModal();
-    return () => dialog.close();
   });
 </script>
 
-<dialog bind:this={dialog} aria-labelledby="borrower-title"
-  class="m-auto w-[calc(100%_-_2rem)] max-w-md rounded-panel border border-border
+<dialog use:modal transition:overlay aria-labelledby="borrower-title"
+  class="overlay-dialog m-auto w-[calc(100%_-_2rem)] max-w-md rounded-panel border border-border
     bg-surface p-6 text-content shadow-panel backdrop:bg-slate-950/50"
   oncancel={(event) => { event.preventDefault(); onClose(); }}>
   <form class="space-y-5" onsubmit={(event) => {

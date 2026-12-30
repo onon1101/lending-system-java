@@ -24,13 +24,14 @@ const original = {
   material: "壓克力", author: "作者", circle: "社團",
 };
 
-async function visit(t, { path = "items/i1", failCreates = false, width = 1280, images = false, borrowed = false, missingDetails = false } = {}) {
+async function visit(t, { path = "items/i1", failCreates = false, width = 1280, images = false, borrowed = false, missingDetails = false, failUploads = 0 } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 850 } });
   const page = await context.newPage();
   t.after(() => context.close());
   page.setDefaultTimeout(6000);
   await context.addInitScript(() => sessionStorage.setItem("accessToken", "test-token"));
   const posts = [];
+  const uploads = [];
   let item = { ...original, availability: borrowed ? "BORROWED" : original.availability };
   if (images) item.imageUrl = "data:image/svg+xml," + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450"><rect width="600" height="450" fill="navy"/></svg>');
@@ -66,6 +67,11 @@ async function visit(t, { path = "items/i1", failCreates = false, width = 1280, 
         item = { ...original, ...body };
         return { status: 201, data: { itemId: "i1" } };
       }
+      case "/api/v1/items/i1/cover": {
+        uploads.push(req.postDataBuffer());
+        if (uploads.length <= failUploads) return { status: 503, errorCode: "Storage.Unavailable" };
+        return { data: { itemId: "i1", imageUrl: "https://example.test/cover.png" } };
+      }
       case "/api/v1/items/update": {
         const body = req.postDataJSON();
         posts.push({ body });
@@ -76,7 +82,7 @@ async function visit(t, { path = "items/i1", failCreates = false, width = 1280, 
     }
   }));
   await page.goto(server.resolvedUrls.local[0] + path);
-  return { page, posts };
+  return { page, posts, uploads };
 }
 
 const information = page => page.getByRole("region", { name: "基本資訊" });
@@ -88,20 +94,23 @@ async function waitForSaved(page) {
 
 test("新增表單完整送出新欄位並在手機詳細頁顯示", async t => {
   const { page, posts } = await visit(t, { path: "items/create", width: 390 });
-  await page.getByLabel("物品名稱", { exact: true }).fill("新立牌");
-  assert.equal(await page.getByLabel("持有數量", { exact: true }).inputValue(), "1");
+  await page.getByRole("textbox", { name: "物品名稱", exact: true }).fill("新立牌");
+  assert.equal(await page.getByRole("textbox", { name: "持有數量", exact: true }).inputValue(), "1");
   assert.equal(await page.getByLabel("成人物品", { exact: true }).isChecked(), false);
-  assert.deepEqual(await page.getByLabel("買取幣別", { exact: true }).locator("option").evaluateAll(
+  await page.getByRole("textbox", { name: "持有數量", exact: true }).fill("3");
+  await page.getByRole("switch", { name: "成人物品", exact: true }).check();
+  await page.getByRole("button", { name: "下一步 →", exact: true }).click();
+  assert.deepEqual(await page.getByRole("combobox", { name: "買取幣別", exact: true }).locator("option").evaluateAll(
     options => options.map(option => option.value)), ["", "USD", "JPY", "TWD", "CNY"]);
-  await page.getByLabel("買取幣別", { exact: true }).selectOption("TWD");
-  await page.getByLabel("單件買取價格", { exact: true }).fill("0");
-  await page.getByLabel("持有數量", { exact: true }).fill("3");
+  await page.getByRole("combobox", { name: "買取幣別", exact: true }).selectOption("TWD");
+  await page.getByRole("textbox", { name: "單件買取價格", exact: true }).fill("0");
   await page.getByLabel("購買時間", { exact: true }).fill("2025-12-31");
-  await page.getByLabel("成人物品", { exact: true }).check();
   await page.getByLabel("材質", { exact: true }).fill(" 壓克力 ");
   await page.getByLabel("作者", { exact: true }).fill("新作者");
   await page.getByLabel("社團", { exact: true }).fill("新社團");
-  await page.getByRole("button", { name: "建立物品", exact: true }).click();
+  await page.getByRole("button", { name: "下一步 →", exact: true }).click();
+  assert.equal(posts.length, 0);
+  await page.getByRole("button", { name: "確認建立", exact: true }).click();
   await page.waitForURL("**/items/i1");
   await adultButton(page).click();
   await information(page).waitFor();
@@ -123,9 +132,9 @@ test("只修改名稱也會送出完整資訊並保留所有新欄位", async t 
   const { page, posts } = await visit(t);
   await adultButton(page).click();
   await page.getByRole("button", { name: "編輯物品", exact: true }).click();
-  assert.equal(await page.getByLabel("單件買取價格", { exact: true }).inputValue(), "1500");
+  assert.equal(await page.getByRole("textbox", { name: "單件買取價格", exact: true }).inputValue(), "1500");
   assert.equal(await page.getByLabel("成人物品", { exact: true }).isChecked(), true);
-  await page.getByLabel("物品名稱", { exact: true }).fill("更名立牌");
+  await page.getByRole("textbox", { name: "物品名稱", exact: true }).fill("更名立牌");
   await page.getByRole("button", { name: "儲存變更", exact: true }).click();
   await waitForSaved(page);
   const { itemId, name, description, purchaseCurrency, purchasePrice, quantity, isAdult, material, author, circle, purchaseDate } = original;
@@ -139,9 +148,9 @@ test("完整更新可清除選填資訊並立即更新數量及成人標記", as
   const { page, posts } = await visit(t);
   await adultButton(page).click();
   await page.getByRole("button", { name: "編輯物品", exact: true }).click();
-  await page.getByLabel("買取幣別", { exact: true }).selectOption("");
-  await page.getByLabel("單件買取價格", { exact: true }).fill("");
-  await page.getByLabel("持有數量", { exact: true }).fill("1");
+  await page.getByRole("combobox", { name: "買取幣別", exact: true }).selectOption("");
+  await page.getByRole("textbox", { name: "單件買取價格", exact: true }).fill("");
+  await page.getByRole("textbox", { name: "持有數量", exact: true }).fill("1");
   await page.getByLabel("購買時間", { exact: true }).fill("");
   await page.getByLabel("成人物品", { exact: true }).uncheck();
   for (const label of ["材質", "作者", "社團"]) await page.getByLabel(label, { exact: true }).fill("");
@@ -161,10 +170,15 @@ test("完整更新可清除選填資訊並立即更新數量及成人標記", as
 
 test("新增失敗後相同內容沿用 key，修改新欄位後使用新 key", async t => {
   const { page, posts } = await visit(t, { path: "items/create", failCreates: true });
-  await page.getByLabel("物品名稱", { exact: true }).fill("立牌");
-  const submit = page.getByRole("button", { name: "建立物品", exact: true });
+  await page.getByRole("textbox", { name: "物品名稱", exact: true }).fill("立牌");
+  await page.getByRole("button", { name: "略過細節，直接確認", exact: true }).click();
+  const submit = page.getByRole("button", { name: "確認建立", exact: true });
   for (let index = 0; index < 3; index++) {
-    if (index === 2) await page.getByLabel("作者", { exact: true }).fill("另一位作者");
+    if (index === 2) {
+      await page.getByRole("button", { name: "上一步", exact: true }).click();
+      await page.getByLabel("作者", { exact: true }).fill("另一位作者");
+      await page.getByRole("button", { name: "下一步 →", exact: true }).click();
+    }
     await submit.click();
     await page.getByRole("alert").waitFor();
     assert.equal(posts.length, index + 1);
@@ -178,12 +192,12 @@ test("零數量會顯示驗證訊息且不送出更新", async t => {
   const { page, posts } = await visit(t);
   await adultButton(page).click();
   await page.getByRole("button", { name: "編輯物品", exact: true }).click();
-  await page.getByLabel("持有數量", { exact: true }).fill("0");
+  await page.getByRole("textbox", { name: "持有數量", exact: true }).fill("0");
   await page.getByRole("button", { name: "儲存變更", exact: true }).click();
   await page.getByRole("alert").waitFor();
   assert.match(await page.getByRole("alert").innerText(), /持有數量須為/);
   assert.equal(posts.length, 0);
-  assert.equal(await page.getByLabel("持有數量", { exact: true }).inputValue(), "0");
+  assert.equal(await page.getByRole("textbox", { name: "持有數量", exact: true }).inputValue(), "0");
 });
 
 test("公開物品顯示與個人物品相同的基本資訊", async t => {
@@ -363,3 +377,106 @@ test("公開 API 缺少數量時仍顯示全部基本資訊欄位", async t => {
     assert.equal(await row(page, label).innerText(), "未填寫");
   }
 });
+
+
+const coverFile = {
+  name: "cover.png",
+  mimeType: "image/png",
+  buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=", "base64"),
+};
+
+test("建立步驟驗證必填與數量，返回修改保留資料且不提前呼叫 API", async t => {
+  const { page, posts } = await visit(t, { path: "items/create", width: 390 });
+  const next = page.getByRole("button", { name: "下一步 →", exact: true });
+  await next.click();
+  assert.equal(await page.getByRole("textbox", { name: "物品名稱", exact: true }).evaluate(el => el.validity.valueMissing), true);
+  await page.getByRole("textbox", { name: "物品名稱", exact: true }).fill(" 相機 ");
+  await page.getByRole("textbox", { name: "持有數量", exact: true }).fill("0");
+  await next.click();
+  await page.getByRole("alert").waitFor();
+  await page.getByRole("textbox", { name: "持有數量", exact: true }).fill("1");
+  assert.equal(await page.getByRole("button", { name: "減少數量" }).isDisabled(), true);
+  await page.getByRole("button", { name: "增加數量" }).click();
+  assert.equal(await page.getByRole("textbox", { name: "持有數量", exact: true }).inputValue(), "2");
+  await next.click();
+  await page.getByRole("combobox", { name: "買取幣別", exact: true }).selectOption("TWD");
+  await next.click();
+  assert.equal(await page.getByRole("textbox", { name: "單件買取價格", exact: true }).evaluate(el => el.validity.valueMissing), true);
+  await page.getByRole("textbox", { name: "單件買取價格", exact: true }).fill("100");
+  await page.getByLabel("作者", { exact: true }).fill("作者甲");
+  await page.getByRole("button", { name: "上一步", exact: true }).click();
+  assert.equal(await page.getByRole("textbox", { name: "持有數量", exact: true }).inputValue(), "2");
+  await page.getByRole("button", { name: "略過細節，直接確認", exact: true }).click();
+  await page.getByRole("heading", { name: "確認建立", exact: true }).waitFor();
+  assert.match(await page.locator("form").innerText(), /作者甲/);
+  assert.equal(posts.length, 0);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await page.getByRole("button", { name: "確認建立", exact: true }).click();
+  await page.waitForURL("**/items/i1");
+  assert.equal(posts[0].body.name, "相機");
+  assert.equal(posts[0].body.quantity, 2);
+  assert.equal(posts[0].body.purchasePrice, 100);
+});
+
+for (const cancelUpload of [false, true]) {
+  test(`建立成功後封面失敗${cancelUpload ? "取消選圖" : "重試上傳"}不會重複建立`, async t => {
+    const { page, posts, uploads } = await visit(t, { path: "items/create", failUploads: 1 });
+    await page.getByRole("textbox", { name: "物品名稱", exact: true }).fill("相機");
+    await page.getByRole("switch", { name: "成人物品" }).check();
+    await page.locator('input[type="file"]').setInputFiles(coverFile);
+    await page.locator('[data-adult-blocked="true"]').waitFor();
+    await page.getByRole("button", { name: "略過細節，直接確認", exact: true }).click();
+    await page.getByRole("button", { name: "確認建立", exact: true }).click();
+    await page.getByRole("alert").waitFor();
+    assert.match(await page.getByRole("alert").innerText(), /物品已建立，但封面上傳失敗/);
+    assert.equal(await page.getByRole("button", { name: "上一步", exact: true }).isDisabled(), true);
+    if (cancelUpload) {
+      await page.getByRole("button", { name: "取消選取", exact: true }).click();
+      await page.getByRole("button", { name: "前往物品頁面", exact: true }).click();
+    } else {
+      await page.getByRole("button", { name: "重試上傳並繼續", exact: true }).click();
+    }
+    await page.waitForURL("**/items/i1");
+    assert.equal(posts.length, 1);
+    assert.equal(uploads.length, cancelUpload ? 1 : 2);
+  });
+}
+
+test("從手動借閱建立物品後帶回 itemId，成功後清除草稿", async t => {
+  const { page, posts } = await visit(t, { path: "items/create?from=manual-loan" });
+  await page.getByRole("link", { name: "取消", exact: true }).waitFor();
+  assert.equal(await page.getByRole("link", { name: "取消", exact: true }).getAttribute("href"), "/orders/manual");
+  await page.getByRole("textbox", { name: "物品名稱", exact: true }).fill("新相機");
+  await page.getByRole("button", { name: "略過細節，直接確認", exact: true }).click();
+  await page.getByRole("button", { name: "確認建立", exact: true }).click();
+  await page.waitForURL("**/orders/manual?itemId=i1");
+  assert.equal(posts.length, 1);
+  await page.getByRole("navigation", { name: "主要導覽" }).getByRole("link", { name: "個人物品", exact: true }).click();
+  await page.waitForURL("**/items");
+  await page.getByRole("link", { name: /建立物品|新增物品/ }).first().click();
+  await page.getByRole("textbox", { name: "物品名稱", exact: true }).waitFor();
+  assert.equal(await page.getByRole("textbox", { name: "物品名稱", exact: true }).inputValue(), "");
+});
+
+
+for (const width of [390, 1280]) {
+  test(`建立進度的兩條虛線在 ${width}px 可見且不溢出`, async t => {
+    const { page } = await visit(t, { path: "items/create", width });
+    const progress = page.getByRole("navigation", { name: "建立進度" });
+    await progress.waitFor();
+    const lines = await progress.locator('li > span[aria-hidden="true"]').evaluateAll(elements =>
+      elements.map(element => ({
+        style: getComputedStyle(element).borderTopStyle,
+        width: element.getBoundingClientRect().width,
+        height: element.getBoundingClientRect().height,
+      })),
+    );
+    assert.equal(lines.length, 2);
+    for (const line of lines) {
+      assert.equal(line.style, "dashed");
+      assert.ok(line.width > 0 && line.height > 0);
+    }
+    assert.equal(await progress.locator('[aria-current="step"]').innerText(), "1\n基本資料");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  });
+}

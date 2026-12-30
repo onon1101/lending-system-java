@@ -1,3 +1,4 @@
+import { trackContentLoading } from "$lib/shared/components/layout/content-loading.svelte";
 import {listOrders, type ListOrdersResponse, type OrderRole, type OrderStatus} from './api/list-orders';
 
 export type Order = ListOrdersResponse['orders'][number];
@@ -92,6 +93,7 @@ export function createOrdersPage(initialRole: RoleFilter = 'all') {
   let result = $state<ListOrdersResponse|null>(null);
   let error = $state('');
   let actionNotice = $state('');
+  trackContentLoading(() => !result && !error);
 
   $effect(() => {
     void reloadCount;

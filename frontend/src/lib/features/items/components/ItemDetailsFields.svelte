@@ -6,10 +6,12 @@
     value = $bindable(),
     idPrefix,
     disabled = false,
+    showBasicFields = true,
   }: {
     value: ItemDetailsFormValue;
     idPrefix: string;
     disabled?: boolean;
+    showBasicFields?: boolean;
   } = $props();
 </script>
 
@@ -59,28 +61,30 @@
       bind:value={value.purchaseDate}
     />
   </div>
-  <div>
-    <FormLabel for={`${idPrefix}-quantity`} required>持有數量</FormLabel>
-    <input
-      id={`${idPrefix}-quantity`}
-      class="form-input"
-      type="text"
-      inputmode="numeric"
-      pattern="[0-9]+"
-      maxlength={10}
-      bind:value={value.quantity}
-      required
-    />
-  </div>
-  <label class="flex items-center gap-3" for={`${idPrefix}-adult`}>
-    <input
-      id={`${idPrefix}-adult`}
-      type="checkbox"
-      bind:checked={value.isAdult}
-      class="h-4 w-4"
-    />
-    成人物品
-  </label>
+  {#if showBasicFields}
+    <div>
+      <FormLabel for={`${idPrefix}-quantity`} required>持有數量</FormLabel>
+      <input
+        id={`${idPrefix}-quantity`}
+        class="form-input"
+        type="text"
+        inputmode="numeric"
+        pattern="[0-9]+"
+        maxlength={10}
+        bind:value={value.quantity}
+        required
+      />
+    </div>
+    <label class="flex items-center gap-3" for={`${idPrefix}-adult`}>
+      <input
+        id={`${idPrefix}-adult`}
+        type="checkbox"
+        bind:checked={value.isAdult}
+        class="h-4 w-4"
+      />
+      成人物品
+    </label>
+  {/if}
   <div>
     <FormLabel for={`${idPrefix}-material`}>材質</FormLabel>
     <input id={`${idPrefix}-material`} class="form-input" bind:value={value.material} maxlength={255} />

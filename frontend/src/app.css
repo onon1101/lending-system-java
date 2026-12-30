@@ -448,3 +448,22 @@
   background-color: var(--item-status-bg, var(--surface-muted));
   border-color: color-mix(in srgb, var(--item-status-text, var(--text-muted)) 35%, transparent);
 }
+
+/* Overlay progress is shared by the panel and its native backdrop. */
+@layer components {
+  .overlay-dialog,
+  .overlay-toast {
+    opacity: var(--overlay-progress, 1);
+    transform: translateY(var(--overlay-offset-y, 0px));
+  }
+
+  .overlay-dialog::backdrop,
+  .overlay-drawer::backdrop {
+    opacity: var(--overlay-progress, 1);
+  }
+
+  .overlay-drawer > aside {
+    opacity: var(--overlay-progress, 1);
+    transform: translateX(var(--overlay-offset-x, 0%));
+  }
+}

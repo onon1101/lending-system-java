@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { fly } from "svelte/transition";
+  import { overlay } from "$lib/shared/transitions/overlay";
 
   type ToastType = "error" | "success" | "info";
 
@@ -53,10 +53,10 @@
 
 <div
   use:portal
-  class="fixed right-4 bottom-4 left-4 z-50 sm:left-auto sm:w-full sm:max-w-sm"
+  class="overlay-toast fixed right-4 bottom-4 left-4 z-50 sm:left-auto sm:w-full sm:max-w-sm"
   role={type === "error" ? "alert" : "status"}
   aria-live={type === "error" ? "assertive" : "polite"}
-  transition:fly={{ y: 20, duration: 200 }}
+  transition:overlay={{ variant: "toast" }}
 >
   <div class="toast-panel alert-{type}">
     <div class="min-w-0 flex-1">

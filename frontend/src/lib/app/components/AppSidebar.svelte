@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { modal } from "$lib/shared/actions/modal";
+  import { overlay } from "$lib/shared/transitions/overlay";
   import AppBrand from "./AppBrand.svelte";
   import SidebarAccount from "./SidebarAccount.svelte";
   import SidebarNavigation from "./SidebarNavigation.svelte";
@@ -10,10 +12,8 @@
 
   let { open = false, onClose }: Props = $props();
 
-  let dialog = $state<HTMLDialogElement>();
-
   $effect(() => {
-    if (!open || !dialog) return;
+    if (!open) return;
 
     const media = window.matchMedia("(min-width: 1024px)");
 
@@ -21,12 +21,6 @@
       onClose();
       return;
     }
-
-    const element = dialog;
-    const previousOverflow = document.body.style.overflow;
-
-    element.showModal();
-    document.body.style.overflow = "hidden";
 
     function handleResize(event: MediaQueryListEvent) {
       if (event.matches) onClose();
@@ -36,8 +30,6 @@
 
     return () => {
       media.removeEventListener("change", handleResize);
-      document.body.style.overflow = previousOverflow;
-      element.close();
     };
   });
 </script>
@@ -60,15 +52,17 @@
   </div>
 </aside>
 
+{#if open}
 <dialog
-  bind:this={dialog}
+  use:modal
+  transition:overlay={{ variant: "drawer" }}
   id="app-sidebar"
   aria-label="側邊欄"
-  onclose={onClose}
+  oncancel={(event) => { event.preventDefault(); onClose(); }}
   onclick={(event) => {
     if (event.target === event.currentTarget) onClose();
   }}
-  class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none
+  class="overlay-drawer fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none
     border-0 bg-transparent p-0 text-content
     backdrop:bg-black/40"
 >
@@ -111,3 +105,4 @@
     </div>
   </aside>
 </dialog>
+{/if}

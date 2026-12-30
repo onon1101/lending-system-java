@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { overlay } from "$lib/shared/transitions/overlay";
   import { Alert, LoadingIndicator } from "$lib/shared/components";
   import {
     buttonClass,
@@ -20,7 +21,8 @@
 <div class="pointer-events-none fixed inset-x-4 top-4 z-50 flex justify-center">
   {#if page.actionNotice}
     <div
-      class="pointer-events-auto flex w-full max-w-lg items-center
+      transition:overlay={{ variant: "toast" }}
+      class="overlay-toast pointer-events-auto flex w-full max-w-lg items-center
       justify-between gap-3 rounded-xl border border-success bg-surface px-4 py-3 shadow-xl"
     >
       <p role="status" class="text-sm text-success">{page.actionNotice}</p>

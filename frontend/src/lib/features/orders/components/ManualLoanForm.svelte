@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trackContentLoading } from "$lib/shared/components/layout/content-loading.svelte";
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import {
@@ -40,6 +41,7 @@
       page.destroy();
     };
   });
+  trackContentLoading(() => page.loading);
 </script>
 
 <section

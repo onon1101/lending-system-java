@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trackContentLoading } from "$lib/shared/components/layout/content-loading.svelte";
   import BackLink from "$lib/shared/components/navigation/BackLink.svelte";
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
@@ -55,6 +56,7 @@
       }
     }
   }
+  trackContentLoading(() => !item && !loadError);
 </script>
 
 <div class="mx-auto w-full max-w-4xl space-y-6 px-4 py-8 sm:px-6">

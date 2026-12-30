@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trackContentLoading } from "$lib/shared/components/layout/content-loading.svelte";
   import { onMount } from "svelte";
   import { Alert, LoadingIndicator } from "$lib/shared/components";
   import { formatDate } from "$lib/shared/utils/format-date";
@@ -23,7 +24,7 @@
     const time = (value: string) => new Date(value.length === 10 ? `${value}T00:00:00+08:00` : value).getTime();
     return result.sort((a, b) => time(b.at) - time(a.at));
   });
-  let page = 0;
+  let page = $state(0);
   let hasNext = $state(true);
   let loading = $state(false);
   let errorMessage = $state("");
@@ -69,6 +70,7 @@
     observer.observe(sentinel);
     return () => observer.disconnect();
   });
+  trackContentLoading(() => page === 0 && !errorMessage);
 </script>
 
 {#snippet historyEvent(at: string, text: string, kind: "borrowed" | "returned" | "sold" | "purchased")}

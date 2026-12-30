@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { modal } from "$lib/shared/actions/modal";
+  import { overlay } from "$lib/shared/transitions/overlay";
   import type { OrderRole } from '../api/list-orders';
-  import { actions, actionTone, createOrderActions, getOrderActions, showOrderActionDialog } from '../order-actions.svelte';
+  import { actions, actionTone, createOrderActions, getOrderActions } from '../order-actions.svelte';
   import { buttonClass } from '../orders-page.svelte';
 
   let { orderId, itemName, role, status, onUpdated }: {
@@ -34,12 +36,13 @@
       {@const action = controller.selected}
       <dialog
         id={confirmationId}
-        {@attach showOrderActionDialog}
+        use:modal
+        transition:overlay
         oncancel={controller.onDialogCancel}
         aria-labelledby="{confirmationId}-title"
         aria-describedby="{confirmationId}-description"
         aria-busy={controller.busy}
-        class="fixed inset-x-0 top-4 bottom-auto mx-auto w-[calc(100%_-_2rem)]
+        class="overlay-dialog fixed inset-x-0 top-4 bottom-auto mx-auto w-[calc(100%_-_2rem)]
           max-w-lg rounded-xl border border-border bg-surface p-5 text-content shadow-xl
           backdrop:bg-slate-950/65"
       >

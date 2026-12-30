@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trackContentLoading } from "$lib/shared/components/layout/content-loading.svelte";
   import BackLink from "$lib/shared/components/navigation/BackLink.svelte";
   import { onMount } from "svelte";
   import { getCurrentUser } from "$lib/features/users";
@@ -17,6 +18,7 @@
       errorMessage = "無法取得目前使用者資料。";
     }
   });
+  trackContentLoading(() => !user && !errorMessage);
 </script>
 
 <svelte:head>

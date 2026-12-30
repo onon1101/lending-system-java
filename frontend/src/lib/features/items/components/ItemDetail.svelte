@@ -1,5 +1,6 @@
 <!-- ItemDetail.svelte -->
 <script lang="ts">
+  import { trackContentLoading } from "$lib/shared/components/layout/content-loading.svelte";
   import { Alert, LoadingIndicator } from "$lib/shared/components";
   import {
     adultContent,
@@ -49,6 +50,7 @@
 
     return () => controller.abort();
   });
+  trackContentLoading(() => !item && !loadError);
 </script>
 
 {#if loadError}

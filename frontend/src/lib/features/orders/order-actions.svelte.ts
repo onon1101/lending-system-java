@@ -91,8 +91,3 @@ export function createOrderActions(getContext: () => Context) {
     submit,
   };
 }
-
-export function showOrderActionDialog(dialog: HTMLDialogElement) {
-  dialog.showModal();
-  return () => dialog.close();
-}

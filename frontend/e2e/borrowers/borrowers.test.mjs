@@ -112,3 +112,43 @@ test("手機版關聯衝突可修正，成功接受空資料回應", async (t) =
   assert.deepEqual(requests[1], ["PUT", "/api/v1/borrowers/b1/account", { userId: "u2" }]);
   assert.equal(await page.evaluate(() => document.body.scrollWidth <= innerWidth), true);
 });
+
+
+test("彈窗關閉動畫結束前保留原生模態、背景鎖定，結束後返回焦點", async (t) => {
+  const { page, button } = await visit(t, () => list([]));
+  await button("新增借閱者").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.waitFor();
+  await page.waitForFunction(() => !document.querySelector('dialog').getAnimations().length);
+  assert.equal(await dialog.evaluate(node => node.matches(':modal')), true);
+  assert.equal(await page.evaluate(() => document.body.style.overflow), "hidden");
+
+  await page.keyboard.press("Escape");
+  assert.equal(await dialog.evaluate(node => node.matches(':modal')), true);
+  assert.equal(await page.evaluate(() => document.body.style.overflow), "hidden");
+  await dialog.waitFor({ state: "detached" });
+  assert.equal(await page.evaluate(() => document.body.style.overflow), "");
+  assert.equal(await button("新增借閱者").evaluate(node => node === document.activeElement), true);
+});
+
+test("手機側邊欄支援滑入、Esc 關閉、重新開啟與減少動態效果", async (t) => {
+  const { page, button } = await visit(t, () => list([]), 390);
+  await button("開啟側邊欄").click();
+  const dialog = page.getByRole("dialog", { name: "側邊欄" });
+  await dialog.waitFor();
+  await page.waitForFunction(() => !document.querySelector('dialog').getAnimations().length);
+  assert.equal(await dialog.evaluate(node => node.matches(':modal')), true);
+  await page.keyboard.press("Escape");
+  assert.equal(await dialog.evaluate(node => node.matches(':modal')), true);
+  await dialog.waitFor({ state: "detached" });
+  assert.equal(await page.evaluate(() => document.body.style.overflow), "");
+  assert.equal(await button("開啟側邊欄").evaluate(node => node === document.activeElement), true);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await button("開啟側邊欄").click();
+  await dialog.waitFor();
+  assert.equal(await dialog.evaluate(node => node.getAnimations().length), 0);
+  await button("關閉側邊欄").click();
+  await dialog.waitFor({ state: "detached" });
+  assert.equal(await page.evaluate(() => document.body.style.overflow), "");
+});

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ContentGate from "$lib/shared/components/layout/ContentGate.svelte";
+  import { page as contentRoute } from "$app/state";
   import type { Snippet } from "svelte";
   import { onMount } from "svelte";
   import { page } from "$app/state";
@@ -26,18 +28,24 @@
   {#if mounted && Boolean(getAccessToken())}
     <AppShell>
       <PageContainer>
-        {@render children()}
+        {#key contentRoute.url.pathname}
+        <ContentGate>{@render children()}</ContentGate>
+      {/key}
       </PageContainer>
     </AppShell>
   {:else}
     <main class="min-h-dvh bg-page text-content">
       <PageContainer>
-        {@render children()}
+        {#key contentRoute.url.pathname}
+        <ContentGate>{@render children()}</ContentGate>
+      {/key}
       </PageContainer>
     </main>
   {/if}
 {:else}
   <AuthLayout>
-    {@render children()}
+    {#key contentRoute.url.pathname}
+        <ContentGate>{@render children()}</ContentGate>
+      {/key}
   </AuthLayout>
 {/if}

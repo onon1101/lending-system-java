@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { trackContentLoading } from "$lib/shared/components/layout/content-loading.svelte";
+  import PageHeader from "$lib/shared/components/layout/PageHeader.svelte";
   import { page } from "$app/state";
   import { goto } from "$app/navigation";
   import { listPublicItems } from "$lib/features/items/api/list-public-items";
@@ -66,6 +68,7 @@
     else url.searchParams.delete("username");
     await goto(`${url.pathname}${url.search}`, { keepFocus: true, noScroll: true });
   }
+  trackContentLoading(() => loading);
 </script>
 
 <svelte:head>
@@ -73,9 +76,10 @@
 </svelte:head>
 
 <div class="space-y-6">
-  <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-    <h1 class="text-3xl font-bold">公開物品</h1>
-  </div>
+  <PageHeader
+    title="公開物品"
+    subtitle="依使用者名稱查詢，探索可借閱的公開物品。"
+  />
 
   <form class="flex flex-wrap items-end gap-3" onsubmit={searchByUsername}>
     <label class="flex flex-col gap-2">

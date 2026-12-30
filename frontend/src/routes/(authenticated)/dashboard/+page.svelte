@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { trackContentLoading } from "$lib/shared/components/layout/content-loading.svelte";
+  let loading = $state(true);
+  trackContentLoading(() => loading);
   import { onMount } from "svelte";
   import { listItems } from "$lib/features/items/api/list-items";
   import DashboardShortcut from "$lib/features/dashboard/components/DashboardShortcut.svelte";
@@ -18,7 +21,8 @@
       })
       .catch(() => {
         // 未取得資料時，保留功能入口，不顯示空白狀態。
-      });
+      })
+      .finally(() => { if (!controller.signal.aborted) loading = false; });
 
     return () => controller.abort();
   });

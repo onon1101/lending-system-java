@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { trackContentLoading } from "$lib/shared/components/layout/content-loading.svelte";
   import Pagination from "$lib/shared/components/navigation/Pagination.svelte";
-  import BackLink from "$lib/shared/components/navigation/BackLink.svelte";
+  import PageHeader from "$lib/shared/components/layout/PageHeader.svelte";
+  import AppIcon from "$lib/features/dashboard/components/AppIcon.svelte";
   import { onMount } from "svelte";
   import { listItems } from "$lib/features/items";
   import type { ItemDetail } from "$lib/features/items/types/item.types";
@@ -60,37 +62,25 @@
     void loadItems(0);
     return () => controller?.abort();
   });
+  trackContentLoading(() => loading);
 </script>
 
 <svelte:head>
-  <title>物品 | Lending System</title>
+  <title>個人物品 | Lending System</title>
 </svelte:head>
 
 <PageContainer>
-  <BackLink href="/dashboard" label="返回總覽" class="mb-4" />
-  <div class="flex flex-wrap items-center justify-between gap-4">
-    <h1 class="text-3xl font-bold">物品</h1>
-
-    <a href="/items/create" class="button button-primary">
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.75"
-        stroke-linecap="round"
-        aria-hidden="true"
-      >
-        <path d="M12 5v14M5 12h14" />
-      </svg>
-      建立物品
-    </a>
-  </div>
-
-  <p class="mt-2 mb-5 text-sm text-content-muted">
-    管理個人物品，查看當前所有物品的預覽頁面
-  </p>
+  <PageHeader
+    title="個人物品"
+    subtitle="管理個人物品，查看當前所有物品的預覽頁面。"
+  >
+    {#snippet actions()}
+      <a href="/items/create" class="button button-primary">
+        <AppIcon name="plus" size={18} />
+        建立物品
+      </a>
+    {/snippet}
+  </PageHeader>
 
   <div class="mb-3.5 flex justify-end">
     <ViewSwitcher value={view} onchange={(next) => (view = next)} />
