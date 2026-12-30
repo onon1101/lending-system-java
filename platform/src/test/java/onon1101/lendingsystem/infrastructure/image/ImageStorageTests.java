@@ -17,21 +17,48 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
-import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 class ImageStorageTests {
     private final S3Client client = mock(S3Client.class);
     private final ImageStorage storage =
             new ImageStorage(
                     client,
-                    mock(S3Presigner.class),
                     new RustfsProperties(
                             true,
                             "http://localhost:9000",
                             "test-access",
                             "test-secret",
                             "lending-test",
-                            "us-east-1"));
+                            "us-east-1",
+                            "http://localhost:9000/lending-test"));
+
+    @Test
+    void returnsStableUnsignedUrlWithoutCallingStorage() {
+        String key = "items/test/cover.jpg";
+        String url = storage.previewUrl(key).block();
+        assertEquals("http://localhost:9000/lending-test/items/test/cover.jpg", url);
+        assertEquals(url, storage.previewUrl(key).block());
+        verifyNoInteractions(client);
+    }
+
+    @Test
+    void usesCdnBaseUrlAndEncodesObjectKey() {
+        var cdnStorage =
+                new ImageStorage(
+                        client,
+                        new RustfsProperties(
+                                true,
+                                "http://localhost:9000",
+                                "test-access",
+                                "test-secret",
+                                "lending-system",
+                                "us-east-1",
+                                "https://cdn.example.com/images/"));
+        assertEquals(
+                "https://cdn.example.com/images/items/test/cover%20%23%3F%25.jpg",
+                cdnStorage.previewUrl("items/test/cover #?%.jpg").block());
+        verifyNoInteractions(client);
+    }
 
     @Test
     void uploadsBytesToConfiguredBucketWithGeneratedImageKey() throws Exception {

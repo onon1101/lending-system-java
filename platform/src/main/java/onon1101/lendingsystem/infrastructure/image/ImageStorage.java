@@ -1,31 +1,26 @@
 package onon1101.lendingsystem.infrastructure.image;
 
-import java.time.Duration;
 import java.util.UUID;
 import onon1101.lendingsystem.infrastructure.storage.rustfs.RustfsProperties;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.UriComponentsBuilder;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
-import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
-import software.amazon.awssdk.services.s3.presigner.S3Presigner;
-import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
 @Service
 @ConditionalOnProperty(prefix = "lending.rustfs", name = "enabled", havingValue = "true")
 public class ImageStorage {
 
     private final S3Client client;
-    private final S3Presigner presigner;
     private final RustfsProperties properties;
 
-    public ImageStorage(S3Client client, S3Presigner presigner, RustfsProperties properties) {
+    public ImageStorage(S3Client client, RustfsProperties properties) {
         this.client = client;
-        this.presigner = presigner;
         this.properties = properties;
     }
 
@@ -66,19 +61,13 @@ public class ImageStorage {
     }
 
     public Mono<String> previewUrl(String key) {
-        return Mono.fromCallable(() -> getPreviewUrl(key)).subscribeOn(Schedulers.boundedElastic());
-    }
-
-    private String getPreviewUrl(String key) {
-        var objectRequest = GetObjectRequest.builder().bucket(properties.bucket()).key(key).build();
-
-        var presignRequest =
-                GetObjectPresignRequest.builder()
-                        .signatureDuration(Duration.ofMinutes(15))
-                        .getObjectRequest(objectRequest)
-                        .build();
-
-        return presigner.presignGetObject(presignRequest).url().toString();
+        return Mono.fromSupplier(
+                () ->
+                        UriComponentsBuilder.fromUriString(properties.publicBaseUrl())
+                                .pathSegment(key.split("/", -1))
+                                .build()
+                                .encode()
+                                .toUriString());
     }
 
     public Mono<Void> delete(String key) {

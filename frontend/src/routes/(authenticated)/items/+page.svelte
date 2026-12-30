@@ -13,7 +13,10 @@
   } from "$lib/shared/components";
   import ViewSwitcher from "$lib/shared/components/navigation/ViewSwitcher.svelte";
 
-  import { getAvailabilityClass, getAvailabilityLabel } from "$lib/features/items/utils/item-availability";
+  import {
+    getAvailabilityClass,
+    getAvailabilityLabel,
+  } from "$lib/features/items/utils/item-availability";
   import { formatPurchasePrice } from "$lib/features/items/utils/format-purchase-price";
 
   let view = $state<"list" | "grid">("grid");
@@ -65,7 +68,7 @@
 
 <PageContainer>
   <BackLink href="/dashboard" label="返回總覽" class="mb-4" />
-  <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+  <div class="flex flex-wrap items-center justify-between gap-4">
     <h1 class="text-3xl font-bold">物品</h1>
 
     <a href="/items/create" class="button button-primary">
@@ -84,6 +87,10 @@
       建立物品
     </a>
   </div>
+
+  <p class="mt-2 mb-5 text-sm text-content-muted">
+    管理個人物品，查看當前所有物品的預覽頁面
+  </p>
 
   <div class="mb-3.5 flex justify-end">
     <ViewSwitcher value={view} onchange={(next) => (view = next)} />
@@ -141,8 +148,12 @@
                 {item.description || "尚未提供物品描述。"}
               </span>
               <span class="flex min-w-0 items-start gap-2">
-                <span class="shrink-0 text-content-muted md:hidden">物品狀態</span>
-                <span class={`inline-block rounded-full border px-2 py-0.5 text-xs ${getAvailabilityClass(item.availability)}`}>
+                <span class="shrink-0 text-content-muted md:hidden">
+                  物品狀態
+                </span>
+                <span
+                  class={`inline-block rounded-full border px-2 py-0.5 text-xs ${getAvailabilityClass(item.availability)}`}
+                >
                   {getAvailabilityLabel(item.availability, true)}
                 </span>
               </span>

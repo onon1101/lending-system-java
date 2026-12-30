@@ -9,4 +9,5 @@ public record RustfsProperties(
         String accessKey,
         String secretKey,
         String bucket,
-        String region) {}
+        String region,
+        String publicBaseUrl) {}

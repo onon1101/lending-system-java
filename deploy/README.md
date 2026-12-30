@@ -13,10 +13,13 @@ APP_BIND_ADDRESS=0.0.0.0
 BACKEND_PORT=8080
 FRONTEND_PORT=3000
 RUSTFS_ENDPOINT=https://rustfs.onon1101.org
+RUSTFS_BUCKET_NAME=lending-system
 ```
 
 `APP_BIND_ADDRESS` 可設為應用程式主機的內網 IP。主機防火牆只允許代理 LXC 存取 3000、8080；路由器不對外轉發這兩個連接埠。
-`RUSTFS_ENDPOINT` 同時供後端連線與產生圖片簽名網址使用，因此後端與瀏覽器都必須能存取此 HTTPS 位址。
+`RUSTFS_ENDPOINT` 供後端存取 RustFS。圖片回傳固定、無簽名的 URL，預設為 `${RUSTFS_ENDPOINT}/${RUSTFS_BUCKET_NAME}/<object-key>`。
+可設定 `RUSTFS_PUBLIC_BASE_URL=https://cdn.onon1101.org` 切換公開圖片網址；此 base URL 必須包含 CDN 所需的路徑（若 origin 未對應 bucket，需包含 `/lending-system`）。
+RustFS 或 CDN origin 必須允許讀取 `lending-system/items/*`；應用程式不會自動變更 bucket policy。
 
 ## 部署與更新
 
@@ -43,7 +46,7 @@ python3 scripts/deploy.py
 
 Production 的所有 `/api/**` 業務請求與回應使用 JWE；公鑰設定 endpoint
 `GET /api/v1/security/payload-config` 與 CORS OPTIONS 不加密。健康檢查、Swagger、
-前端靜態資源及 RustFS 簽名圖片網址維持各自的傳輸方式。HTTPS 仍為必要條件。
+前端靜態資源及 RustFS 公開圖片網址維持各自的傳輸方式。HTTPS 仍為必要條件。
 URL、query string、HTTP status 與 headers 不在加密 body 內，勿在其中放入敏感資料。
 
 後端預設啟用加密，只有單獨的 `dev` 或 `test` profile 能關閉。
