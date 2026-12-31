@@ -11,4 +11,5 @@ export type CurrentUser = {
 	username: string;
 	email: string;
 	status: string;
+	avatarUrl: string | null;
 };

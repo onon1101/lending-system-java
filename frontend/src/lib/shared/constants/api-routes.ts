@@ -13,6 +13,7 @@ export const API_ROUTES = {
   users: {
     register: "/api/v1/user/register",
     currentUser: "/api/v1/user/whoami",
+    uploadAvatar: "/api/v1/user/avatar",
   },
   borrowers: {
     list: "/api/v1/borrowers",

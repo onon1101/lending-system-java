@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from "$app/state";
-  import AppIcon from "$lib/features/dashboard/components/AppIcon.svelte";
+  import { authState } from "$lib/features/auth/state/auth-state.svelte";
   import { getCurrentUser } from "$lib/features/users";
   import { onMount } from "svelte";
   import SignOutButton from "./SignOutButton.svelte";
@@ -14,7 +14,10 @@
 
   const DEFAULT_USERNAME = "我的帳號";
 
-  let username = $state(DEFAULT_USERNAME);
+  const username = $derived(
+    authState.currentUser?.username ?? DEFAULT_USERNAME,
+  );
+  const avatarUrl = $derived(authState.currentUser?.avatarUrl ?? null);
   let isLightMode = $state(false);
 
   const isProfileActive = $derived(
@@ -22,12 +25,15 @@
       page.url.pathname.startsWith("/profile/"),
   );
 
-  async function loadUsername() {
+  async function loadCurrentUser() {
+    const previousUser = authState.currentUser;
     try {
       const user = await getCurrentUser();
-      username = user.username;
+      if (authState.currentUser === previousUser) {
+        authState.setCurrentUser(user);
+      }
     } catch {
-      username = DEFAULT_USERNAME;
+      // 載入失敗時保留目前的使用者資料。
     }
   }
 
@@ -51,7 +57,7 @@
   }
 
   onMount(() => {
-    void loadUsername();
+    void loadCurrentUser();
     syncTheme();
 
     const observer = new MutationObserver(syncTheme);
@@ -79,14 +85,7 @@
           : "text-content hover:bg-surface-hover",
       ]}
     >
-      <!-- <span
-        class="grid size-9 shrink-0 place-items-center
-          rounded-full bg-brand-soft text-link"
-      >
-        <AppIcon name="user" />
-      </span> -->
-
-      <Avator name={username} size="sm" decorative />
+      <Avator src={avatarUrl} name={username} size="sm" decorative />
 
       <span class="truncate">{username}</span>
     </a>
