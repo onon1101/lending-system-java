@@ -104,7 +104,7 @@
     {:else}
       <div
         class={view === "grid"
-          ? "grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          ? "grid w-full grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3"
           : "overflow-hidden rounded-[15px] border border-border bg-surface"}
       >
         {#if view === "list"}

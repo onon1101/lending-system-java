@@ -4,6 +4,7 @@
   import { getCurrentUser } from "$lib/features/users";
   import { onMount } from "svelte";
   import SignOutButton from "./SignOutButton.svelte";
+  import Avator from "$lib/shared/components/display/Avator.svelte";
 
   type Props = {
     onNavigate?: () => void;
@@ -78,12 +79,14 @@
           : "text-content hover:bg-surface-hover",
       ]}
     >
-      <span
+      <!-- <span
         class="grid size-9 shrink-0 place-items-center
           rounded-full bg-brand-soft text-link"
       >
         <AppIcon name="user" />
-      </span>
+      </span> -->
+
+      <Avator name={username} size="sm" decorative />
 
       <span class="truncate">{username}</span>
     </a>

@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import onon1101.lendingsystem.shared.pagination.PageSpec;
 import onon1101.lendingsystem.web.pagination.PaginationRequest;
 import onon1101.lendingsystem.web.response.ApiResponse;
+import onon1101.lendingsystem.web.security.PublicApi;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -33,6 +34,7 @@ public class ItemLoanHistoryController {
     }
 
     @Operation(summary = "查詢指定物品的借閱歷史")
+    @PublicApi
     @GetMapping("/{itemId}/loan-history")
     public Mono<ResponseEntity<ApiResponse<ItemLoanHistoryResponse>>> list(
             @PathVariable("itemId") String itemId,

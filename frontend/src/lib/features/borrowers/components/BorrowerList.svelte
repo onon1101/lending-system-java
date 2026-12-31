@@ -1,5 +1,6 @@
 <script lang="ts">
   import AppIcon from "$lib/features/dashboard/components/AppIcon.svelte";
+  import Avator from "$lib/shared/components/display/Avator.svelte";
   import type { Borrower } from "../api/borrowers";
   import type { BorrowerDialog } from "../borrowers-page.svelte";
 
@@ -37,14 +38,8 @@
       md:min-h-20 md:grid-cols-[31%_20%_20%_29%] md:px-6"
     >
       <div class="flex min-w-0 items-center gap-3 pr-3 font-semibold">
-        <span
-          aria-hidden="true"
-          class="grid size-9 shrink-0 place-items-center rounded-full {avatarColor(
-            borrower.borrowerId,
-          )}"
-        >
-          {Array.from(borrower.displayName)[0]}
-        </span>
+        <Avator name={borrower.displayName} size="md" decorative />
+
         <span class="wrap-anywhere">{borrower.displayName}</span>
       </div>
       <span
