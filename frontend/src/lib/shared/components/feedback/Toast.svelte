@@ -21,7 +21,7 @@
   }: Props = $props();
 
   const titles: Record<ToastType, string> = {
-    error: "註冊失敗",
+    error: "操作失敗",
     success: "操作成功",
     info: "系統通知",
   };

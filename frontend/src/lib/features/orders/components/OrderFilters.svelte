@@ -37,5 +37,5 @@
     {/each}
   </select>
 
-  <ViewSwitcher value={page.view} onchange={(view) => page.setView(view)} />
+  <ViewSwitcher storageKey="orders:view" value={page.view} onchange={(view) => page.setView(view)} />
 </div>

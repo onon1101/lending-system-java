@@ -1,10 +1,13 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   type View = "list" | "grid";
 
   let {
     value,
     onchange,
+    storageKey,
   }: {
+    storageKey?: string;
     value: View;
     onchange: (view: View) => void;
   } = $props();
@@ -33,9 +36,29 @@
     return Math.min(optionWidth, Math.max(0, position));
   }
 
+  onMount(() => {
+    if (!storageKey) return;
+
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved === "list" || saved === "grid") {
+        onchange(saved);
+      }
+    } catch {
+      // Keep the current mode when browser storage is unavailable.
+    }
+  });
+
   function selectView(next: View) {
-    if (next !== value) {
-      onchange(next);
+    if (next === value) return;
+
+    onchange(next);
+    if (!storageKey) return;
+
+    try {
+      localStorage.setItem(storageKey, next);
+    } catch {
+      // Keep switching usable when browser storage is unavailable.
     }
   }
 

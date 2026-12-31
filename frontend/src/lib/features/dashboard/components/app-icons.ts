@@ -18,6 +18,9 @@ export const appIcons = {
   logout: 'M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4 M10 12h11m-5-5 5 5-5 5',
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z M12 7v5l3 2',
   info: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z M12 11v5 M12 7v2',
+  home:
+      'm4 12 8-8 8 8 M6 10.5V19a1 1 0 0 0 1 1h3v-3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3h3a1 1 0 0 0 1-1v-8.5',
+  'chevron-right': 'm9 5 7 7-7 7',
 } as const;
 
 export type AppIconName = keyof typeof appIcons;

@@ -2,6 +2,7 @@
   import AppIcon from "$lib/features/dashboard/components/AppIcon.svelte";
   import { onDestroy } from "svelte";
   import { shareItem } from "../../utils/share-item";
+  import Toast from "../../../../shared/components/feedback/Toast.svelte";
 
   let { itemId }: { itemId: string } = $props();
 
@@ -27,7 +28,7 @@
 
       if (!active || itemId !== id) return;
 
-      status = result.message;
+      status = result.manualUrl ? result.message : "連結已複製成功";
       manualUrl = result.manualUrl;
     } finally {
       if (active) sharing = false;
@@ -47,9 +48,15 @@
   分享物品
 </button>
 
-<div role="status" class="order-last col-span-2 text-sm text-content-muted empty:hidden">
-  {status}
-</div>
+{#if status}
+  <Toast
+    title={manualUrl ? "請手動複製" : "複製成功"}
+    message={status}
+    type={manualUrl ? "info" : "success"}
+    duration={3000}
+    onDismiss={() => (status = "")}
+  />
+{/if}
 
 {#if manualUrl}
   <input

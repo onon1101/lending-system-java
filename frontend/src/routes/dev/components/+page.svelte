@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Avator from "$lib/shared/components/display/Avator.svelte";
-  import PageContainer from "$lib/shared/components/layout/PageContainer.svelte";
+  import PageContainer from "../../../lib/shared/components/layout/PageContainer.svelte";
+  import Breadcrumb from "../../../lib/shared/components/navigation/Breadcrumb.svelte";
 </script>
 
 <svelte:head>
@@ -9,5 +9,11 @@
 </svelte:head>
 
 <PageContainer>
-  <Avator />
+  <Breadcrumb
+    paths={[
+      { label: "首頁", href: "/dashboard" },
+      { label: "物品列表", href: "/items" },
+      { label: "物品詳情", href: "/items/123" },
+    ]}
+  />
 </PageContainer>

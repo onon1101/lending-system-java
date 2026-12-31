@@ -1,6 +1,8 @@
 package onon1101.lendingsystem.sharedkernel.audit;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -13,9 +15,13 @@ import onon1101.lendingsystem.shared.command.Command;
 import onon1101.lendingsystem.shared.command.CommandResult;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.slf4j.MDC;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationEventPublisher;
 import reactor.core.publisher.Mono;
+import reactor.util.context.Context;
 
 class CommandAuditAspectTests {
 
@@ -57,6 +63,55 @@ class CommandAuditAspectTests {
         assertThatThrownBy(audited::block).isSameAs(failure);
 
         verify(eventPublisher).publishEvent(event);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void scopesRequestContextToEventPublicationAndRestoresMdc(boolean fails) throws Throwable {
+        TestCommand command = new TestCommand();
+        TestResult result = new TestResult();
+        TestEvent event = new TestEvent();
+        RuntimeException failure = new RuntimeException("failure");
+        arrange(command);
+        when(joinPoint.proceed()).thenReturn(fails ? Mono.error(failure) : Mono.just(result));
+        when(policy.onReturned(command, result)).thenReturn(event);
+        when(policy.onThrown(command, failure)).thenReturn(event);
+        doAnswer(
+                        invocation -> {
+                            assertThat(MDC.get("requestId")).isEqualTo("request-123");
+                            assertThat(MDC.get("clientIp")).isEqualTo("192.0.2.1");
+                            assertThat(MDC.get("other")).isEqualTo("preserved");
+                            return null;
+                        })
+                .when(eventPublisher)
+                .publishEvent(event);
+
+        var previous = MDC.getCopyOfContextMap();
+        try {
+            MDC.put("requestId", "outer-request");
+            MDC.remove("clientIp");
+            MDC.put("other", "preserved");
+            Mono<?> audited =
+                    ((Mono<?>) aspect.audit(joinPoint, annotation))
+                            .contextWrite(
+                                    Context.of(
+                                            "requestId", "request-123", "clientIp", "192.0.2.1"));
+            if (fails) {
+                assertThatThrownBy(audited::block).isSameAs(failure);
+            } else {
+                audited.block();
+            }
+            verify(eventPublisher).publishEvent(event);
+            assertThat(MDC.get("requestId")).isEqualTo("outer-request");
+            assertThat(MDC.get("clientIp")).isNull();
+            assertThat(MDC.get("other")).isEqualTo("preserved");
+        } finally {
+            if (previous == null) {
+                MDC.clear();
+            } else {
+                MDC.setContextMap(previous);
+            }
+        }
     }
 
     private void arrange(TestCommand command) {

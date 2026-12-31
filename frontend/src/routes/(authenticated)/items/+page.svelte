@@ -22,6 +22,7 @@
   import { formatPurchasePrice } from "$lib/features/items/utils/format-purchase-price";
 
   let view = $state<"list" | "grid">("grid");
+
   let items = $state<ItemDetail[]>([]);
   let currentPage = $state(0);
   let requestedPage = $state(0);
@@ -83,7 +84,7 @@
   </PageHeader>
 
   <div class="mb-3.5 flex justify-end">
-    <ViewSwitcher value={view} onchange={(next) => (view = next)} />
+    <ViewSwitcher storageKey="items:view" value={view} onchange={(next) => (view = next)} />
   </div>
 
   <section aria-label="物品列表" aria-busy={loading}>

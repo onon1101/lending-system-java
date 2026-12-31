@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from "$app/state";
+  import Breadcrumb from "$lib/shared/components/navigation/Breadcrumb.svelte";
   import { navigationItems } from "../navigation/navigation-items";
 
   type Props = {
@@ -7,7 +8,7 @@
     onOpenSidebar: () => void;
   };
 
-  type Breadcrumb = {
+  type BreadcrumbPath = {
     href: string;
     label: string;
   };
@@ -21,9 +22,9 @@
     borrow: "申請借閱",
   };
 
-  function getBreadcrumbs(pathname: string): Breadcrumb[] {
+  function getBreadcrumbs(pathname: string): BreadcrumbPath[] {
     const segments = pathname.split("/").filter(Boolean);
-    const breadcrumbs: Breadcrumb[] = [];
+    const breadcrumbs: BreadcrumbPath[] = [];
 
     for (const [index, segment] of segments.entries()) {
       const href = `/${segments.slice(0, index + 1).join("/")}`;
@@ -79,24 +80,6 @@
       </svg>
     </button>
 
-    <nav aria-label="麵包屑">
-      <ol
-        class="flex w-full flex-wrap justify-center items-center gap-2 text-sm"
-      >
-        {#each breadcrumbs as breadcrumb, index}
-          {#if index > 0}
-            <li aria-hidden="true" class="text-content-muted">&gt;</li>
-          {/if}
-
-          <li>
-            {#if index === breadcrumbs.length - 1}
-              <span aria-current="page">{breadcrumb.label}</span>
-            {:else}
-              <a href={breadcrumb.href}>{breadcrumb.label}</a>
-            {/if}
-          </li>
-        {/each}
-      </ol>
-    </nav>
+    <Breadcrumb paths={breadcrumbs} />
   </div>
 </header>
