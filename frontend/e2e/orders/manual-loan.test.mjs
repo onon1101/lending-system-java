@@ -33,17 +33,22 @@ async function visit(t, { path = "orders/manual", width = 1280, reply = () => ({
     const pagination = { page: index, size: 10, hasNext: index === 0 };
     let result;
     switch (url.pathname) {
-      case "/api/v1/user/whoami": result = { data: { username: "測試" } }; break;
+      case "/api/v1/users/me": result = { data: { username: "測試" } }; break;
       case "/api/v1/items":
         result = { data: { response: pagination, items: index
           ? [{ ...item, itemId: "i2", name: "鏡頭" }]
           : [item, { ...item, itemId: "foreign", ownedByCurrentUser: false },
             { ...item, itemId: "off", availability: "UNAVAILABLE" }] } };
         break;
-      case "/api/v1/item/retrieve/i2":
+      case "/api/v1/items/i2":
         result = { data: { ...item, itemId: "i2", name: "鏡頭" } };
         break;
       case "/api/v1/borrowers":
+        if (req.method() === "POST") {
+          posts.push({ path: url.pathname, method: req.method(), body: req.postDataJSON(), headers: req.headers() });
+          result = reply(posts.length);
+          break;
+        }
         result = { data: { ...pagination, borrowers: index
           ? [{ ...person, borrowerId: "b2", displayName: "小王" }] : [person] } };
         break;
@@ -73,6 +78,7 @@ test("物品詳情的圖片操作位於左欄，手動出借取消及成功後�
     path: "items/i2",
     reply: () => ({ status: 201, data: { orderId: "o1" } }),
   });
+  await page.locator('summary[aria-label="物品操作"]').click();
   const actions = page.getByRole("navigation", { name: "物品操作" });
   const lend = actions.getByRole("link", { name: "手動出借 鏡頭" });
   const edit = actions.getByRole("button", { name: "編輯物品" });
@@ -82,15 +88,17 @@ test("物品詳情的圖片操作位於左欄，手動出借取消及成功後�
   await imageButton.click();
   const save = button("儲存圖片");
   await save.waitFor();
-  assert.ok((await save.boundingBox()).x > (await imageButton.boundingBox()).x);
+  assert.equal(await imageButton.isVisible(), false);
   assert.equal(await page.getByRole("region", { name: "物品封面" }).count(), 0);
   await button("取消").click();
   await page.getByRole("region", { name: "物品封面" }).waitFor();
+  await page.locator('summary[aria-label="物品操作"]').click();
   await imageButton.click();
   await page.locator('input[type="file"]').setInputFiles({
     name: "cover.png", mimeType: "image/png", buffer: Buffer.from("test"),
   });
   await save.click();
+  await page.locator('summary[aria-label="物品操作"]').click();
   await button("更換圖片").waitFor();
   await page.getByRole("img", { name: "鏡頭的封面" }).waitFor();
 
@@ -99,10 +107,12 @@ test("物品詳情的圖片操作位於左欄，手動出借取消及成功後�
   assert.equal(await back.getAttribute("href"), "/items/i2");
   await page.getByRole("link", { name: "取消" }).click();
   await page.waitForURL("**/items/i2");
+  await page.locator('summary[aria-label="物品操作"]').click();
   await lend.click();
   await people.selectOption("b1");
   await submit.click();
   await page.waitForURL("**/items/i2");
+  await page.locator('summary[aria-label="物品操作"]').click();
   await lend.waitFor();
 });
 
@@ -124,7 +134,7 @@ test("帶入第二頁物品、快速新增並保留表單，提交 UTC 時間後
   await submit.click();
   await page.waitForURL("**/orders?role=lender");
   assert.equal(await button("我的借出").getAttribute("aria-pressed"), "true");
-  assert.deepEqual(posts.map(p => p.path), ["/api/v1/borrowers/create", "/api/v1/orders/manual"]);
+  assert.deepEqual(posts.map(p => p.path), ["/api/v1/borrowers", "/api/v1/orders/manual"]);
   assert.deepEqual(posts[0].body, { displayName: "小林" });
   assert.equal(posts[1].method, "POST");
   assert.equal(posts[1].headers.authorization, "Bearer test-token");
@@ -191,6 +201,7 @@ test("個人物品列表移除手動出借入口，從我的借出建立借閱",
 
 test("物品詳情可直接帶入出借物品，載入下一頁不重複顯示", async t => {
   const { page, items, button } = await visit(t, { path: "items/i2" });
+  await page.locator('summary[aria-label="物品操作"]').click();
   await page.getByRole("link", { name: "手動出借 鏡頭" }).click();
   assert.equal(await items.inputValue(), "i2");
   await button("載入更多出借物品").click();

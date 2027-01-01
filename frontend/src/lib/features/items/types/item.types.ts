@@ -18,7 +18,10 @@ export type CreateItemRequest = ItemDetails & {
   description: string;
 };
 export type CreateItemResponse = { itemId: string };
-export type UpdateItemRequest = CreateItemRequest & { itemId: string };
+export type UpdateItemRequest = CreateItemRequest & {
+  itemId: string;
+  availability?: "AVAILABLE" | "UNAVAILABLE" | null;
+};
 export type DeleteItemRequest = { itemId: string };
 
 export type ItemMutationResponse = {

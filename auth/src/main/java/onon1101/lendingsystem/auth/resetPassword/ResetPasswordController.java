@@ -8,7 +8,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import onon1101.lendingsystem.web.response.ApiResponse;
 import onon1101.lendingsystem.web.security.PublicApi;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,7 +35,7 @@ public class ResetPasswordController {
     @ApiResponses({
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
                 responseCode = "200",
-                description = "請求已處理；業務成功或失敗由 isSuccess 與 errorCode 判斷",
+                description = "操作成功",
                 useReturnTypeSchema = true),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
                 responseCode = "400",
@@ -66,9 +65,10 @@ public class ResetPasswordController {
                                                                 HttpStatus.OK,
                                                                 new ResetPasswordResponse(
                                                                         "已修改密碼"))),
-                                        errorCode ->
-                                                ResponseEntity.ok(
-                                                        ApiResponse.failure(
-                                                                HttpStatus.OK, errorCode))));
+                                        errorCode -> {
+                                            HttpStatus status = HttpStatus.BAD_REQUEST;
+                                            return ResponseEntity.status(status)
+                                                    .body(ApiResponse.failure(status, errorCode));
+                                        }));
     }
 }

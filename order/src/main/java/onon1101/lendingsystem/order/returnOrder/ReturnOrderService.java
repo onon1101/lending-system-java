@@ -1,8 +1,9 @@
 package onon1101.lendingsystem.order.returnOrder;
 
 import java.time.Instant;
-import onon1101.lendingsystem.order.domain.LoanStatus;
+import onon1101.lendingsystem.application.audit.AuditedOperation;
 import onon1101.lendingsystem.application.authorization.PermissionChecker;
+import onon1101.lendingsystem.order.domain.LoanStatus;
 import onon1101.lendingsystem.order.returnOrder.error.ReturnOrderDomainError;
 import onon1101.lendingsystem.shared.domain.Result;
 import onon1101.lendingsystem.shared.time.IClock;
@@ -30,6 +31,7 @@ public class ReturnOrderService implements ReturnOrderUseCase {
 
     @Transactional
     @Override
+    @AuditedOperation(value = "order_returned", targetArgument = 0, targetProperty = "orderId")
     public Mono<Result<ReturnOrderResult>> returnOrder(ReturnOrderCommand command) {
         return permissionChecker
                 .require("order:return:related")
@@ -75,7 +77,9 @@ public class ReturnOrderService implements ReturnOrderUseCase {
                             }
                             return Result.success(
                                     new ReturnOrderResult(
-                                            command.orderId(), LoanStatus.RETURNED.value(), occurredAt));
+                                            command.orderId(),
+                                            LoanStatus.RETURNED.value(),
+                                            occurredAt));
                         });
     }
 

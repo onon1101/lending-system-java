@@ -52,6 +52,7 @@
       onsaved({
         ...original,
         ...body,
+        availability: original.availability,
         name: result.name ?? body.name,
         description: result.description ?? body.description,
         updatedAt: result.updatedAt ?? original.updatedAt,

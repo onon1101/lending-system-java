@@ -2,19 +2,18 @@ package onon1101.lendingsystem.item.delete;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
 import onon1101.lendingsystem.web.response.ApiResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
 
 @Tag(name = "item", description = "物品相關 API")
 @RestController
-@RequestMapping("/api/v1/item/delete")
+@RequestMapping("/api/v1/items")
 public class DeleteItemController {
 
     private final DeleteItemUseCase deleteItemService;
@@ -24,11 +23,11 @@ public class DeleteItemController {
     }
 
     @Operation(summary = "刪除自己的物品")
-    @PostMapping()
+    @DeleteMapping("/{itemId}")
     public Mono<ResponseEntity<ApiResponse<DeleteItemResponse>>> delete(
-            @Valid @RequestBody DeleteItemRequest request) {
+            @PathVariable("itemId") String itemId) {
         return deleteItemService
-                .delete(new DeleteItemCommand(request.itemId()))
+                .delete(new DeleteItemCommand(itemId))
                 .map(
                         outcome ->
                                 outcome.match(

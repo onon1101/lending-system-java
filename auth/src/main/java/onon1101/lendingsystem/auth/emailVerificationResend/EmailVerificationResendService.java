@@ -1,5 +1,6 @@
 package onon1101.lendingsystem.auth.emailVerificationResend;
 
+import onon1101.lendingsystem.application.audit.AuditedOperation;
 import onon1101.lendingsystem.auth.emailVerificationResend.email.EmailVerificationResendRequested;
 import onon1101.lendingsystem.auth.emailVerificationResend.redis.EmailVerificationResendThrottle;
 import onon1101.lendingsystem.infrastructure.security.token.emailvalidation.EmailValidateTokenService;
@@ -31,6 +32,7 @@ public class EmailVerificationResendService implements EmailVerificationResendUs
 
     @Transactional(readOnly = true)
     @Override
+    @AuditedOperation(value = "email_verification_resent")
     public Mono<Result<ResendEmailVerificationResult>> resend(
             ResendEmailVerificationCommand command) {
         if (EmailUtil.validateEmail(command.email())) {

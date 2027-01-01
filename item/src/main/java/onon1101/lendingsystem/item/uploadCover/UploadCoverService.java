@@ -1,5 +1,6 @@
 package onon1101.lendingsystem.item.uploadCover;
 
+import onon1101.lendingsystem.application.audit.AuditedOperation;
 import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.infrastructure.image.ImageStorage;
 import onon1101.lendingsystem.infrastructure.image.ImageValidationException;
@@ -41,6 +42,7 @@ public class UploadCoverService implements UploadCoverUseCase {
     }
 
     @Override
+    @AuditedOperation(value = "item_cover_replaced", targetArgument = 0, targetProperty = "itemId")
     public Mono<Result<UploadCoverResult>> uploadCover(UploadCoverCommand command) {
         return permissionChecker
                 .require("item:media:manage:own")

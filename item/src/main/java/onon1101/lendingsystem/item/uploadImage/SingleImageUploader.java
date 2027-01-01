@@ -1,5 +1,6 @@
 package onon1101.lendingsystem.item.uploadImage;
 
+import onon1101.lendingsystem.application.audit.AuditedOperation;
 import onon1101.lendingsystem.infrastructure.image.ImageReader;
 import onon1101.lendingsystem.infrastructure.image.ImageStorage;
 import onon1101.lendingsystem.infrastructure.image.ImageValidationException;
@@ -37,6 +38,7 @@ public class SingleImageUploader {
         this.clock = clock;
     }
 
+    @AuditedOperation(value = "item_image_uploaded", targetArgument = 0)
     public Mono<ImageOutcome> upload(String itemId, long ownerId, int index, Part part) {
 
         if (!(part instanceof FilePart file)) {

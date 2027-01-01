@@ -30,12 +30,13 @@ class ApiEndpointCoverageTests extends AbstractApiIntegrationTest {
                     "POST /api/v1/auth/logout",
                     "POST /api/v1/auth/refresh",
                     "POST /api/v1/auth/reset-password",
-                    "POST /api/v1/borrowers/create",
+                    "POST /api/v1/borrowers",
                     "GET /api/v1/borrowers",
-                    "POST /api/v1/borrowers/update",
+                    "PATCH /api/v1/borrowers/{borrowerId}",
                     "PUT /api/v1/borrowers/{borrowerId}/account",
                     "GET /api/v1/orders",
-                    "POST /api/v1/orders/create",
+                    "POST /api/v1/orders",
+                    "POST /api/v1/items/{itemId}/sell",
                     "POST /api/v1/orders/manual",
                     "POST /api/v1/orders/{orderId}/approve",
                     "POST /api/v1/orders/{orderId}/borrow",
@@ -43,15 +44,15 @@ class ApiEndpointCoverageTests extends AbstractApiIntegrationTest {
                     "POST /api/v1/orders/{orderId}/reject",
                     "POST /api/v1/orders/{orderId}/return",
                     "GET /api/v1/items/{itemId}/loan-history",
-                    "GET /api/v1/items/list/public",
-                    "GET /api/v1/items/list/public/{itemId}",
-                    "POST /api/v1/item/delete",
-                    "GET /api/v1/item/retrieve/{itemId}",
+                    "GET /api/v1/public/items",
+                    "GET /api/v1/public/items/{itemId}",
+                    "DELETE /api/v1/items/{itemId}",
+                    "GET /api/v1/items/{itemId}",
                     "GET /api/v1/items",
-                    "POST /api/v1/items/create",
-                    "POST /api/v1/items/update",
-                    "POST /api/v1/user/register",
-                    "GET /api/v1/user/whoami");
+                    "POST /api/v1/items",
+                    "PUT /api/v1/items/{itemId}",
+                    "POST /api/v1/users",
+                    "GET /api/v1/users/me");
 
     @org.springframework.beans.factory.annotation.Value("${lending.rustfs.enabled:false}")
     private boolean uploadsEnabled;
@@ -69,7 +70,8 @@ class ApiEndpointCoverageTests extends AbstractApiIntegrationTest {
 
         var expected = new java.util.HashSet<>(BUSINESS_API_INVENTORY);
         if (uploadsEnabled) {
-            expected.add("POST /api/v1/items/{itemId}/cover");
+            expected.add("PUT /api/v1/items/{itemId}/cover");
+            expected.add("PUT /api/v1/users/me/avatar");
             expected.add("POST /api/v1/items/{itemId}/images");
         }
         assertThat(actual)

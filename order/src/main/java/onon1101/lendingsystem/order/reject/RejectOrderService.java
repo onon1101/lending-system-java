@@ -1,6 +1,7 @@
 package onon1101.lendingsystem.order.reject;
 
 import java.time.Instant;
+import onon1101.lendingsystem.application.audit.AuditedOperation;
 import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.order.reject.error.RejectOrderDomainError;
 import onon1101.lendingsystem.shared.domain.Result;
@@ -33,6 +34,7 @@ public class RejectOrderService implements RejectOrderUseCase {
 
     @Transactional
     @Override
+    @AuditedOperation(value = "order_rejected", targetArgument = 0, targetProperty = "orderId")
     public Mono<Result<RejectOrderResult>> reject(RejectOrderCommand command) {
         return permissionChecker
                 .require("order:reject:owned-item")

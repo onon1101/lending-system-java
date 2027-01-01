@@ -4,7 +4,7 @@
   import { shareItem } from "../../utils/share-item";
   import Toast from "../../../../shared/components/feedback/Toast.svelte";
 
-  let { itemId }: { itemId: string } = $props();
+  let { itemId, menuItem = false }: { itemId: string; menuItem?: boolean } = $props();
 
   let status = $state("");
   let manualUrl = $state("");
@@ -42,7 +42,7 @@
   disabled={sharing}
   aria-label="分享物品"
   title="分享物品"
-  class="button button-secondary min-w-0 px-2 disabled:opacity-50"
+  class={menuItem ? "item-action" : "button button-secondary min-w-0 px-2 disabled:opacity-50"}
 >
   <AppIcon name="share" size={18} />
   分享物品
@@ -61,7 +61,7 @@
 {#if manualUrl}
   <input
     aria-label="分享連結"
-    class="order-last col-span-2 min-w-0 form-input text-sm"
+    class="order-last col-span-2 w-full min-w-0 form-input text-sm"
     readonly
     value={manualUrl}
     onfocus={(event) => event.currentTarget.select()}

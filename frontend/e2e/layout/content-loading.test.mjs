@@ -17,7 +17,7 @@ test("必要資料完成前隱藏整頁，成功與失敗都會解除載入", as
       const pending = new Promise(resolve => { release = resolve; });
       await page.addInitScript(() => sessionStorage.setItem("accessToken", "test-token"));
       await page.route("**/api/**", route => protectedRoute(route, async (_, url) => {
-        if (url.pathname.endsWith("/whoami")) return { data: { username: "測試" } };
+        if (url.pathname.endsWith("/users/me")) return { data: { username: "測試" } };
         await pending;
         return failed ? { status: 500 } : { data: { borrowers: [], page: 0, size: 10, hasNext: false } };
       }));

@@ -20,8 +20,16 @@ public class DatabaseCleaner {
             throw new IllegalStateException("Refusing to clean a non-test database: " + url);
         }
 
-        // H2 does not support PostgreSQL's multi-table TRUNCATE syntax. Deleting the aggregate
-        // root is fast for test-sized data, and the foreign keys cascade to authentication rows.
+        // Delete children before parents; item ownership uses RESTRICT rather than CASCADE.
+        databaseClient.sql("DELETE FROM app_order.loan_media").fetch().rowsUpdated().block();
+        databaseClient.sql("DELETE FROM app_order.loan_records").fetch().rowsUpdated().block();
+        databaseClient.sql("DELETE FROM app_item.item_media").fetch().rowsUpdated().block();
+        databaseClient.sql("DELETE FROM app_item.items").fetch().rowsUpdated().block();
+        databaseClient
+                .sql("DELETE FROM app_platform.idempotency_records")
+                .fetch()
+                .rowsUpdated()
+                .block();
         databaseClient.sql("DELETE FROM app_borrower.borrowers").fetch().rowsUpdated().block();
         databaseClient.sql("DELETE FROM app_user.users").fetch().rowsUpdated().block();
     }

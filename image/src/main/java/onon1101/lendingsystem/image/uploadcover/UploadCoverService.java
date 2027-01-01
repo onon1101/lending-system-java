@@ -1,5 +1,7 @@
 package onon1101.lendingsystem.image.uploadcover;
 
+import onon1101.lendingsystem.application.audit.AuditedOperation;
+
 import onon1101.lendingsystem.application.currentuser.CurrentUserProvider;
 import onon1101.lendingsystem.image.uploadcover.error.ItemCoverDomainError;
 import onon1101.lendingsystem.image.uploadcover.error.ItemCoverValidationException;
@@ -38,6 +40,8 @@ public class UploadCoverService implements UploadCoverUseCase {
     }
 
     @Override
+    @AuditedOperation(
+            value = "item_cover_replaced", targetArgument = 0, targetProperty = "itemId")
     public Mono<Result<UploadCoverResult>> uploadCover(UploadCoverCommand command) {
         return currentUserProvider
                 .getCurrentUser()

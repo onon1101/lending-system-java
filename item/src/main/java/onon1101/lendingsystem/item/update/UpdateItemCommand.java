@@ -8,7 +8,8 @@ public record UpdateItemCommand(
         String itemId,
         String name,
         String description,
-        ItemDetails details)
+        ItemDetails details,
+        UpdateItemAvailability availability)
         implements Command {
 
     public UpdateItemCommand {

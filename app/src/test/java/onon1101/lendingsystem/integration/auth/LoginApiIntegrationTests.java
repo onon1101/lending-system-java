@@ -47,7 +47,7 @@ class LoginApiIntegrationTests extends AbstractApiIntegrationTest {
 
         EntityExchangeResult<JsonNode> response = login(username, "wrong-password");
 
-        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(response.getResponseBody()).isNotNull();
         assertThat(response.getResponseBody().path("isSuccess").asBoolean()).isFalse();
         assertThat(response.getResponseBody().path("errorCode").asString())

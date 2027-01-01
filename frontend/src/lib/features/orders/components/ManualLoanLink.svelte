@@ -3,13 +3,18 @@
   import type { ItemDetail } from "$lib/features/items/types/item.types";
   import { canLend } from "../api/create-manual-loan";
 
-  let { item, iconOnly = false, fromDetail = false }: { item: ItemDetail; iconOnly?: boolean; fromDetail?: boolean } = $props();
+  let { item, iconOnly = false, fromDetail = false, menuItem = false, disabled = false }: { item: ItemDetail; iconOnly?: boolean; fromDetail?: boolean; menuItem?: boolean; disabled?: boolean } = $props();
 </script>
 
 {#if canLend(item)}
   <a href={`/orders/manual?itemId=${encodeURIComponent(item.itemId)}${fromDetail ? "&from=detail" : ""}`}
+    aria-disabled={disabled || undefined}
+    tabindex={disabled ? -1 : undefined}
+    onclick={(event) => { if (disabled) event.preventDefault(); }}
     aria-label={`手動出借 ${item.name}`} title={iconOnly ? "手動出借" : undefined}
-    class={iconOnly
+    class={menuItem
+      ? "item-action"
+      : iconOnly
       ? "icon-button"
       : fromDetail
         ? "button button-primary col-span-2 text-[15px] font-semibold"

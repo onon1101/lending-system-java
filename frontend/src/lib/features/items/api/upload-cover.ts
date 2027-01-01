@@ -20,7 +20,7 @@ export async function uploadCover(
   const result = await authenticatedRequest<UploadCoverResponse, FormData>(
     API_ROUTES.items.uploadCover(itemId),
     {
-      method: "POST",
+      method: "PUT",
       body,
     },
   );

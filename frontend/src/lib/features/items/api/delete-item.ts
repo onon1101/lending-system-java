@@ -3,8 +3,7 @@ import { API_ROUTES } from '$lib/shared/constants/api-routes';
 import type { DeleteItemRequest, ItemMutationResponse } from '../types/item.types';
 
 export function deleteItem(body: DeleteItemRequest): Promise<ItemMutationResponse> {
-	return authenticatedRequest<ItemMutationResponse, DeleteItemRequest>(API_ROUTES.items.delete, {
-		method: 'POST',
-		body
+	return authenticatedRequest<ItemMutationResponse>(API_ROUTES.items.delete(body.itemId), {
+		method: 'DELETE'
 	});
 }

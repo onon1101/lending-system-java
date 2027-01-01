@@ -1,18 +1,16 @@
 package onon1101.lendingsystem.order.borrow;
 
 import java.time.Instant;
-
+import onon1101.lendingsystem.application.audit.AuditedOperation;
 import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.order.borrow.error.BorrowOrderDomainError;
-import onon1101.lendingsystem.order.domain.BorrowerReference;
 import onon1101.lendingsystem.order.borrow.port.BorrowerResolver;
+import onon1101.lendingsystem.order.domain.BorrowerReference;
 import onon1101.lendingsystem.order.domain.LenderId;
 import onon1101.lendingsystem.shared.domain.Result;
 import onon1101.lendingsystem.shared.time.IClock;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.reactive.TransactionalOperator;
-
 import reactor.core.publisher.Mono;
 
 @Service
@@ -31,8 +29,7 @@ public class BorrowOrderService implements BorrowOrderUseCase {
             BorrowerResolver borrowerResolver,
             PermissionChecker permissionChecker,
             IClock clock,
-            TransactionalOperator transaction
-    ) {
+            TransactionalOperator transaction) {
         this.orderReader = orderReader;
         this.orderWriter = orderWriter;
         this.borrowerResolver = borrowerResolver;
@@ -42,108 +39,69 @@ public class BorrowOrderService implements BorrowOrderUseCase {
     }
 
     @Override
-    public Mono<Result<BorrowOrderResult>> borrow(
-            BorrowOrderCommand command
-    ) {
+    @AuditedOperation(value = "order_borrowed", targetArgument = 0, targetProperty = "orderId")
+    public Mono<Result<BorrowOrderResult>> borrow(BorrowOrderCommand command) {
         return permissionChecker
                 .require("order:borrow:related")
-                .flatMap(currentUser -> {
-                    LenderId lenderId = LenderId.of(
-                            currentUser.privateUserId()
-                    );
+                .flatMap(
+                        currentUser -> {
+                            LenderId lenderId = LenderId.of(currentUser.privateUserId());
 
-                    return transaction
-                            .execute(status ->
-                                    borrowForActor(command, lenderId)
-                                            .doOnNext(result -> {
-                                                if (!result.isSuccess()) {
-                                                    status.setRollbackOnly();
-                                                }
-                                            })
-                            )
-                            .single();
-                });
+                            return transaction
+                                    .execute(
+                                            status ->
+                                                    borrowForActor(command, lenderId)
+                                                            .doOnNext(
+                                                                    result -> {
+                                                                        if (!result.isSuccess()) {
+                                                                            status
+                                                                                    .setRollbackOnly();
+                                                                        }
+                                                                    }))
+                                    .single();
+                        });
     }
 
     private Mono<Result<BorrowOrderResult>> borrowForActor(
-            BorrowOrderCommand command,
-            LenderId lenderId
-    ) {
+            BorrowOrderCommand command, LenderId lenderId) {
         return orderReader
-                .lockItemForOrder(
-                        command.orderId(),
-                        lenderId
-                )
-                .flatMap(item -> {
-                    if (!item.ownerId().equals(lenderId)) {
-                        return failure(
-                                BorrowOrderDomainError.notFound()
-                        );
-                    }
+                .lockItemForOrder(command.orderId(), lenderId)
+                .flatMap(
+                        item -> {
+                            if (!item.ownerId().equals(lenderId)) {
+                                return failure(BorrowOrderDomainError.notFound());
+                            }
 
-                    return orderReader
-                            .findOrderForUpdate(
-                                    command.orderId(),
-                                    lenderId,
-                                    item.id()
-                            )
-                            .flatMap(order ->
-                                    borrowLockedOrder(
-                                            command,
-                                            lenderId,
-                                            item,
-                                            order
-                                    )
-                            );
-                })
-                .switchIfEmpty(
-                        Mono.defer(() ->
-                                failure(
-                                        BorrowOrderDomainError.notFound()
-                                )
-                        )
-                );
+                            return orderReader
+                                    .findOrderForUpdate(command.orderId(), lenderId, item.id())
+                                    .flatMap(
+                                            order ->
+                                                    borrowLockedOrder(
+                                                            command, lenderId, item, order));
+                        })
+                .switchIfEmpty(Mono.defer(() -> failure(BorrowOrderDomainError.notFound())));
     }
 
     private Mono<Result<BorrowOrderResult>> borrowLockedOrder(
             BorrowOrderCommand command,
             LenderId lenderId,
             BorrowOrderReader.OrderItem item,
-            BorrowOrderReader.LockedOrder order
-    ) {
+            BorrowOrderReader.LockedOrder order) {
         if (!"approved".equals(order.status())) {
-            return failure(
-                    BorrowOrderDomainError.invalidStatus()
-            );
+            return failure(BorrowOrderDomainError.invalidStatus());
         }
 
         if (!"available".equals(item.status())) {
-            return failure(
-                    BorrowOrderDomainError.itemUnavailable()
-            );
+            return failure(BorrowOrderDomainError.itemUnavailable());
         }
 
         return borrowerResolver
-                .resolve(
-                        lenderId,
-                        order.borrowerUserId()
-                )
+                .resolve(lenderId, order.borrowerUserId())
                 .switchIfEmpty(
                         Mono.error(
                                 new IllegalStateException(
-                                        "Borrower resolution returned no result."
-                                )
-                        )
-                )
-                .flatMap(reference ->
-                        completeBorrow(
-                                command,
-                                lenderId,
-                                item,
-                                order,
-                                reference
-                        )
-                );
+                                        "Borrower resolution returned no result.")))
+                .flatMap(reference -> completeBorrow(command, lenderId, item, order, reference));
     }
 
     private Mono<Result<BorrowOrderResult>> completeBorrow(
@@ -151,8 +109,7 @@ public class BorrowOrderService implements BorrowOrderUseCase {
             LenderId lenderId,
             BorrowOrderReader.OrderItem item,
             BorrowOrderReader.LockedOrder order,
-            BorrowerReference reference
-    ) {
+            BorrowerReference reference) {
         Instant occurredAt = transitionTimeFor(order);
 
         BorrowOrderWriter.BorrowTransition transition =
@@ -163,46 +120,35 @@ public class BorrowOrderService implements BorrowOrderUseCase {
                         order.borrowerUserId(),
                         reference.borrowerRefId(),
                         reference.nameSnapshot(),
-                        occurredAt
-                );
+                        occurredAt);
 
         return orderWriter
                 .borrow(transition)
                 .switchIfEmpty(
                         Mono.error(
                                 new IllegalStateException(
-                                        "Borrow order update returned no result."
-                                )
-                        )
-                )
-                .map(updated -> {
-                    if (!updated) {
-                        return Result.<BorrowOrderResult>failure(
-                                BorrowOrderDomainError.invalidStatus()
-                        );
-                    }
+                                        "Borrow order update returned no result.")))
+                .map(
+                        updated -> {
+                            if (!updated) {
+                                return Result.<BorrowOrderResult>failure(
+                                        BorrowOrderDomainError.invalidStatus());
+                            }
 
-                    return Result.success(
-                            new BorrowOrderResult(
-                                    command.orderId(),
-                                    "borrowed",
-                                    occurredAt
-                            )
-                    );
-                });
+                            return Result.success(
+                                    new BorrowOrderResult(
+                                            command.orderId(), "borrowed", occurredAt));
+                        });
     }
 
-    private Instant transitionTimeFor(
-            BorrowOrderReader.LockedOrder order
-    ) {
+    private Instant transitionTimeFor(BorrowOrderReader.LockedOrder order) {
         Instant occurredAt = clock.now();
 
         if (occurredAt.isBefore(order.requestedAt())) {
             occurredAt = order.requestedAt();
         }
 
-        if (order.approvedAt() != null
-                && occurredAt.isBefore(order.approvedAt())) {
+        if (order.approvedAt() != null && occurredAt.isBefore(order.approvedAt())) {
             occurredAt = order.approvedAt();
         }
 
@@ -213,11 +159,7 @@ public class BorrowOrderService implements BorrowOrderUseCase {
         return occurredAt;
     }
 
-    private Mono<Result<BorrowOrderResult>> failure(
-            BorrowOrderDomainError error
-    ) {
-        return Mono.just(
-                Result.failure(error)
-        );
+    private Mono<Result<BorrowOrderResult>> failure(BorrowOrderDomainError error) {
+        return Mono.just(Result.failure(error));
     }
 }

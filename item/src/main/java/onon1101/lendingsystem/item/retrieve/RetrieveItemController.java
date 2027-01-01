@@ -13,7 +13,7 @@ import reactor.core.publisher.Mono;
 
 @Tag(name = "item", description = "物品相關 API")
 @RestController
-@RequestMapping("/api/v1/item/retrieve")
+@RequestMapping("/api/v1/items")
 public class RetrieveItemController {
 
     private final RetrieveItemUseCase retrieveItemService;

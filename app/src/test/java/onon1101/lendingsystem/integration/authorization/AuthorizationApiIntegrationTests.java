@@ -42,7 +42,7 @@ class AuthorizationApiIntegrationTests extends AbstractApiIntegrationTest {
                 .rowsUpdated()
                 .block();
         http.get()
-                .uri("/api/v1/user/whoami")
+                .uri("/api/v1/users/me")
                 .headers(h -> h.setBearerAuth(token))
                 .exchange()
                 .expectStatus()

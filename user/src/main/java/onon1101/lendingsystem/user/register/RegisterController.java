@@ -8,7 +8,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import onon1101.lendingsystem.web.response.ApiResponse;
 import onon1101.lendingsystem.web.security.PublicApi;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,7 +18,7 @@ import reactor.core.publisher.Mono;
 
 @Tag(name = "user", description = "使用者服務相關 API")
 @RestController
-@RequestMapping("/api/v1/user")
+@RequestMapping("/api/v1/users")
 public class RegisterController {
 
     private final RegisterUseCase registerService;
@@ -35,8 +34,12 @@ public class RegisterController {
                             + " User.InvalidRegistration。")
     @ApiResponses({
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                responseCode = "200",
-                description = "請求已處理；業務成功或失敗由 isSuccess 與 errorCode 判斷",
+                responseCode = "409",
+                description = "請求遭拒絕",
+                content = @Content(schema = @Schema(implementation = ApiResponse.class))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "201",
+                description = "操作成功",
                 useReturnTypeSchema = true),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
                 responseCode = "400",
@@ -52,7 +55,7 @@ public class RegisterController {
                 content = @Content(schema = @Schema(implementation = ApiResponse.class)))
     })
     @PublicApi
-    @PostMapping("/register")
+    @PostMapping
     public Mono<ResponseEntity<ApiResponse<RegisterResponse>>> register(
             @Valid @RequestBody RegisterRequest request) {
         return registerService
@@ -65,12 +68,18 @@ public class RegisterController {
                                         result -> {
                                             RegisterResponse data =
                                                     new RegisterResponse(result.userId());
-                                            return ResponseEntity.ok(
-                                                    ApiResponse.success(HttpStatus.OK, data));
+                                            return ResponseEntity.status(HttpStatus.CREATED)
+                                                    .body(
+                                                            ApiResponse.success(
+                                                                    HttpStatus.CREATED, data));
                                         },
-                                        errorCode ->
-                                                ResponseEntity.ok(
-                                                        ApiResponse.failure(
-                                                                HttpStatus.OK, errorCode))));
+                                        errorCode -> {
+                                            HttpStatus status =
+                                                    errorCode.equals("User.RegistrationConflict")
+                                                            ? HttpStatus.CONFLICT
+                                                            : HttpStatus.BAD_REQUEST;
+                                            return ResponseEntity.status(status)
+                                                    .body(ApiResponse.failure(status, errorCode));
+                                        }));
     }
 }

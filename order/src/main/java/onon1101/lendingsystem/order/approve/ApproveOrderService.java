@@ -1,6 +1,7 @@
 package onon1101.lendingsystem.order.approve;
 
 import java.time.Instant;
+import onon1101.lendingsystem.application.audit.AuditedOperation;
 import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.order.approve.error.ApproveOrderDomainError;
 import onon1101.lendingsystem.shared.domain.Result;
@@ -34,6 +35,7 @@ public class ApproveOrderService implements ApproveOrderUseCase {
 
     @Transactional
     @Override
+    @AuditedOperation(value = "order_approved", targetArgument = 0, targetProperty = "orderId")
     public Mono<Result<ApproveOrderResult>> approve(ApproveOrderCommand command) {
 
         return permissionChecker

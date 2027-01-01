@@ -1,6 +1,7 @@
 package onon1101.lendingsystem.item.delete;
 
 import java.time.Instant;
+import onon1101.lendingsystem.application.audit.AuditedOperation;
 import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.item.delete.error.ItemNotFoundDomainError;
 import onon1101.lendingsystem.shared.domain.Result;
@@ -25,6 +26,7 @@ public class DeleteItemService implements DeleteItemUseCase {
 
     @Transactional
     @Override
+    @AuditedOperation(value = "item_deleted", targetArgument = 0, targetProperty = "itemId")
     public Mono<Result<DeleteItemResult>> delete(DeleteItemCommand command) {
         Instant archivedAt = clock.now();
         return permissionChecker

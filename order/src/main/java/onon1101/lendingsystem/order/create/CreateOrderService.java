@@ -3,6 +3,7 @@ package onon1101.lendingsystem.order.create;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import onon1101.lendingsystem.application.audit.AuditedOperation;
 import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.application.currentuser.CurrentUserContext;
 import onon1101.lendingsystem.order.create.error.InvalidOrderDatesDomainError;
@@ -37,6 +38,7 @@ public class CreateOrderService implements CreateOrderUseCase {
 
     @Transactional
     @Override
+    @AuditedOperation(value = "order_created", targetArgument = 0, targetProperty = "itemId")
     public Mono<Result<CreateOrderResult>> create(CreateOrderCommand command) {
         return permissionChecker
                 .require("order:create")

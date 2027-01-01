@@ -27,7 +27,7 @@ async function visit(t, respond, width = 1280) {
   page.setDefaultTimeout(5000);
   await page.addInitScript(() => sessionStorage.setItem("accessToken", "test-token"));
   await page.route("**/api/**", route => protectedRoute(route, (request, url) =>
-    url.pathname.endsWith("/whoami")
+    url.pathname === "/api/v1/users/me"
       ? { data: { username: "測試" } }
       : respond(request, url),
   ));
@@ -86,10 +86,10 @@ test("新增重送沿用操作識別碼，修改名稱後重新載入", async (t
   assert.equal(keys[0], keys[1]);
   assert.notEqual(keys[0], keys[2]);
   assert.equal(posts[0].headers.authorization, "Bearer test-token");
-  assert.equal(posts[0].path, "/api/v1/borrowers/create");
+  assert.equal(posts[0].path, "/api/v1/borrowers");
   assert.deepEqual(posts[0].body, { displayName: "小陳" });
-  assert.equal(posts[2].path, "/api/v1/borrowers/update");
-  assert.deepEqual(posts[2].body, { borrowerId: "b1", displayName: "小王" });
+  assert.equal(posts[2].path, "/api/v1/borrowers/b1");
+  assert.deepEqual(posts[2].body, { displayName: "小王" });
 });
 
 test("手機版關聯衝突可修正，成功接受空資料回應", async (t) => {

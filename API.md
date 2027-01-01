@@ -41,6 +41,12 @@
 | GET | `/security/payload-config` | 傳輸設定 |
 
 `PUT /items/{itemId}` 的 body 維持完整物品欄位，但移除 `itemId`。
+新增選填 `availability`，僅接受 `"AVAILABLE"`（可用）與 `"UNAVAILABLE"`（不可用）；
+省略或傳入 `null` 保留原狀態。只有目前為可用或不可用的物品可以切換，
+借閱中、已賣出、已封存的物品不能透過此欄位改變狀態。
+例如：`{ "name": "相機", "description": "", "quantity": 1, "isAdult": false, "availability": "UNAVAILABLE" }`。
+其他可編輯欄位仍依完整更新規則處理。更新時會比對讀取時的物品狀態，
+若期間發生出借、出售或封存，更新不會覆蓋新的狀態。
 `PATCH /borrowers/{borrowerId}` 的 body 為 `{ "displayName": "新名稱" }`。
 既有要求 `Idempotency-Key` 的 API 繼續要求該 header。
 

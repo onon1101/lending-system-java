@@ -6,7 +6,8 @@ import jakarta.validation.Valid;
 import onon1101.lendingsystem.web.response.ApiResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -14,7 +15,7 @@ import reactor.core.publisher.Mono;
 
 @Tag(name = "item", description = "物品相關 API")
 @RestController
-@RequestMapping("/api/v1/items/update")
+@RequestMapping("/api/v1/items")
 public class UpdateItemController {
 
     private final UpdateItemUseCase updateItemService;
@@ -24,16 +25,17 @@ public class UpdateItemController {
     }
 
     @Operation(summary = "更新自己的物品")
-    @PostMapping()
+    @PutMapping("/{itemId}")
     public Mono<ResponseEntity<ApiResponse<UpdateItemResponse>>> update(
-            @Valid @RequestBody UpdateItemRequest request) {
+            @PathVariable("itemId") String itemId, @Valid @RequestBody UpdateItemRequest request) {
         return updateItemService
                 .update(
                         new UpdateItemCommand(
-                                request.itemId(),
+                                itemId,
                                 request.name(),
                                 request.description(),
-                                request.toDetails()))
+                                request.toDetails(),
+                                request.availability()))
                 .map(
                         outcome ->
                                 outcome.match(

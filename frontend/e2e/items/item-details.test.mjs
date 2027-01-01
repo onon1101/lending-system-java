@@ -24,7 +24,7 @@ const original = {
   material: "壓克力", author: "作者", circle: "社團",
 };
 
-async function visit(t, { path = "items/i1", failCreates = false, width = 1280, images = false, borrowed = false, missingDetails = false, failUploads = 0 } = {}) {
+async function visit(t, { path = "items/i1", failCreates = false, width = 1280, images = false, borrowed = false, missingDetails = false, failUploads = 0, failDeletes = 0, sold = false, availability, ownedByCurrentUser = true, failUpdates = 0 } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 850 } });
   const page = await context.newPage();
   t.after(() => context.close());
@@ -32,7 +32,7 @@ async function visit(t, { path = "items/i1", failCreates = false, width = 1280, 
   await context.addInitScript(() => sessionStorage.setItem("accessToken", "test-token"));
   const posts = [];
   const uploads = [];
-  let item = { ...original, availability: borrowed ? "BORROWED" : original.availability };
+  let item = { ...original, ownedByCurrentUser, availability: availability ?? (sold ? "SOLD" : borrowed ? "BORROWED" : original.availability) };
   if (images) item.imageUrl = "data:image/svg+xml," + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450"><rect width="600" height="450" fill="navy"/></svg>');
   await context.route("**/api/v1/**", route => protectedRoute(route, (req, url) => {
@@ -41,42 +41,54 @@ async function visit(t, { path = "items/i1", failCreates = false, width = 1280, 
         accessToken: "new-token", tokenType: "Bearer", refreshToken: "refresh-token",
         accessTokenExpiresIn: 3600, refreshTokenExpiresIn: 86400,
       } };
-      case "/api/v1/user/whoami": return { data: { username: "測試" } };
-      case "/api/v1/items/list/public": return { data: {
+      case "/api/v1/users/me": return { data: { username: "測試" } };
+      case "/api/v1/public/items": return { data: {
         items: [{ ...item, ownedByCurrentUser: false }],
         response: { page: 0, size: 20, hasNext: false },
       } };
-      case "/api/v1/items": return { data: {
-        items: [item,
-          { ...item, itemId: "i2", name: "免費物品", availability: "UNAVAILABLE", purchaseCurrency: "TWD", purchasePrice: 0, author: "" },
-          { ...item, itemId: "i3", name: "未填價格", isAdult: false, purchaseCurrency: null, purchasePrice: null, author: null }],
-        response: { page: 0, size: 20, hasNext: false },
-      } };
-      case "/api/v1/item/retrieve/i1": return { data: item };
-      case "/api/v1/items/list/public/i1": {
+      case "/api/v1/items": {
+        if (req.method() === "POST") {
+          const body = req.postDataJSON();
+          posts.push({ body, key: req.headers()["idempotency-key"] });
+          if (failCreates) return { status: 503, errorCode: "Database.Unavailable" };
+          item = { ...original, ...body };
+          return { status: 201, data: { itemId: "i1" } };
+        }
+        return { data: {
+          items: [item,
+            { ...item, itemId: "i2", name: "免費物品", availability: "UNAVAILABLE", purchaseCurrency: "TWD", purchasePrice: 0, author: "" },
+            { ...item, itemId: "i3", name: "未填價格", isAdult: false, purchaseCurrency: null, purchasePrice: null, author: null }],
+          response: { page: 0, size: 20, hasNext: false },
+        } };
+      }
+      case "/api/v1/items/i1": {
+        if (req.method() === "GET") return { data: item };
+        if (req.method() === "DELETE") {
+          posts.push({ method: "DELETE" });
+          if (posts.filter(post => post.method === "DELETE").length <= failDeletes) {
+            return { status: 503, errorCode: "Database.Unavailable" };
+          }
+          return { data: { itemId: item.itemId, archivedAt: "2026-02-01T00:00:00Z" } };
+        }
+        const body = req.postDataJSON();
+        posts.push({ body, method: req.method() });
+        if (posts.filter(post => post.method === "PUT").length <= failUpdates) {
+          return { status: 503, errorCode: "Database.Unavailable" };
+        }
+        item = { ...item, ...body, updatedAt: "2026-02-01T00:00:00Z" };
+        return { data: { itemId: item.itemId, name: item.name, description: item.description, updatedAt: item.updatedAt } };
+      }
+      case "/api/v1/public/items/i1": {
         if (missingDetails) {
           const { quantity, purchaseCurrency, purchasePrice, material, author, circle, purchaseDate, ...legacy } = item;
           return { data: { ...legacy, ownedByCurrentUser: false } };
         }
         return { data: { ...item, ownedByCurrentUser: false } };
       }
-      case "/api/v1/items/create": {
-        const body = req.postDataJSON();
-        posts.push({ body, key: req.headers()["idempotency-key"] });
-        if (failCreates) return { status: 503, errorCode: "Database.Unavailable" };
-        item = { ...original, ...body };
-        return { status: 201, data: { itemId: "i1" } };
-      }
       case "/api/v1/items/i1/cover": {
         uploads.push(req.postDataBuffer());
         if (uploads.length <= failUploads) return { status: 503, errorCode: "Storage.Unavailable" };
         return { data: { itemId: "i1", imageUrl: "https://example.test/cover.png" } };
-      }
-      case "/api/v1/items/update": {
-        const body = req.postDataJSON();
-        posts.push({ body });
-        item = { ...item, ...body, updatedAt: "2026-02-01T00:00:00Z" };
-        return { data: { itemId: item.itemId, name: item.name, description: item.description, updatedAt: item.updatedAt } };
       }
       default: return { data: {} };
     }
@@ -131,6 +143,7 @@ test("新增表單完整送出新欄位並在手機詳細頁顯示", async t => 
 test("只修改名稱也會送出完整資訊並保留所有新欄位", async t => {
   const { page, posts } = await visit(t);
   await adultButton(page).click();
+  await page.locator('summary[aria-label="物品操作"]').click();
   await page.getByRole("button", { name: "編輯物品", exact: true }).click();
   assert.equal(await page.getByRole("textbox", { name: "單件買取價格", exact: true }).inputValue(), "1500");
   assert.equal(await page.getByLabel("成人物品", { exact: true }).isChecked(), true);
@@ -139,14 +152,16 @@ test("只修改名稱也會送出完整資訊並保留所有新欄位", async t 
   await waitForSaved(page);
   const { itemId, name, description, purchaseCurrency, purchasePrice, quantity, isAdult, material, author, circle, purchaseDate } = original;
   assert.deepEqual(posts[0].body, {
-    itemId, name: "更名立牌", description, purchaseCurrency, purchasePrice, quantity, isAdult, material, author, circle, purchaseDate,
+    name: "更名立牌", description, purchaseCurrency, purchasePrice, quantity, isAdult, material, author, circle, purchaseDate,
   });
+  assert.equal(posts[0].method, "PUT");
   assert.equal(await row(page, "作者").innerText(), "作者");
 });
 
 test("完整更新可清除選填資訊並立即更新數量及成人標記", async t => {
   const { page, posts } = await visit(t);
   await adultButton(page).click();
+  await page.locator('summary[aria-label="物品操作"]').click();
   await page.getByRole("button", { name: "編輯物品", exact: true }).click();
   await page.getByRole("combobox", { name: "買取幣別", exact: true }).selectOption("");
   await page.getByRole("textbox", { name: "單件買取價格", exact: true }).fill("");
@@ -157,7 +172,7 @@ test("完整更新可清除選填資訊並立即更新數量及成人標記", as
   await page.getByRole("button", { name: "儲存變更", exact: true }).click();
   await waitForSaved(page);
   assert.deepEqual(posts[0].body, {
-    itemId: "i1", name: original.name, description: original.description,
+    name: original.name, description: original.description,
     purchaseCurrency: null, purchasePrice: null, purchaseDate: null, quantity: 1, isAdult: false,
     material: null, author: null, circle: null,
   });
@@ -191,6 +206,7 @@ test("新增失敗後相同內容沿用 key，修改新欄位後使用新 key", 
 test("零數量會顯示驗證訊息且不送出更新", async t => {
   const { page, posts } = await visit(t);
   await adultButton(page).click();
+  await page.locator('summary[aria-label="物品操作"]').click();
   await page.getByRole("button", { name: "編輯物品", exact: true }).click();
   await page.getByRole("textbox", { name: "持有數量", exact: true }).fill("0");
   await page.getByRole("button", { name: "儲存變更", exact: true }).click();
@@ -327,6 +343,7 @@ test("借閱中的物品在兩種列表與詳細頁同步顯示，且保留補�
   await page.getByRole("heading", { name: "立牌", exact: true }).waitFor();
   await page.getByText("借閱中", { exact: true }).waitFor();
   assert.equal(await page.getByText("借閱中", { exact: true }).count(), 1);
+  await page.locator('summary[aria-label="物品操作"]').click();
   assert.equal(await page.getByRole("link", { name: "手動出借 立牌", exact: true }).count(), 1);
 });
 
@@ -351,14 +368,14 @@ test("公開物品依網址與表單 username 查詢，清除後顯示全部", a
   await page.getByRole("searchbox", { name: "使用者名稱" }).fill("bob");
   const filtered = page.waitForRequest(req => {
     const url = new URL(req.url());
-    return url.pathname === "/api/v1/items/list/public" && url.searchParams.get("username") === "bob";
+    return url.pathname === "/api/v1/public/items" && url.searchParams.get("username") === "bob";
   });
   await page.getByRole("button", { name: "查詢", exact: true }).click();
   await filtered;
   assert.equal(new URL(page.url()).searchParams.get("username"), "bob");
   const all = page.waitForRequest(req => {
     const url = new URL(req.url());
-    return url.pathname === "/api/v1/items/list/public" && !url.searchParams.has("username");
+    return url.pathname === "/api/v1/public/items" && !url.searchParams.has("username");
   });
   await page.getByRole("link", { name: "顯示全部", exact: true }).click();
   await all;
@@ -480,3 +497,224 @@ for (const width of [390, 1280]) {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`物品三點選單在 ${width}px 收合、關閉與編輯操作`, async t => {
+    const { page } = await visit(t, { width });
+    await adultButton(page).click();
+    const trigger = page.locator('summary[aria-label="物品操作"]');
+    const actions = page.getByRole("navigation", { name: "物品操作" });
+    assert.equal(await actions.isVisible(), false);
+    await trigger.click();
+    await actions.waitFor();
+    await actions.getByRole("button", { name: "標記為已賣出", exact: true }).waitFor();
+    const bounds = await actions.boundingBox();
+    assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width);
+    await page.keyboard.press("Escape");
+    assert.equal(await actions.isVisible(), false);
+    assert.equal(await trigger.evaluate(el => el === document.activeElement), true);
+    await trigger.click();
+    await page.getByRole("heading", { name: "基本資訊", exact: true }).click({ position: { x: 5, y: 5 } });
+    assert.equal(await actions.isVisible(), false);
+    await trigger.click();
+    await actions.getByRole("button", { name: "編輯物品", exact: true }).click();
+    await page.getByRole("button", { name: "儲存變更", exact: true }).waitFor();
+    assert.equal(await actions.isVisible(), false);
+  });
+}
+
+for (const sold of [false, true]) {
+  test(`三點選單刪除${sold ? "已賣出" : "可借閱"}物品，取消不送出，確認後返回列表`, async t => {
+    const { page, posts } = await visit(t, { sold });
+    await adultButton(page).click();
+    const trigger = page.locator('summary[aria-label="物品操作"]');
+    await trigger.click();
+    const remove = page.getByRole("button", { name: "刪除物品", exact: true });
+    page.once("dialog", async dialog => {
+      assert.equal(dialog.message(), "確定要刪除「立牌」嗎？");
+      await dialog.dismiss();
+    });
+    await remove.click();
+    assert.equal(posts.length, 0);
+    assert.equal(new URL(page.url()).pathname, "/items/i1");
+    await trigger.click();
+    page.once("dialog", dialog => dialog.accept());
+    await remove.click();
+    await page.waitForURL("**/items");
+    assert.deepEqual(posts, [{ method: "DELETE" }]);
+  });
+}
+
+test("刪除失敗顯示錯誤並可重試，處理中不重複送出", async t => {
+  const { page, posts } = await visit(t, { failDeletes: 1 });
+  await adultButton(page).click();
+  const trigger = page.locator('summary[aria-label="物品操作"]');
+  const remove = page.getByRole("button", { name: "刪除物品", exact: true });
+  page.on("dialog", dialog => dialog.accept());
+  await trigger.click();
+  await remove.click();
+  await page.getByRole("alert").filter({ hasText: "刪除物品失敗" }).waitFor();
+  assert.equal(new URL(page.url()).pathname, "/items/i1");
+  assert.equal(posts.length, 1);
+
+  let finish;
+  const pending = new Promise(resolve => { finish = resolve; });
+  await page.route("**/api/v1/items/i1", async route => {
+    if (route.request().method() !== "DELETE") return route.fallback();
+    await pending;
+    await route.fallback();
+  });
+  await trigger.click();
+  const request = page.waitForRequest(req => req.method() === "DELETE");
+  await remove.click();
+  await request;
+  await trigger.click();
+  const busy = page.getByRole("button", { name: "刪除中…", exact: true });
+  assert.equal(await busy.isDisabled(), true);
+  assert.equal(await page.getByRole("button", { name: "標記為已賣出", exact: true }).isDisabled(), true);
+  assert.equal(await page.getByRole("button", { name: "設為不可用", exact: true }).isDisabled(), true);
+  finish();
+  await page.waitForURL("**/items");
+  assert.equal(posts.length, 2);
+});
+
+test("公開詳情不顯示刪除物品操作", async t => {
+  const { page } = await visit(t, { path: "public-items/i1" });
+  await adultButton(page).click();
+  await page.locator('summary[aria-label="物品操作"]').click();
+  assert.equal(await page.getByRole("button", { name: "刪除物品", exact: true }).count(), 0);
+});
+
+for (const width of [390, 1280]) {
+  test(`三點選單在 ${width}px 雙向切換可用性，保留全部欄位並同步狀態與時間`, async t => {
+    const { page, posts } = await visit(t, { width });
+    await adultButton(page).click();
+    const trigger = page.locator('summary[aria-label="物品操作"]');
+    const status = page.locator("header .item-status");
+    const updatedAt = page.getByRole("region", { name: "進階資訊" })
+      .locator("dl > div").filter({ has: page.getByText("更新時間", { exact: true }) }).locator("dd");
+    const previousTime = await updatedAt.innerText();
+    assert.equal(await status.innerText(), "可借閱");
+    for (const [label, value, badge] of [
+      ["設為不可用", "UNAVAILABLE", "目前不可借閱"],
+      ["設為可用", "AVAILABLE", "可借閱"],
+    ]) {
+      await trigger.click();
+      await page.getByRole("button", { name: label, exact: true }).click();
+      await page.getByText(`物品已${label}。`, { exact: true }).waitFor();
+      assert.equal(await status.innerText(), badge);
+      assert.match(await status.getAttribute("class"), new RegExp(`item-status-${value.toLowerCase()}`));
+      assert.equal(await page.getByRole("navigation", { name: "物品操作" }).isVisible(), false);
+      const { name, description, purchaseCurrency, purchasePrice, purchaseDate, quantity, isAdult, material, author, circle } = original;
+      assert.deepEqual(posts.at(-1), { method: "PUT", body: {
+        name, description, purchaseCurrency, purchasePrice, purchaseDate, quantity, isAdult, material, author, circle, availability: value,
+      } });
+      assert.equal(new URL(page.url()).pathname, "/items/i1");
+      await trigger.click();
+      const inverse = value === "AVAILABLE" ? "設為不可用" : "設為可用";
+      await page.getByRole("button", { name: inverse, exact: true }).waitFor();
+      const bounds = await page.getByRole("navigation", { name: "物品操作" }).boundingBox();
+      assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width);
+      await page.keyboard.press("Escape");
+      assert.equal(await row(page, "持有數量").innerText(), "2");
+      assert.equal(await row(page, "作者").innerText(), "作者");
+    }
+    assert.notEqual(await updatedAt.innerText(), previousTime);
+    assert.equal(posts.length, 2);
+    await page.reload();
+    await information(page).waitFor();
+    assert.equal(await status.innerText(), "可借閱");
+    await trigger.click();
+    await page.getByRole("button", { name: "設為不可用", exact: true }).waitFor();
+  });
+}
+
+test("切換可用性失敗保留原狀態與時間，重試成功後同步畫面", async t => {
+  const { page, posts } = await visit(t, { failUpdates: 1 });
+  await adultButton(page).click();
+  const trigger = page.locator('summary[aria-label="物品操作"]');
+  const status = page.locator("header .item-status");
+  const advanced = page.getByRole("region", { name: "進階資訊" });
+  const before = await advanced.innerText();
+  await trigger.click();
+  await page.getByRole("button", { name: "設為不可用", exact: true }).click();
+  await page.getByRole("alert").filter({ hasText: "切換可用狀態失敗" }).waitFor();
+  assert.equal(await status.innerText(), "可借閱");
+  assert.equal(await advanced.innerText(), before);
+  await trigger.click();
+  await page.getByRole("button", { name: "設為不可用", exact: true }).click();
+  await page.getByText("物品已設為不可用。", { exact: true }).waitFor();
+  assert.equal(await status.innerText(), "目前不可借閱");
+  assert.equal(await page.getByRole("alert").count(), 0);
+  assert.equal(posts.length, 2);
+});
+
+test("切換可用性處理中禁止重複、編輯、圖片、出售、刪除與手動出借操作", async t => {
+  const { page, posts } = await visit(t);
+  await adultButton(page).click();
+  let finish;
+  const pending = new Promise(resolve => { finish = resolve; });
+  t.after(() => finish());
+  await page.route("**/api/v1/items/i1", async route => {
+    if (route.request().method() !== "PUT") return route.fallback();
+    await pending;
+    await route.fallback();
+  });
+  const trigger = page.locator('summary[aria-label="物品操作"]');
+  await trigger.click();
+  const request = page.waitForRequest(req => req.method() === "PUT");
+  await page.getByRole("button", { name: "設為不可用", exact: true }).click();
+  await request;
+  assert.equal(await page.locator("header .item-status").innerText(), "可借閱");
+  await trigger.click();
+  for (const label of ["切換中…", "編輯物品", "新增圖片", "標記為已賣出", "刪除物品"]) {
+    assert.equal(await page.getByRole("button", { name: label, exact: true }).isDisabled(), true);
+  }
+  const lend = page.getByRole("link", { name: "手動出借 立牌", exact: true });
+  assert.equal(await lend.getAttribute("aria-disabled"), "true");
+  // Dispatching a click also verifies that the disabled anchor does not navigate.
+  await lend.dispatchEvent("click");
+  assert.equal(new URL(page.url()).pathname, "/items/i1");
+  finish();
+  await page.getByText("物品已設為不可用。", { exact: true }).waitFor();
+  assert.equal(posts.length, 1);
+  assert.equal(await page.getByRole("button", { name: "設為可用", exact: true }).isDisabled(), false);
+});
+
+for (const options of [
+  { path: "public-items/i1" },
+  { ownedByCurrentUser: false },
+  { availability: "BORROWED" },
+  { availability: "SOLD" },
+  { availability: "ARCHIVED" },
+]) {
+  test(`可用性選單對公開、非擁有者或禁止狀態隱藏：${JSON.stringify(options)}`, async t => {
+    const { page, posts } = await visit(t, options);
+    await adultButton(page).click();
+    await page.locator('summary[aria-label="物品操作"]').click();
+    assert.equal(await page.getByRole("button", { name: /^設為(不可用|可用)$/ }).count(), 0);
+    assert.equal(posts.length, 0);
+  });
+}
+
+test("標記出售處理中禁止切換可用性，成功後移除切換入口", async t => {
+  const { page } = await visit(t);
+  await adultButton(page).click();
+  let finish;
+  const pending = new Promise(resolve => { finish = resolve; });
+  t.after(() => finish());
+  await page.route("**/api/v1/items/i1/sell", async route => {
+    await pending;
+    await route.fallback();
+  });
+  const trigger = page.locator('summary[aria-label="物品操作"]');
+  await trigger.click();
+  const request = page.waitForRequest(req => new URL(req.url()).pathname.endsWith("/sell"));
+  await page.getByRole("button", { name: "標記為已賣出", exact: true }).click();
+  await request;
+  await trigger.click();
+  assert.equal(await page.getByRole("button", { name: "設為不可用", exact: true }).isDisabled(), true);
+  finish();
+  await page.getByText("物品已標記為已出售。", { exact: true }).waitFor();
+  assert.equal(await page.getByRole("button", { name: /^設為(不可用|可用)$/ }).count(), 0);
+});

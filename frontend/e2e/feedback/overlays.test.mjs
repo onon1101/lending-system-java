@@ -21,7 +21,7 @@ async function visit(t, path, respond) {
   page.setDefaultTimeout(5000);
   await page.addInitScript(() => sessionStorage.setItem('accessToken', 'test-token'));
   await page.route('**/api/**', route => protectedRoute(route, (request, url) =>
-    url.pathname.endsWith('/whoami') ? { data: { username: '測試' } } : respond(request, url),
+    url.pathname.endsWith('/users/me') ? { data: { username: '測試' } } : respond(request, url),
   ));
   await page.goto(server.resolvedUrls.local[0] + path);
   return page;

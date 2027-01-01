@@ -166,10 +166,10 @@ class PayloadApiIntegrationTests {
     void encryptedProtectedGetStillRequiresAuthentication() throws Exception {
         String encrypted =
                 http.get()
-                        .uri("/api/v1/user/whoami")
+                        .uri("/api/v1/users/me")
                         .header(
                                 PayloadTransport.ENVELOPE_HEADER,
-                                wire("GET", "/api/v1/user/whoami", ""))
+                                wire("GET", "/api/v1/users/me", ""))
                         .exchange()
                         .expectStatus()
                         .isUnauthorized()

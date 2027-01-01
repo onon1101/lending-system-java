@@ -3,8 +3,9 @@ import { API_ROUTES } from '$lib/shared/constants/api-routes';
 import type { ItemMutationResponse, UpdateItemRequest } from '../types/item.types';
 
 export function updateItem(body: UpdateItemRequest): Promise<ItemMutationResponse> {
-	return authenticatedRequest<ItemMutationResponse, UpdateItemRequest>(API_ROUTES.items.update, {
-		method: 'POST',
-		body
+	const { itemId, ...payload } = body;
+	return authenticatedRequest<ItemMutationResponse, Omit<UpdateItemRequest, 'itemId'>>(API_ROUTES.items.update(itemId), {
+		method: 'PUT',
+		body: payload
 	});
 }

@@ -19,7 +19,7 @@ class RegisterApiIntegrationTests extends AbstractApiIntegrationTest {
 
         EntityExchangeResult<JsonNode> response =
                 http.post()
-                        .uri("/api/v1/user/register")
+                        .uri("/api/v1/users")
                         .bodyValue(
                                 new RegisterRequest(
                                         username, "correct-password", username + "@example.com"))
@@ -27,7 +27,7 @@ class RegisterApiIntegrationTests extends AbstractApiIntegrationTest {
                         .expectBody(JsonNode.class)
                         .returnResult();
 
-        JsonNode data = assertSuccessful(response, HttpStatus.OK.value());
+        JsonNode data = assertSuccessful(response, HttpStatus.CREATED.value());
         assertThat(data.path("userId").asString()).isNotBlank();
     }
 }

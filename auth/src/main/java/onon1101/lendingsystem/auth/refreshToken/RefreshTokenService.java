@@ -1,5 +1,6 @@
 package onon1101.lendingsystem.auth.refreshToken;
 
+import onon1101.lendingsystem.application.audit.AuditedOperation;
 import onon1101.lendingsystem.auth.login.token.AccessTokenService;
 import onon1101.lendingsystem.auth.login.token.RefreshTokenIssuer;
 import onon1101.lendingsystem.auth.login.token.RefreshTokenSession;
@@ -21,6 +22,7 @@ public class RefreshTokenService implements RefreshTokenUseCase {
     }
 
     @Override
+    @AuditedOperation(value = "token_refreshed")
     public Mono<Result<RefreshTokenResult>> refresh(RefreshTokenCommand command) {
         return refreshTokenIssuer
                 .consume(command.refreshToken())

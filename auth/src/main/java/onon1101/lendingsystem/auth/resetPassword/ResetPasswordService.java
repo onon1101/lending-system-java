@@ -1,6 +1,8 @@
 package onon1101.lendingsystem.auth.resetPassword;
 
+import onon1101.lendingsystem.application.audit.AuditedCommand;
 import onon1101.lendingsystem.auth.commons.PasswordTokenService;
+import onon1101.lendingsystem.auth.resetPassword.audit.ResetPasswordAuditPolicy;
 import onon1101.lendingsystem.auth.resetPassword.error.InvalidResetTokenDomainError;
 import onon1101.lendingsystem.infrastructure.security.token.TokenPayload;
 import onon1101.lendingsystem.shared.domain.Result;
@@ -27,6 +29,7 @@ public class ResetPasswordService implements ResetPasswordUseCase {
         this.tokenService = tokenService;
     }
 
+    @AuditedCommand(ResetPasswordAuditPolicy.class)
     @Transactional
     @Override
     public Mono<Result<ResetPasswordResult>> execute(ResetPasswordCommand command) {

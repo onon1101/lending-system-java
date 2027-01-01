@@ -1,6 +1,7 @@
 package onon1101.lendingsystem.order.cancel;
 
 import java.time.Instant;
+import onon1101.lendingsystem.application.audit.AuditedOperation;
 import onon1101.lendingsystem.application.authorization.PermissionChecker;
 import onon1101.lendingsystem.order.cancel.error.CancelOrderDomainError;
 import onon1101.lendingsystem.shared.domain.Result;
@@ -29,6 +30,7 @@ public class CancelOrderService implements CancelOrderUseCase {
 
     @Transactional
     @Override
+    @AuditedOperation(value = "order_cancelled", targetArgument = 0, targetProperty = "orderId")
     public Mono<Result<CancelOrderResult>> cancel(CancelOrderCommand command) {
         return permissionChecker
                 .require("order:cancel:related")

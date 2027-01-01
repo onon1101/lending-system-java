@@ -34,10 +34,10 @@ export function createBorrower(displayName: string, key: string) {
 type UpdateBorrower = Pick<Borrower, "borrowerId" | "displayName">;
 
 export function updateBorrower(body: UpdateBorrower, key: string) {
-  return authenticatedRequest<UpdateBorrower, UpdateBorrower>(routes.update, {
-    method: "POST",
+  return authenticatedRequest<UpdateBorrower, Pick<UpdateBorrower, "displayName">>(routes.update(body.borrowerId), {
+    method: "PATCH",
     headers: { "Idempotency-Key": key },
-    body,
+    body: { displayName: body.displayName },
   });
 }
 
